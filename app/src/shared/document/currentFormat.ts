@@ -23,6 +23,7 @@ export interface CurrentFormat {
   size: number;
   color: string | null;
   highlight: string | null;
+  shading: string | null;
   /** Style formatting switched off by hand. */
   off: Toggle[];
   /** What the styles alone would give. */
@@ -102,6 +103,7 @@ export function currentFormat(state: EditorState): CurrentFormat {
     size: run.size ?? inherited.size ?? 24,
     color: run.color ?? inherited.color ?? null,
     highlight: run.highlight ?? null,
+    shading: run.shading ?? inherited.shading ?? null,
     off: run.off ?? [],
     inherited,
   };

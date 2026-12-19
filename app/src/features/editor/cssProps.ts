@@ -33,6 +33,7 @@ export function runCss(r: RunProps): Record<string, string> {
   if (r.font) css["font-family"] = cssFont(r.font);
   if (r.size) css["font-size"] = `${r.size / 2}pt`;
   if (r.color) css.color = `#${r.color}`;
+  if (r.shading) css["background-color"] = `#${r.shading}`;
   if (r.highlight) css["background-color"] = `var(--highlight-${r.highlight})`;
   if (r.bold != null) css["font-weight"] = r.bold ? "bold" : "normal";
   if (r.italic != null) css["font-style"] = r.italic ? "italic" : "normal";

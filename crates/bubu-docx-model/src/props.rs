@@ -99,6 +99,10 @@ pub struct RunProps {
     /// OOXML highlight name, such as `yellow`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub highlight: Option<String>,
+    /// Background color as `RRGGBB`. Highlights only come in a few fixed colors, and
+    /// cover this one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub shading: Option<String>,
     /// Raw `w:rPr` children the model does not understand.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,
@@ -151,7 +155,8 @@ impl RunProps {
     /// Fills unset values from `base`.
     pub fn inherit(&mut self, base: &RunProps) {
         inherit!(
-            self, base, bold, italic, strike, underline, vert_align, font, size, color, highlight
+            self, base, bold, italic, strike, underline, vert_align, font, size, color, highlight,
+            shading
         );
     }
 }

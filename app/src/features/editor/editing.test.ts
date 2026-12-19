@@ -64,6 +64,16 @@ describe("pasting", () => {
     expect(JSON.stringify(blocks()[1])).toContain('"highlight":"yellow"');
   });
 
+  it("keeps free background colors from Word, but not those of web pages", () => {
+    const html = "<p><span style='background:#FFE599'>a</span></p>";
+    const { editor, blocks } = open(textBlock(""));
+    editor.view.pasteHTML(html);
+    expect(JSON.stringify(blocks())).not.toContain("shading");
+    editor.commands.selectAll();
+    editor.view.pasteHTML(`<html xmlns:w="urn:schemas-microsoft-com:office:word">${html}</html>`);
+    expect(JSON.stringify(blocks())).toContain('"shading":"FFE599"');
+  });
+
   it("turns table rows into lines with tabs", () => {
     const { editor, blocks } = open(textBlock(""));
     editor.view.pasteHTML(

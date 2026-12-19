@@ -237,6 +237,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  min-width: 260px;
   margin-top: var(--space-2);
 }
 
@@ -280,6 +281,7 @@
 }
 
 .color-result > span {
+  flex: none;
   width: 28px;
   height: 28px;
   border: 1px solid var(--color-border);
@@ -294,6 +296,7 @@
 }
 
 .color-result .button {
+  white-space: nowrap;
   margin-left: auto;
   padding: var(--space-1) var(--space-3);
   font-size: var(--font-size-md);

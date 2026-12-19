@@ -25,6 +25,7 @@ export function marksFor(props: RunProps): Marks {
     size: props.size ?? null,
     color: props.color ?? null,
     highlight: props.highlight ?? null,
+    shading: props.shading ?? null,
     vertAlign: props.vertAlign ?? null,
     charStyle: props.style ?? null,
     extra: props.extra?.length ? props.extra : null,

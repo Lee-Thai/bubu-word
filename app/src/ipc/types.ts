@@ -39,6 +39,8 @@ export interface RunProps {
   size?: number;
   color?: string;
   highlight?: string;
+  /** Background color of any kind, below the highlight. */
+  shading?: string;
   extra?: string[];
 }
 

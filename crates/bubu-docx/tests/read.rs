@@ -38,6 +38,21 @@ fn reads_character_formatting() {
 }
 
 #[test]
+fn reads_plain_shading_and_keeps_patterns() {
+    let doc = read_docx_bytes(&body(
+        r#"<w:p><w:r><w:rPr><w:shd w:val="clear" w:color="auto" w:fill="ffe599" w:themeFill="accent4"/></w:rPr><w:t>a</w:t></w:r><w:r><w:rPr><w:shd w:val="pct25" w:color="auto" w:fill="FFE599"/></w:rPr><w:t>b</w:t></w:r><w:r><w:rPr><w:shd w:val="clear" w:color="auto" w:fill="auto"/></w:rPr><w:t>c</w:t></w:r></w:p>"#,
+    ))
+    .unwrap();
+    let runs = runs(paragraphs(&doc)[0]);
+    assert_eq!(runs[0].props.shading.as_deref(), Some("FFE599"));
+    assert!(runs[0].props.extra.is_empty());
+    for run in &runs[1..] {
+        assert_eq!(run.props.shading, None);
+        assert_eq!(run.props.extra.len(), 1);
+    }
+}
+
+#[test]
 fn merges_runs_with_equal_formatting() {
     let doc = read_docx_bytes(&body(
         r#"<w:p><w:r><w:t>Hợp </w:t></w:r><w:proofErr w:type="spellStart"/><w:r w:rsidR="1"><w:t>đồng</w:t></w:r></w:p>"#,

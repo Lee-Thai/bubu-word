@@ -112,6 +112,11 @@ pub fn run_props(r: &RunProps) -> String {
     if let Some(highlight) = &r.highlight {
         known.push(("highlight", val("highlight", highlight)));
     }
+    if let Some(shading) = &r.shading {
+        let fill = escape_attr(shading);
+        let xml = format!("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"{fill}\"/>");
+        known.push(("shd", xml));
+    }
     if let Some(underline) = &r.underline {
         known.push(("u", val("u", underline)));
     }

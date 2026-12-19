@@ -217,3 +217,24 @@ fn keeps_paragraph_mark_formatting() {
         "{xml}"
     );
 }
+
+#[test]
+fn writes_shading_in_place_of_the_old_one() {
+    let base = body(
+        r#"<w:p><w:r><w:rPr><w:u w:val="single"/><w:shd w:val="pct25" w:color="auto" w:fill="FFE599"/><w:vertAlign w:val="superscript"/></w:rPr><w:t>x</w:t></w:r></w:p>"#,
+    );
+    let mut doc = read_docx_bytes(&base).unwrap();
+    let Block::Paragraph(p) = &mut doc.blocks[0] else {
+        panic!("not a paragraph")
+    };
+    let Inline::Text(run) = &mut p.content[0] else {
+        panic!("not text")
+    };
+    run.props.shading = Some("12AB34".into());
+    let saved = write_docx_bytes(&doc, &base).unwrap();
+    let xml = part(&saved, "word/document.xml");
+    assert!(xml.contains(
+        r#"<w:u w:val="single"/><w:shd w:val="clear" w:color="auto" w:fill="12AB34"/><w:vertAlign"#
+    ));
+    assert!(!xml.contains("pct25"));
+}

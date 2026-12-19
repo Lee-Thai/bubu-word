@@ -20,7 +20,7 @@ const RICH: DocxBlock[] = [
         text: "Điều 1\tNội dung\ndòng hai",
         props: {
           bold: true, italic: false, underline: "double", font: "Arial", size: 26,
-          color: "FF0000", highlight: "yellow", vertAlign: "super", style: "Strong",
+          color: "FF0000", highlight: "yellow", shading: "12AB34", vertAlign: "super", style: "Strong",
           extra: ["<w:caps/>"],
         },
       },

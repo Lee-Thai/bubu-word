@@ -1,6 +1,7 @@
 import { Fragment, Slice, type Node, type ResolvedPos } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { createList } from "./extensions/lists";
+import { parseColor } from "./extensions/runStyle";
 
 const STYLE_NAMES: Record<string, string> = {
   H1: "heading 1",
@@ -78,6 +79,13 @@ export function flattenPastedHtml(html: string): string {
   for (const tab of dom.querySelectorAll<HTMLElement>("[style*=mso-tab-count]")) {
     const count = /mso-tab-count:\s*(\d+)/.exec(tab.getAttribute("style")!)?.[1];
     tab.replaceChildren(TAB.repeat(Math.min(Number(count ?? 1), 20)));
+  }
+  // Only from Word: web pages give all their text a background.
+  if (html.includes("urn:schemas-microsoft-com:office")) {
+    for (const span of dom.querySelectorAll<HTMLElement>("span[style*=background]")) {
+      const color = parseColor(span.style.backgroundColor);
+      if (color) span.dataset.shading = color;
+    }
   }
   flattenTables(dom);
 

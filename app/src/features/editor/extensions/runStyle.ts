@@ -11,6 +11,7 @@ export interface RunStyleAttrs {
   size?: number | null;
   color?: string | null;
   highlight?: string | null;
+  shading?: string | null;
   vertAlign?: VertAlign | null;
   charStyle?: string | null;
   extra?: string[] | null;
@@ -29,7 +30,7 @@ declare module "@tiptap/core" {
 }
 
 const ATTRIBUTES = [
-  "font", "size", "color", "highlight", "vertAlign", "charStyle", "extra", "off",
+  "font", "size", "color", "highlight", "shading", "vertAlign", "charStyle", "extra", "off",
 ] as const;
 
 function parseOwn(element: HTMLElement): RunStyleAttrs | null {
@@ -42,7 +43,7 @@ function parseOwn(element: HTMLElement): RunStyleAttrs | null {
   }
 }
 
-function parseColor(value: string): string | null {
+export function parseColor(value: string): string | null {
   const rgb = /^rgb\((\d+), ?(\d+), ?(\d+)\)$/.exec(value);
   if (rgb) {
     return rgb
@@ -75,6 +76,7 @@ function parseForeign(element: HTMLElement): RunStyleAttrs | false {
     size: parseSize(fontSize),
     color: parseColor(color),
     highlight: HIGHLIGHTS[backgroundColor] ?? null,
+    shading: element.dataset.shading ?? null,
     vertAlign: (["super", "sub"] as const).find((v) => v === verticalAlign) ?? null,
   };
   // "inherit" and similar keywords are not font names.
@@ -84,7 +86,7 @@ function parseForeign(element: HTMLElement): RunStyleAttrs | false {
   return Object.values(attrs).some((v) => v !== null) ? attrs : false;
 }
 
-/** Character formatting with a value: font, size, color, highlight, super/subscript. */
+/** Character formatting with a value: font, size, colors, super/subscript. */
 export const RunStyle = Mark.create({
   name: "runStyle",
   // Goes around underline and strike, whose lines take the color of the text then.

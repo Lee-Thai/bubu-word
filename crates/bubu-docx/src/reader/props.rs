@@ -54,6 +54,13 @@ fn positive(value: Option<&str>) -> Option<u32> {
     int(value).and_then(|v| u32::try_from(v).ok())
 }
 
+/// A color as `RRGGBB`. Nothing for `auto`.
+fn hex_color(value: Option<&str>) -> Option<String> {
+    value
+        .filter(|v| v.len() == 6 && v.bytes().all(|b| b.is_ascii_hexdigit()))
+        .map(str::to_ascii_uppercase)
+}
+
 /// OOXML on/off value: a missing `w:val` means on.
 pub fn is_on(value: Option<&str>) -> bool {
     !matches!(value, Some("0" | "false" | "off" | "none"))
@@ -143,16 +150,14 @@ pub fn read_run_props(rpr: Option<&Element>, fonts: &ThemeFonts) -> RunProps {
                 set(&mut props.font, font)
             }
             "w:sz" => set(&mut props.size, positive(e.val()).filter(|v| *v > 0)),
-            "w:color" => {
-                let hex = e
-                    .val()
-                    .filter(|v| v.len() == 6 && v.bytes().all(|b| b.is_ascii_hexdigit()))
-                    .map(str::to_ascii_uppercase);
-                set(&mut props.color, hex)
-            }
+            "w:color" => set(&mut props.color, hex_color(e.val())),
             "w:highlight" => {
                 let name = e.val().filter(|v| *v != "none").map(str::to_string);
                 set(&mut props.highlight, name)
+            }
+            // Patterns, such as `pct25`, mix two colors and stay as they are.
+            "w:shd" if e.val() == Some("clear") => {
+                set(&mut props.shading, hex_color(e.attr("w:fill")))
             }
             // Complex script twins are written again from the main value.
             "w:bCs" => rpr.child("w:b").is_some(),
