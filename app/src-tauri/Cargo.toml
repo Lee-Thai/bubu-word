@@ -13,5 +13,8 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+bubu-docx = { path = "../../crates/bubu-docx" }
+bubu-docx-model = { path = "../../crates/bubu-docx-model" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
