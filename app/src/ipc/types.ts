@@ -71,7 +71,69 @@ export interface DocxOpaqueBlock {
   preview: string[][];
 }
 
-export type DocxBlock = DocxParagraph | DocxOpaqueBlock;
+/** Width in eighths of a point. The styles `nil` and `none` mean no border. */
+export interface Border {
+  style: string;
+  size: number;
+  color?: string;
+}
+
+export type Side = "top" | "left" | "bottom" | "right";
+export type BorderSide = Side | "insideH" | "insideV";
+export type Borders = { [K in BorderSide]?: Border } & { extra?: string[] };
+export type CellMargins = { [K in Side]?: number };
+
+export interface TableProps {
+  style?: string;
+  align?: Align;
+  indent?: number;
+  borders?: Borders;
+  cellMargins?: CellMargins;
+  extra?: string[];
+}
+
+export type CellAlign = "top" | "center" | "bottom";
+
+export interface CellProps {
+  colSpan: number;
+  rowSpan: number;
+  borders?: Borders;
+  shading?: string;
+  vAlign?: CellAlign;
+  margins?: CellMargins;
+  extra?: string[];
+}
+
+export interface DocxTableCell {
+  props: CellProps;
+  blocks: DocxBlock[];
+}
+
+export interface DocxTableRow {
+  height?: { value: number; exact: boolean };
+  cells: DocxTableCell[];
+  extra?: string[];
+}
+
+export interface DocxTable {
+  type: "table";
+  props: TableProps;
+  grid: number[];
+  rows: DocxTableRow[];
+}
+
+export type DocxBlock = DocxParagraph | DocxTable | DocxOpaqueBlock;
+
+export interface TableStyle {
+  id: string;
+  name: string;
+  isDefault: boolean;
+  borders: Borders;
+  cellMargins: CellMargins;
+  /** How a paragraph without a style of its own looks inside such a table. */
+  paragraph: ParagraphProps;
+  run: RunProps;
+}
 
 export interface DocxStyle {
   id: string;
@@ -110,6 +172,9 @@ export interface PageSetup {
 export interface DocxDocument {
   blocks: DocxBlock[];
   styles: DocxStyle[];
+  tableStyles: TableStyle[];
   numbering: NumberingDef[];
   page: PageSetup;
+  /** Older files line up table text with the body text, so borders stand in the margin. */
+  tablesOutdented: boolean;
 }

@@ -1,51 +1,31 @@
+import { tableFormat } from "../../shared/document/tables";
 import { vi } from "../../shared/i18n/vi";
 import { useEditorBridge } from "../../shared/state/editorBridge";
+import { useEditorValue } from "../../shared/state/useEditorValue";
 import { useUi } from "../../shared/state/ui";
-import { ClipboardGroup } from "./ClipboardGroup";
-import { FontGroup } from "./FontGroup";
-import { ParagraphGroup } from "./ParagraphGroup";
-import { RibbonButton, RibbonGroup } from "./RibbonButton";
-import { StylesGroup } from "./StylesGroup";
+import { HomeTab } from "./HomeTab";
+import { InsertTab } from "./InsertTab";
+import { TableTab } from "./TableTab";
 import { useFormat } from "./useFormat";
 import "./ribbon.css";
+import "./table-tools.css";
 
-/** The home tab. Other tabs arrive in later phases. */
+/** The tools of the open tab. Further tabs arrive with their features. */
 export function Ribbon() {
   const editor = useEditorBridge((s) => s.editor);
+  const tab = useUi((s) => s.tab);
   const format = useFormat(editor);
-  const setFindPanel = useUi((s) => s.setFindPanel);
+  const table = useEditorValue(editor, tableFormat);
   if (!editor || !format) return <div className="ribbon" />;
-  const chain = () => editor.chain().focus();
   return (
-    <div className="ribbon" role="toolbar" aria-label={vi.menu.home}>
-      <ClipboardGroup editor={editor} />
-      <FontGroup editor={editor} format={format} />
-      <ParagraphGroup editor={editor} format={format} />
-      <StylesGroup editor={editor} format={format} />
-      <RibbonGroup label={vi.ribbon.editing}>
-        <div className="ribbon-column">
-          <div className="ribbon-row">
-            <RibbonButton label={vi.ribbon.undo} onClick={() => chain().undo().run()} />
-            <RibbonButton label={vi.ribbon.redo} onClick={() => chain().redo().run()} />
-          </div>
-          <div className="ribbon-row">
-            <RibbonButton
-              label={vi.find.find}
-              className="ribbon-outlined"
-              onClick={() => setFindPanel("find")}
-            />
-            <RibbonButton
-              label={vi.find.replace}
-              className="ribbon-outlined"
-              onClick={() => setFindPanel("replace")}
-            />
-            <RibbonButton
-              label={vi.ribbon.selectAll}
-              onClick={() => chain().selectAll().run()}
-            />
-          </div>
-        </div>
-      </RibbonGroup>
+    <div className="ribbon" role="toolbar" aria-label={vi.menu[tab]}>
+      {tab === "insert" ? (
+        <InsertTab editor={editor} />
+      ) : tab === "table" && table ? (
+        <TableTab editor={editor} table={table} align={format.align} />
+      ) : (
+        <HomeTab editor={editor} format={format} />
+      )}
     </div>
   );
 }

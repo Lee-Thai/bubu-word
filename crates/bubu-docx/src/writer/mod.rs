@@ -4,6 +4,7 @@ mod body;
 mod numbering;
 mod props;
 mod styles;
+mod table;
 
 use bubu_docx_model::Document;
 

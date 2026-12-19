@@ -1,9 +1,9 @@
 use std::collections::BTreeSet;
 
-use bubu_docx_model::{Block, Document, StyleKind};
+use bubu_docx_model::{Document, StyleKind, TableStyle};
 
 use crate::package::Package;
-use crate::template::{style_xml, BUILTIN_STYLES, W_NS};
+use crate::template::{self, style_xml, BUILTIN_STYLES, W_NS};
 use crate::xml::{escape_attr, Element, Node};
 use crate::DocxError;
 
@@ -18,14 +18,10 @@ pub fn add_missing_styles(
         Some(path) => package.part(path)?,
         None => None,
     };
-    let used: BTreeSet<&str> = doc
-        .blocks
-        .iter()
-        .filter_map(|b| match b {
-            Block::Paragraph(p) => p.props.style.as_deref(),
-            Block::Opaque(_) => None,
-        })
-        .collect();
+    let mut used: BTreeSet<&str> = BTreeSet::new();
+    doc.visit_paragraphs(&mut |p| used.extend(p.props.style.as_deref()));
+    let mut used_by_tables: BTreeSet<&str> = BTreeSet::new();
+    doc.visit_tables(&mut |t| used_by_tables.extend(t.props.style.as_deref()));
     let is_defined = |id: &str| {
         existing
             .iter()
@@ -52,6 +48,13 @@ pub fn add_missing_styles(
                 props,
                 &escape_attr(base),
             ));
+        }
+    }
+    for id in used_by_tables.into_iter().filter(|id| !is_defined(id)) {
+        let is_grid =
+            |s: &TableStyle| s.id == id && s.name.eq_ignore_ascii_case(template::TABLE_GRID);
+        if doc.table_styles.iter().any(is_grid) {
+            added.push_str(&template::table_grid_xml(&escape_attr(id)));
         }
     }
     if added.is_empty() {

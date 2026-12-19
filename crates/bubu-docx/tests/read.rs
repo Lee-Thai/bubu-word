@@ -136,7 +136,7 @@ fn reads_numbering_with_overrides() {
 fn keeps_unsupported_content_as_opaque() {
     let doc = read_docx_bytes(&body(
         r#"<w:p><w:pPr><w:sectPr><w:pgSz w:w="1" w:h="2"/></w:sectPr></w:pPr><w:r><w:t>a</w:t><w:drawing><x/></w:drawing><w:t>b</w:t></w:r><w:hyperlink r:id="rId9"><w:r><w:t>liên kết</w:t></w:r></w:hyperlink></w:p>
-        <w:tbl><w:tr><w:tc><w:p><w:r><w:t>STT</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Giá trị</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"#,
+        <w:tbl><w:tr><w:trPr><w:gridBefore w:val="1"/></w:trPr><w:tc><w:p><w:r><w:t>STT</w:t></w:r></w:p></w:tc><w:tc><w:p><w:r><w:t>Giá trị</w:t></w:r></w:p></w:tc></w:tr></w:tbl>"#,
     ))
     .unwrap();
     let kinds: Vec<_> = paragraphs(&doc)[0]

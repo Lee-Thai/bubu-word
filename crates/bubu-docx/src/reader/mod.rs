@@ -4,6 +4,8 @@ mod body;
 mod numbering;
 mod props;
 mod styles;
+mod table;
+mod table_styles;
 
 use bubu_docx_model::{Document, PageSetup};
 
@@ -22,12 +24,15 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
     let fonts = props::ThemeFonts::read(theme.as_ref());
     let styles_part = related(&mut package, &path, "styles")?;
     let numbering_part = related(&mut package, &path, "numbering")?;
+    let settings = related(&mut package, &path, "settings")?;
 
     Ok(Document {
         blocks: body::read_blocks(body, &fonts),
         styles: styles::read_styles(styles_part.as_ref(), &fonts),
+        table_styles: table_styles::read_table_styles(styles_part.as_ref(), &fonts),
         numbering: numbering::read_numbering(numbering_part.as_ref()),
         page: body.child("w:sectPr").map(read_page).unwrap_or_default(),
+        tables_outdented: table::tables_outdented(settings.as_ref()),
     })
 }
 

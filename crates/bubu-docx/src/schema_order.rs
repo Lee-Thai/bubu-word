@@ -87,6 +87,48 @@ pub const RUN: &[&str] = &[
     "rPrChange",
 ];
 
+pub const TABLE: &[&str] = &[
+    "tblStyle",
+    "tblpPr",
+    "tblOverlap",
+    "bidiVisual",
+    "tblStyleRowBandSize",
+    "tblStyleColBandSize",
+    "tblW",
+    "jc",
+    "tblCellSpacing",
+    "tblInd",
+    "tblBorders",
+    "shd",
+    "tblLayout",
+    "tblCellMar",
+    "tblLook",
+    "tblCaption",
+    "tblDescription",
+    "tblPrChange",
+];
+
+pub const CELL: &[&str] = &[
+    "cnfStyle",
+    "tcW",
+    "gridSpan",
+    "hMerge",
+    "vMerge",
+    "tcBorders",
+    "shd",
+    "noWrap",
+    "tcMar",
+    "textDirection",
+    "tcFitText",
+    "vAlign",
+    "hideMark",
+    "headers",
+    "cellIns",
+    "cellDel",
+    "cellMerge",
+    "tcPrChange",
+];
+
 /// Merges known properties with preserved raw ones. Known ones win over raw duplicates.
 pub fn merge(order: &[&str], known: Vec<(&str, String)>, extra: &[String]) -> String {
     let rank = |name: &str| order.iter().position(|n| *n == name).unwrap_or(order.len());
@@ -102,7 +144,7 @@ pub fn merge(order: &[&str], known: Vec<(&str, String)>, extra: &[String]) -> St
 }
 
 /// Local name of the first element in an XML snippet: `<w:keepNext/>` gives `keepNext`.
-fn local_name(xml: &str) -> &str {
+pub fn local_name(xml: &str) -> &str {
     let name = xml
         .trim_start_matches('<')
         .split(|c: char| c.is_whitespace() || c == '/' || c == '>')

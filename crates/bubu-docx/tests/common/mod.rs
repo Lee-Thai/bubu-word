@@ -15,6 +15,7 @@ pub struct Parts<'a> {
     pub styles: Option<&'a str>,
     pub numbering: Option<&'a str>,
     pub theme: Option<&'a str>,
+    pub settings: Option<&'a str>,
     /// Extra files copied as they are.
     pub files: &'a [(&'a str, &'a str)],
 }
@@ -49,6 +50,7 @@ pub fn build(parts: Parts) -> Vec<u8> {
                 .map(|s| format!("<w:numbering {NS}>{s}</w:numbering>")),
         ),
         ("theme", parts.theme.map(str::to_string)),
+        ("settings", parts.settings.map(str::to_string)),
     ] {
         if let Some(content) = content {
             rels.push_str(&format!(

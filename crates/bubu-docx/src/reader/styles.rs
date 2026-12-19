@@ -73,7 +73,7 @@ fn free_id(styles: &[Style], wanted: &str) -> String {
     id
 }
 
-fn read_defaults(part: Option<&Element>, fonts: &ThemeFonts) -> (ParagraphProps, RunProps) {
+pub fn read_defaults(part: Option<&Element>, fonts: &ThemeFonts) -> (ParagraphProps, RunProps) {
     let defaults = part.and_then(|p| p.child("w:docDefaults"));
     let ppr = defaults
         .and_then(|d| d.child("w:pPrDefault"))
@@ -103,16 +103,9 @@ fn read_style(
     let mut paragraph = ParagraphProps::default();
     let mut run = RunProps::default();
 
-    // Walk up basedOn. The length limit also stops circular chains.
-    let mut current = Some(e);
-    for _ in 0..32 {
-        let Some(style) = current else { break };
+    for style in base_chain(e, all) {
         paragraph.inherit(&read_paragraph_props(style.child("w:pPr"), fonts));
         run.inherit(&read_run_props(style.child("w:rPr"), fonts));
-        current = style
-            .child_val("w:basedOn")
-            .and_then(|base| all.iter().find(|s| s.attr("w:styleId") == Some(base)))
-            .copied();
     }
     // Character styles apply on top of a paragraph, so they must not carry defaults.
     if kind == StyleKind::Paragraph {
@@ -127,4 +120,16 @@ fn read_style(
         paragraph,
         run,
     })
+}
+
+/// A style and the styles it is based on. The length limit also stops circular chains.
+pub fn base_chain<'a>(e: &'a Element, all: &[&'a Element]) -> Vec<&'a Element> {
+    let mut chain = vec![e];
+    while let Some(base) = chain.last().and_then(|s| s.child_val("w:basedOn")) {
+        match all.iter().find(|s| s.attr("w:styleId") == Some(base)) {
+            Some(style) if chain.len() < 32 => chain.push(style),
+            _ => break,
+        }
+    }
+    chain
 }

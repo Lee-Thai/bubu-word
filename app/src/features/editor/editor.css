@@ -87,6 +87,57 @@
   top: 0.2em;
 }
 
+.doc-content {
+  /* Shows where the cells of a table without borders are. Never printed. */
+  --table-gridline: 1px dotted var(--color-border);
+}
+
+.doc-content table {
+  /* The border attribute is for other apps. Its own line would cover those of the cells. */
+  border: none;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.doc-content td {
+  box-sizing: border-box;
+  position: relative;
+  vertical-align: top;
+}
+
+.doc-content td.selectedCell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-primary);
+  opacity: 0.2;
+  pointer-events: none;
+}
+
+.doc-content.at-column-border,
+.doc-content.at-column-border * {
+  cursor: col-resize;
+}
+
+.doc-content.at-row-border,
+.doc-content.at-row-border * {
+  cursor: row-resize;
+}
+
+.table-resize-guide {
+  position: fixed;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.table-resize-guide.column {
+  border-left: 1px dashed var(--color-primary);
+}
+
+.table-resize-guide.row {
+  border-top: 1px dashed var(--color-primary);
+}
+
 .opaque-block table {
   width: 100%;
   border-collapse: collapse;

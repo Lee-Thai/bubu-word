@@ -31,7 +31,7 @@ fn keeps_tables_sections_headers_and_other_files() {
     let saved = write_docx_bytes(&doc, &base).unwrap();
     let xml = part(&saved, "word/document.xml");
     for expected in [
-        r#"<w:tblW w:w="5000"/>"#,
+        r#"<w:tblW w:w="5000" w:type="dxa"/>"#,
         r#"<w:headerReference w:type="default" r:id="rId5"/>"#,
         "<w:drawing><a/></w:drawing>",
         r#"w:orient="landscape""#,

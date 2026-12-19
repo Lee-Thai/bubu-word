@@ -1,5 +1,14 @@
 import type { JSONContent } from "@tiptap/react";
-import type { DocxBlock, DocxInline, ParagraphProps } from "../../ipc/types";
+import type {
+  CellProps,
+  DocxBlock,
+  DocxInline,
+  DocxTable,
+  DocxTableCell,
+  DocxTableRow,
+  ParagraphProps,
+  TableProps,
+} from "../../ipc/types";
 import { present, runProps } from "./runProps";
 
 function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
@@ -23,6 +32,23 @@ function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
   return out;
 }
 
+function tableCell({ attrs, content }: JSONContent): DocxTableCell {
+  const { colspan, rowspan, colwidth: _, ...rest } = attrs!;
+  const props = { ...present<CellProps>(rest), colSpan: colspan, rowSpan: rowspan };
+  return { props, blocks: contentToBlocks({ content }) };
+}
+
+function table({ attrs, content }: JSONContent): DocxTable {
+  const { grid, ...rest } = attrs!;
+  const rows = (content ?? []).map(
+    (row): DocxTableRow => ({
+      ...present<Pick<DocxTableRow, "height" | "extra">>(row.attrs),
+      cells: (row.content ?? []).map(tableCell),
+    }),
+  );
+  return { type: "table", props: present<TableProps>(rest), grid, rows };
+}
+
 /** Converts editor JSON back into the blocks of the document model. */
 export function contentToBlocks(content: JSONContent): DocxBlock[] {
   return (content.content ?? []).map((node): DocxBlock => {
@@ -34,6 +60,7 @@ export function contentToBlocks(content: JSONContent): DocxBlock[] {
       };
       return { type: "opaque", kind, xml, preview };
     }
+    if (node.type === "table") return table(node);
     return {
       type: "paragraph",
       props: present<ParagraphProps>(node.attrs),

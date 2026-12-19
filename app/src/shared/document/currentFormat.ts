@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/react";
 import type { EditorState } from "@tiptap/pm/state";
 import type { Mark, Node } from "@tiptap/pm/model";
 import { paragraphStyle, useDocumentInfo } from "../state/documentInfo";
+import { selectedNodes } from "./selection";
 import type { Align, ListRef, LineSpacing, RunProps, VertAlign } from "../../ipc/types";
 
 export type Toggle = "bold" | "italic" | "strike";
@@ -31,10 +32,10 @@ export interface CurrentFormat {
 }
 
 function marksAtSelection(state: EditorState): readonly Mark[] {
-  const { empty, $from, from, to } = state.selection;
+  const { empty, $from } = state.selection;
   if (empty) return state.storedMarks ?? $from.marks();
   let marks: readonly Mark[] | null = null;
-  state.doc.nodesBetween(from, to, (node) => {
+  selectedNodes(state.doc, state.selection, (node) => {
     if (marks === null && node.isText) marks = node.marks;
     return marks === null;
   });
@@ -42,10 +43,10 @@ function marksAtSelection(state: EditorState): readonly Mark[] {
 }
 
 function paragraphAtSelection(state: EditorState): Node | null {
-  const { $from, from, to } = state.selection;
+  const { $from } = state.selection;
   if ($from.parent.type.name === "paragraph") return $from.parent;
   let found: Node | null = null;
-  state.doc.nodesBetween(from, to, (node) => {
+  selectedNodes(state.doc, state.selection, (node) => {
     if (found === null && node.type.name === "paragraph") found = node;
     return found === null;
   });

@@ -98,12 +98,12 @@ describe("pasting", () => {
     expect(JSON.stringify(blocks())).toContain('"shading":"FFE599"');
   });
 
-  it("turns table rows into lines with tabs", () => {
+  it("turns layout tables in lists and cells into lines with tabs", () => {
     const { editor, blocks } = open(textBlock(""));
     editor.view.pasteHTML(
-      "<table><tr><td><p>STT</p></td><td><p>Tên</p><p>hàng</p></td></tr><tr><td>1</td><td><b>Giấy</b></td></tr></table>",
+      "<ul><li><table><tr><td>STT</td><td><p>Tên</p><p>hàng</p></td></tr></table></li></ul>",
     );
-    expect(blocks().map(text)).toEqual(["STT\tTên hàng", "1\tGiấy"]);
+    expect(blocks().map(text)).toEqual(["STT\tTên hàng"]);
   });
 
   it("adds words to a paragraph without changing it", () => {

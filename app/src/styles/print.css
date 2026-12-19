@@ -29,6 +29,7 @@
   }
 
   .doc-content {
+    --table-gridline: none;
     /* WebKit leaves backgrounds out otherwise, and with them highlighted text. */
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
@@ -43,6 +44,10 @@
   .doc-content .search-match {
     background: none;
     outline: none;
+  }
+
+  .doc-content td.selectedCell::after {
+    display: none;
   }
 
   .doc-content .ProseMirror-selectednode {
