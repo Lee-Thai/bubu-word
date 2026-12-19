@@ -1,38 +1,6 @@
 import type { JSONContent } from "@tiptap/react";
-import type { DocxBlock, DocxInline, ParagraphProps, RunProps } from "../../ipc/types";
-
-/** Drops unset attributes, which the editor stores as null. */
-function present<T extends object>(attrs: Record<string, unknown> | undefined): T {
-  return Object.fromEntries(
-    Object.entries(attrs ?? {}).filter(([, v]) => v !== null && v !== undefined),
-  ) as T;
-}
-
-function runProps(marks: JSONContent["marks"]): RunProps {
-  const props: RunProps = {};
-  for (const mark of marks ?? []) {
-    switch (mark.type) {
-      case "bold":
-      case "italic":
-      case "strike":
-        props[mark.type] = true;
-        break;
-      case "underline":
-        props.underline = mark.attrs?.style ?? "single";
-        break;
-      case "runStyle": {
-        const { charStyle, off, ...rest } = present<
-          RunProps & { charStyle?: string; off?: ("bold" | "italic" | "strike")[] }
-        >(mark.attrs);
-        Object.assign(props, rest);
-        if (charStyle) props.style = charStyle;
-        for (const name of off ?? []) props[name] ??= false;
-        break;
-      }
-    }
-  }
-  return props;
-}
+import type { DocxBlock, DocxInline, ParagraphProps } from "../../ipc/types";
+import { present, runProps } from "./runProps";
 
 function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
   const out: DocxInline[] = [];

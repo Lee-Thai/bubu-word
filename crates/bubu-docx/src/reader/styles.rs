@@ -85,7 +85,7 @@ fn read_defaults(part: Option<&Element>, fonts: &ThemeFonts) -> (ParagraphProps,
     // Values Word falls back to when the file does not say.
     run.font.get_or_insert_with(|| "Times New Roman".into());
     run.size.get_or_insert(20);
-    (read_paragraph_props(ppr), run)
+    (read_paragraph_props(ppr, fonts), run)
 }
 
 fn read_style(
@@ -107,7 +107,7 @@ fn read_style(
     let mut current = Some(e);
     for _ in 0..32 {
         let Some(style) = current else { break };
-        paragraph.inherit(&read_paragraph_props(style.child("w:pPr")));
+        paragraph.inherit(&read_paragraph_props(style.child("w:pPr"), fonts));
         run.inherit(&read_run_props(style.child("w:rPr"), fonts));
         current = style
             .child_val("w:basedOn")

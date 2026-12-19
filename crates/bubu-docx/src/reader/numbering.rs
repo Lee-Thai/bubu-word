@@ -2,7 +2,7 @@
 
 use bubu_docx_model::{NumberingDef, NumberingLevel};
 
-use super::props::{int, read_paragraph_props};
+use super::props::{int, read_paragraph_props, ThemeFonts};
 use crate::xml::Element;
 
 pub fn read_numbering(part: Option<&Element>) -> Vec<NumberingDef> {
@@ -49,7 +49,7 @@ fn read_num(num: &Element, part: &Element) -> Option<NumberingDef> {
 }
 
 fn read_level(level: &Element) -> NumberingLevel {
-    let props = read_paragraph_props(level.child("w:pPr"));
+    let props = read_paragraph_props(level.child("w:pPr"), &ThemeFonts::default());
     let format = level.child_val("w:numFmt").unwrap_or("decimal").to_string();
     let text = level.child_val("w:lvlText").unwrap_or("");
     NumberingLevel {

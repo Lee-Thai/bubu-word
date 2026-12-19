@@ -55,6 +55,9 @@ pub struct ParagraphProps {
     pub line: Option<LineSpacing>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub list: Option<ListRef>,
+    /// Formatting of the paragraph mark. List numbers and empty lines use it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mark: Option<Box<RunProps>>,
     /// Raw `w:pPr` children the model does not understand.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,

@@ -21,6 +21,8 @@ export interface ParagraphProps {
   spaceAfter?: number;
   line?: LineSpacing;
   list?: ListRef;
+  /** Formatting of the paragraph mark: list numbers and empty lines use it. */
+  mark?: RunProps;
   extra?: string[];
 }
 

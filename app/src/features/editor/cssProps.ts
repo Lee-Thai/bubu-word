@@ -45,6 +45,11 @@ export function runCss(r: RunProps): Record<string, string> {
   return css;
 }
 
+/** Formatting of a paragraph mark, as far as list numbers and empty lines show it. */
+export function markCss({ font, size, color, bold, italic }: RunProps): Record<string, string> {
+  return runCss({ font, size, color, bold, italic });
+}
+
 export const cssText = (css: Record<string, string>) =>
   Object.entries(css)
     .map(([name, value]) => `${name}: ${value}`)

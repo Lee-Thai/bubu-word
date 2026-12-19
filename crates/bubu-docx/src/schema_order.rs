@@ -40,6 +40,11 @@ pub const PARAGRAPH: &[&str] = &[
 ];
 
 pub const RUN: &[&str] = &[
+    // Tracked changes of a paragraph mark.
+    "ins",
+    "del",
+    "moveFrom",
+    "moveTo",
     "rStyle",
     "rFonts",
     "b",

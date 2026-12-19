@@ -59,7 +59,7 @@ pub fn is_on(value: Option<&str>) -> bool {
     !matches!(value, Some("0" | "false" | "off" | "none"))
 }
 
-pub fn read_paragraph_props(ppr: Option<&Element>) -> ParagraphProps {
+pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> ParagraphProps {
     let mut props = ParagraphProps::default();
     for e in ppr.into_iter().flat_map(Element::elements) {
         match e.name.as_str() {
@@ -88,6 +88,7 @@ pub fn read_paragraph_props(ppr: Option<&Element>) -> ParagraphProps {
                     props.extra.push(e.to_xml());
                 }
             }
+            "w:rPr" => props.mark = Some(Box::new(read_run_props(Some(e), fonts))),
             // Returned separately by the body reader.
             "w:sectPr" => {}
             _ => props.extra.push(e.to_xml()),

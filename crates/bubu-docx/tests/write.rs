@@ -194,3 +194,26 @@ fn refuses_to_write_broken_raw_xml() {
     p.props.extra.push("<w:broken>".into());
     assert!(write_docx_bytes(&doc, &base).is_err());
 }
+
+/// The paragraph mark sets the look of list numbers and empty lines.
+#[test]
+fn keeps_paragraph_mark_formatting() {
+    let base = body(
+        r#"<w:p><w:pPr><w:jc w:val="center"/><w:rPr><w:ins w:id="1" w:author="A"/><w:b/><w:sz w:val="28"/><w:lang w:val="vi-VN"/></w:rPr></w:pPr></w:p>"#,
+    );
+    let mut doc = read_docx_bytes(&base).unwrap();
+    let mark = paragraphs(&doc)[0].props.mark.clone().unwrap();
+    assert_eq!((mark.bold, mark.size), (Some(true), Some(28)));
+
+    let Block::Paragraph(p) = &mut doc.blocks[0] else {
+        panic!("expected a paragraph")
+    };
+    p.props.mark.as_mut().unwrap().size = Some(36);
+    let xml = part(&write_docx_bytes(&doc, &base).unwrap(), "word/document.xml");
+    assert!(
+        xml.contains(
+            r#"<w:rPr><w:ins w:id="1" w:author="A"/><w:b/><w:bCs/><w:sz w:val="36"/><w:szCs w:val="36"/><w:lang w:val="vi-VN"/></w:rPr></w:pPr>"#
+        ),
+        "{xml}"
+    );
+}

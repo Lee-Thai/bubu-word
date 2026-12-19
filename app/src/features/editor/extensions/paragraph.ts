@@ -2,7 +2,8 @@ import { mergeAttributes, Node } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import type { ParagraphProps } from "../../../ipc/types";
 import { useDocumentInfo, styleByName } from "../../../shared/state/documentInfo";
-import { cssText, paragraphCss } from "../cssProps";
+import { cssText, markCss, paragraphCss } from "../cssProps";
+import { dropDirectFormatting } from "./directFormatting";
 
 type Attrs = { [K in keyof ParagraphProps]: ParagraphProps[K] | null };
 
@@ -20,7 +21,7 @@ declare module "@tiptap/core" {
 
 const ATTRIBUTES = [
   "style", "align", "indentLeft", "indentRight", "indentFirst", "spaceBefore",
-  "spaceAfter", "line", "list", "extra",
+  "spaceAfter", "line", "list", "mark", "extra",
 ] as const;
 
 export const PLAIN: Attrs = {
@@ -102,7 +103,10 @@ export const DocParagraph = Node.create({
     if (Object.keys(set).length > 0) {
       own["data-p"] = JSON.stringify({ ...set, token: useDocumentInfo.getState().token });
       if (set.style) own["data-style"] = set.style;
-      const css = cssText(paragraphCss(set));
+      const css = cssText({
+        ...paragraphCss(set),
+        ...(set.mark && node.content.size === 0 ? markCss(set.mark) : {}),
+      });
       if (css) own.style = css;
     }
     return ["p", mergeAttributes(HTMLAttributes, own), 0];
@@ -119,13 +123,19 @@ export const DocParagraph = Node.create({
         ({ tr }) => {
           const { styles } = useDocumentInfo.getState();
           const isDefault = styles.find((s) => s.id === id)?.isDefault;
-          return updateParagraphs(tr, () => ({ ...PLAIN, style: isDefault ? null : id }));
+          return updateParagraphs(tr, (_, pos) => ({
+            ...PLAIN,
+            style: isDefault ? null : id,
+            mark: dropDirectFormatting(tr, tr.doc.nodeAt(pos)!, pos),
+          }));
         },
       clearFormatting:
         () =>
         ({ tr, commands }) => {
           commands.unsetAllMarks();
-          return updateParagraphs(tr, () => PLAIN);
+          const result = updateParagraphs(tr, () => ({ ...PLAIN, mark: null }));
+          if (tr.selection.empty) tr.setStoredMarks([]);
+          return result;
         },
     };
   },
@@ -148,7 +158,7 @@ export const DocParagraph = Node.create({
         return this.editor
           .chain()
           .splitBlock({ keepMarks: false })
-          .setParagraphProps({ ...PLAIN, list: null, extra: null })
+          .setParagraphProps({ ...PLAIN, list: null, mark: null, extra: null })
           .run();
       },
     };

@@ -70,6 +70,9 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
         };
         known.push(("jc", val("jc", value)));
     }
+    if let Some(mark) = &p.mark {
+        known.push(("rPr", format!("<w:rPr>{}</w:rPr>", run_props(mark))));
+    }
     if let Some(section) = section {
         known.push(("sectPr", section.to_string()));
     }

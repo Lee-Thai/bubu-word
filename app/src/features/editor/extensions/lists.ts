@@ -6,7 +6,7 @@ import type { ListRef, NumberingLevel } from "../../../ipc/types";
 import { effectiveList, listLevel } from "../../../shared/document/currentFormat";
 import { INDENT_STEP, twipsToPx } from "../../../shared/document/units";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
-import { cssText, paragraphCss } from "../cssProps";
+import { cssText, markCss, paragraphCss } from "../cssProps";
 import { ListCounter } from "../listMarkers";
 import { updateParagraphs } from "./paragraph";
 
@@ -59,11 +59,16 @@ function markerDecorations(doc: Node): DecorationSet {
     // Indents come from the list level unless the paragraph sets its own.
     const left = node.attrs.indentLeft ?? marker.level.indentLeft;
     const first = node.attrs.indentFirst ?? marker.level.indentFirst;
-    const css = cssText(paragraphCss({ indentLeft: left, indentFirst: first }));
+    const css = paragraphCss({ indentLeft: left, indentFirst: first });
+    css["--marker-indent"] = `${twipsToPx(first)}px`;
+    css["--marker-width"] = `${twipsToPx(Math.max(0, -first))}px`;
+    for (const [name, value] of Object.entries(markCss(node.attrs.mark ?? {}))) {
+      css[`--marker-${name}`] = value;
+    }
     decorations.push(
       Decoration.node(pos, pos + node.nodeSize, {
         "data-marker": marker.text,
-        style: `${css}; --marker-indent: ${twipsToPx(first)}px; --marker-width: ${twipsToPx(Math.max(0, -first))}px`,
+        style: cssText(css),
       }),
     );
   });

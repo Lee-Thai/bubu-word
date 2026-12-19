@@ -91,7 +91,7 @@ fn read_paragraph(p: &Element, fonts: &ThemeFonts) -> Paragraph {
         }
     }
     Paragraph {
-        props: read_paragraph_props(p.child("w:pPr")),
+        props: read_paragraph_props(p.child("w:pPr"), fonts),
         content,
     }
 }

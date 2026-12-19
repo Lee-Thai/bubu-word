@@ -2,6 +2,7 @@ import StarterKit from "@tiptap/starter-kit";
 import { Lists } from "./lists";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { DocParagraph } from "./paragraph";
+import { ParagraphMark } from "./paragraphMark";
 import { DocUnderline, RunStyle } from "./runStyle";
 
 /** Schema and behavior of the document editor. Only what .docx can store is enabled. */
@@ -24,6 +25,7 @@ export const documentExtensions = [
   DocParagraph,
   DocUnderline,
   RunStyle,
+  ParagraphMark,
   Lists,
   OpaqueBlock,
   OpaqueInline,

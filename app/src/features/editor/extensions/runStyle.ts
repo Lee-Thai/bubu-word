@@ -4,6 +4,7 @@ import type { RunProps, VertAlign } from "../../../ipc/types";
 import { currentFormat, type Toggle } from "../../../shared/document/currentFormat";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { cssText, runCss } from "../cssProps";
+import { updateParagraphMarks } from "./paragraphMark";
 
 export interface RunStyleAttrs {
   font?: string | null;
@@ -119,23 +120,32 @@ export const RunStyle = Mark.create({
     return {
       setRunStyle:
         (attrs) =>
-        ({ commands }) =>
-          commands.setMark(this.name, attrs),
+        ({ commands, tr }) => {
+          const result = commands.setMark(this.name, attrs);
+          // `off` is how the editor stores `false`, which toggling passes on itself.
+          const { charStyle, off: _, ...props } = attrs;
+          updateParagraphMarks(tr, charStyle ? { ...props, style: charStyle } : props);
+          return result;
+        },
       toggleCharacter:
         (kind) =>
-        ({ chain, state }) => {
+        ({ chain, state, tr }) => {
           const format = currentFormat(state);
           const inherited = format.inherited[kind] === true;
           const off = format.off.filter((k) => k !== kind);
           if (format[kind]) {
             const next = inherited ? [...off, kind] : off;
             const result = chain().unsetMark(kind);
-            return (inherited ? result.setRunStyle({ off: next }) : result).run();
+            const done = (inherited ? result.setRunStyle({ off: next }) : result).run();
+            updateParagraphMarks(tr, { [kind]: inherited ? false : null });
+            return done;
           }
           const result = format.off.length
             ? chain().setRunStyle({ off: off.length ? off : null })
             : chain();
-          return (inherited ? result : result.setMark(kind)).run();
+          const done = (inherited ? result : result.setMark(kind)).run();
+          updateParagraphMarks(tr, { [kind]: inherited ? null : true });
+          return done;
         },
       toggleVertAlign:
         (value) =>
@@ -160,6 +170,20 @@ export const RunStyle = Mark.create({
 
 /** Underline that remembers its .docx line style, such as `double`. */
 export const DocUnderline = Underline.extend({
+  addCommands() {
+    return {
+      ...this.parent?.(),
+      toggleUnderline:
+        () =>
+        ({ commands, state, tr }) => {
+          const on = currentFormat(state).underline;
+          const result = on ? commands.unsetMark(this.name) : commands.setMark(this.name);
+          updateParagraphMarks(tr, { underline: on ? null : "single" });
+          return result;
+        },
+    };
+  },
+
   addAttributes() {
     return {
       style: {

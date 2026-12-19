@@ -24,6 +24,11 @@
   content: attr(data-marker);
   display: inline-block;
   min-width: var(--marker-width);
+  color: var(--marker-color, inherit);
+  font-family: var(--marker-font-family, inherit);
+  font-size: var(--marker-font-size, inherit);
+  font-style: var(--marker-font-style, inherit);
+  font-weight: var(--marker-font-weight, inherit);
   text-indent: 0;
 }
 
