@@ -97,6 +97,7 @@ export const vi = {
     font: "Phông chữ",
     fontName: "Tên phông chữ",
     fontSize: "Cỡ chữ",
+    fontSizes: "Chọn cỡ chữ",
     bold: "Đậm",
     italic: "Nghiêng",
     underline: "Gạch chân",

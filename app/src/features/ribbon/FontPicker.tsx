@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { listFonts } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
+import { Popover } from "../../shared/ui/Popover";
+import { RibbonButton } from "./RibbonButton";
 
 const SIZES = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 const FALLBACK_FONTS = ["Arial", "Times New Roman"];
@@ -54,17 +56,16 @@ export function FontPicker({ editor, font, size }: Props) {
         className="font-size"
         aria-label={vi.ribbon.fontSize}
         title={vi.ribbon.fontSize}
-        list="font-sizes"
         inputMode="decimal"
         value={typed}
         onFocus={(e) => e.target.select()}
-        onChange={(e) => {
-          setTyped(e.target.value);
-          // Picking from the list arrives as a change without typing.
-          if (!(e.nativeEvent instanceof InputEvent && e.nativeEvent.data !== undefined)) {
-            applySize(e.target.value);
-          }
+        onMouseDown={(e) => {
+          // The click would put a cursor in the number that focusing has just selected.
+          if (document.activeElement === e.currentTarget) return;
+          e.preventDefault();
+          e.currentTarget.focus();
         }}
+        onChange={(e) => setTyped(e.target.value)}
         onKeyDown={(e) => {
           if (e.key === "Enter") applySize(typed);
           if (e.key === "Escape") {
@@ -74,11 +75,23 @@ export function FontPicker({ editor, font, size }: Props) {
         }}
         onBlur={() => typed !== points && applySize(typed)}
       />
-      <datalist id="font-sizes">
-        {SIZES.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
+      <Popover label={vi.ribbon.fontSizes} className="ribbon-button font-sizes" button="▾">
+        {(close) => (
+          <div className="font-size-list">
+            {SIZES.map((value) => (
+              <RibbonButton
+                key={value}
+                label={String(value)}
+                active={value * 2 === size}
+                onClick={() => {
+                  applySize(String(value));
+                  close();
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </Popover>
     </div>
   );
 }
