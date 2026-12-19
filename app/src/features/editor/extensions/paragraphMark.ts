@@ -1,7 +1,8 @@
 import { Extension } from "@tiptap/core";
-import { Mark, type Node } from "@tiptap/pm/model";
+import { Mark } from "@tiptap/pm/model";
 import { Plugin, type Transaction } from "@tiptap/pm/state";
 import type { RunProps } from "../../../ipc/types";
+import { selectedNodes } from "../../../shared/document/selection";
 import { marksFor, present, runProps } from "../runProps";
 
 /** Same formatting gives the same key, whatever the order of the properties. */
@@ -14,9 +15,8 @@ const orNull = (props: RunProps) => (Object.keys(props).length > 0 ? props : nul
  * decides how list numbers and empty lines look. Part of a paragraph leaves it alone.
  */
 export function updateParagraphMarks(tr: Transaction, change: { [K in keyof RunProps]: RunProps[K] | null }) {
-  const { from, to, empty } = tr.selection;
-  if (empty) return;
-  tr.doc.nodesBetween(from, to, (node: Node, pos) => {
+  if (tr.selection.empty) return;
+  selectedNodes(tr.doc, tr.selection, (node, pos, { from, to }) => {
     if (node.type.name !== "paragraph") return true;
     const end = pos + 1 + node.content.size;
     if (end < to || (end === to && from <= pos + 1)) {

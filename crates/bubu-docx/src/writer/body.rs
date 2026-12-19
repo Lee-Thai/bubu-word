@@ -1,6 +1,7 @@
 use bubu_docx_model::{Block, Inline, OpaqueKind, Paragraph, Run};
 
 use super::props::{paragraph_props, run_props};
+use super::table::write_table;
 use crate::xml::escape_text;
 
 pub fn write_blocks(blocks: &[Block]) -> String {
@@ -19,6 +20,7 @@ pub fn write_blocks(blocks: &[Block]) -> String {
                 };
                 write_paragraph(p, section, &mut out);
             }
+            Block::Table(table) => write_table(table, &mut out),
             Block::Opaque(o) if o.kind == OpaqueKind::Section => {
                 write_paragraph(&Paragraph::default(), Some(&o.xml), &mut out);
             }

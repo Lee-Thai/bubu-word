@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Editor } from "@tiptap/react";
 import type { DocxBlock, DocxParagraph } from "../../ipc/types";
 import { openInEditor, testDocument, textBlock } from "./testing";
@@ -31,6 +31,30 @@ describe("keys with everything selected", () => {
     editor.commands.selectAll();
     press(editor, "Enter");
     expect(blocks()).toEqual([textBlock("")]);
+  });
+});
+
+describe("clicking the page after using a button", () => {
+  it("takes the focus and stays where it is, though WebKit scrolls", () => {
+    const { editor } = open(textBlock("Một"), textBlock("Hai"));
+    const page = editor.view.dom;
+    const scroller = document.createElement("div");
+    scroller.append(page);
+    document.body.append(scroller);
+    scroller.scrollTop = 40;
+    const focus = vi.spyOn(page, "focus").mockImplementation(function (this: HTMLElement) {
+      HTMLElement.prototype.focus.call(this);
+      scroller.scrollTop = 500;
+    });
+    const event = { target: page } as unknown as MouseEvent;
+    const click = () =>
+      editor.view.someProp("handleDOMEvents", (on) => on.mousedown?.(editor.view, event));
+    click();
+    expect(document.activeElement).toBe(page);
+    expect(scroller.scrollTop).toBe(40);
+    click();
+    expect(focus).toHaveBeenCalledTimes(1);
+    scroller.remove();
   });
 });
 
@@ -74,12 +98,12 @@ describe("pasting", () => {
     expect(JSON.stringify(blocks())).toContain('"shading":"FFE599"');
   });
 
-  it("turns table rows into lines with tabs", () => {
+  it("turns layout tables in lists and cells into lines with tabs", () => {
     const { editor, blocks } = open(textBlock(""));
     editor.view.pasteHTML(
-      "<table><tr><td><p>STT</p></td><td><p>Tên</p><p>hàng</p></td></tr><tr><td>1</td><td><b>Giấy</b></td></tr></table>",
+      "<ul><li><table><tr><td>STT</td><td><p>Tên</p><p>hàng</p></td></tr></table></li></ul>",
     );
-    expect(blocks().map(text)).toEqual(["STT\tTên hàng", "1\tGiấy"]);
+    expect(blocks().map(text)).toEqual(["STT\tTên hàng"]);
   });
 
   it("adds words to a paragraph without changing it", () => {

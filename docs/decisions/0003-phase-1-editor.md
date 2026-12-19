@@ -4,12 +4,12 @@ Trạng thái: chốt. Thay phần hộp thoại chọn file trong 0002.
 
 ## Đọc, ghi .docx
 - Khi lưu, Rust ghi lên bản sao của file gốc: chỉ thay phần thân, thêm style hoặc danh sách còn thiếu. Đầu trang, ảnh, ghi chú, cài đặt... giữ nguyên.
-- Phần app chưa sửa được (bảng, ảnh, liên kết...) giữ nguyên dạng XML và hiện ở chế độ chỉ đọc.
+- Phần app chưa sửa được (ảnh, liên kết...) giữ nguyên dạng XML và hiện ở chế độ chỉ đọc.
 - Danh sách là thuộc tính của đoạn (`numId`, cấp), giống .docx. Số thứ tự chỉ là phần hiển thị.
 - Định dạng của dấu đoạn (`w:pPr/w:rPr`) nằm trong `ParagraphProps.mark`. Số thứ tự và dòng trống lấy cỡ chữ, phông, màu từ đây, giống Word.
 - Áp style thì bỏ định dạng trực tiếp (phông, cỡ, màu, đậm...) phủ hơn nửa đoạn, giống Word.
 - Tô sáng của .docx (`w:highlight`) chỉ có một số màu cố định. Màu tô tự chọn lưu bằng nền chữ (`w:shd`), Word hiện giống nhau.
-- Bảng dán vào được đổi thành các dòng, ô cách nhau bằng tab, cho tới khi sửa được bảng.
+- Bảng: xem 0004.
 - Style tìm theo tên tiếng Anh (`heading 1`, `Quote`) vì id đổi theo ngôn ngữ của Word.
 - Giãn dòng đơn tính cố định 1,15 lần cỡ chữ để macOS và Windows giống nhau. Có thể lệch nhẹ so với Word.
 

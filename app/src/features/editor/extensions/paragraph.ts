@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 import type { Transaction } from "@tiptap/pm/state";
 import type { ParagraphProps } from "../../../ipc/types";
+import { selectedNodes } from "../../../shared/document/selection";
 import { useDocumentInfo, styleByName } from "../../../shared/state/documentInfo";
 import { cssText, markCss, paragraphCss } from "../cssProps";
 import { dropDirectFormatting } from "./directFormatting";
@@ -35,8 +36,8 @@ export function updateParagraphs(
   change: (attrs: Attrs, pos: number) => Attrs | null,
 ): boolean {
   let found = false;
-  const { from, to } = tr.selection;
-  tr.doc.nodesBetween(from, to, (node, pos) => {
+  // Cells selected together are separate ranges.
+  selectedNodes(tr.doc, tr.selection, (node, pos) => {
     if (node.type.name !== "paragraph") return true;
     const next = change(node.attrs as Attrs, pos);
     if (next) tr.setNodeMarkup(pos, undefined, { ...node.attrs, ...next });

@@ -3,25 +3,38 @@ use crate::{Block, Document, Inline, OpaqueKind, Paragraph};
 impl Document {
     /// Plain text for .txt export: one line per paragraph, tables as tab-separated rows.
     pub fn plain_text(&self) -> String {
-        let mut out = String::new();
-        for block in &self.blocks {
-            match block {
-                Block::Paragraph(p) => {
-                    out.push_str(&p.plain_text());
-                    out.push('\n');
+        blocks_text(&self.blocks)
+    }
+}
+
+fn blocks_text(blocks: &[Block]) -> String {
+    let mut out = String::new();
+    let mut push_row = |cells: Vec<String>| {
+        out.push_str(&cells.join("\t"));
+        out.push('\n');
+    };
+    for block in blocks {
+        match block {
+            Block::Paragraph(p) => push_row(vec![p.plain_text()]),
+            Block::Table(t) => {
+                for row in &t.rows {
+                    let cells = row.cells.iter();
+                    push_row(cells.map(|c| one_line(&blocks_text(&c.blocks))).collect());
                 }
-                Block::Opaque(o) if matches!(o.kind, OpaqueKind::Section | OpaqueKind::Marker) => {}
-                Block::Opaque(o) => {
-                    for row in &o.preview {
-                        let cells: Vec<String> = row.iter().map(|c| c.replace('\n', " ")).collect();
-                        out.push_str(&cells.join("\t"));
-                        out.push('\n');
-                    }
+            }
+            Block::Opaque(o) if matches!(o.kind, OpaqueKind::Section | OpaqueKind::Marker) => {}
+            Block::Opaque(o) => {
+                for row in &o.preview {
+                    push_row(row.iter().map(|c| one_line(c)).collect());
                 }
             }
         }
-        out
     }
+    out
+}
+
+fn one_line(text: &str) -> String {
+    text.trim_end().replace('\n', " ")
 }
 
 impl Paragraph {

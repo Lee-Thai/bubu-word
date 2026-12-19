@@ -60,13 +60,14 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
   useEffect(() => {
     if (!editor) return;
     connect(editor, () => {
-      const { styles, numbering, page } = useDocumentInfo.getState();
-      return { blocks: contentToBlocks(editor.getJSON()), styles, numbering, page: page! };
+      const { styles, tableStyles, numbering, page, tablesOutdented } = useDocumentInfo.getState();
+      const blocks = contentToBlocks(editor.getJSON());
+      return { blocks, styles, tableStyles, numbering, page: page!, tablesOutdented };
     });
     return () => disconnect(editor);
   }, [editor, connect, disconnect]);
 
-  const css = useMemo(() => styleSheet(doc.styles) + pageRule(doc.page), [doc]);
+  const css = useMemo(() => styleSheet(doc.styles, doc.tableStyles) + pageRule(doc.page), [doc]);
   const { page } = doc;
 
   return (

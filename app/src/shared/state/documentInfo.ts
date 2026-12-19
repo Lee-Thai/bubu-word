@@ -4,14 +4,17 @@ import type {
   DocxStyle,
   NumberingDef,
   PageSetup,
+  TableStyle,
 } from "../../ipc/types";
 
 interface DocumentInfo {
   /** Changes with every opened document. Also proves that pasted raw XML is our own. */
   token: string;
   styles: DocxStyle[];
+  tableStyles: TableStyle[];
   numbering: NumberingDef[];
   page: PageSetup | null;
+  tablesOutdented: boolean;
   load: (doc: DocxDocument) => void;
   addNumbering: (def: Omit<NumberingDef, "numId" | "abstractId">) => number;
 }
@@ -20,10 +23,19 @@ interface DocumentInfo {
 export const useDocumentInfo = create<DocumentInfo>((set, get) => ({
   token: "",
   styles: [],
+  tableStyles: [],
   numbering: [],
   page: null,
-  load: ({ styles, numbering, page }) =>
-    set({ token: crypto.randomUUID(), styles, numbering, page }),
+  tablesOutdented: false,
+  load: ({ styles, tableStyles, numbering, page, tablesOutdented }) =>
+    set({
+      token: crypto.randomUUID(),
+      styles,
+      tableStyles,
+      numbering,
+      page,
+      tablesOutdented,
+    }),
   addNumbering: (def) => {
     const { numbering } = get();
     const numId = Math.max(0, ...numbering.map((n) => n.numId)) + 1;

@@ -1,4 +1,6 @@
-use bubu_docx_model::{Block, Document, NumberingDef};
+use std::collections::BTreeSet;
+
+use bubu_docx_model::{Document, NumberingDef};
 
 use crate::package::Package;
 use crate::template::W_NS;
@@ -11,16 +13,12 @@ pub fn add_new_lists(
     document: &str,
     doc: &Document,
 ) -> Result<(), DocxError> {
-    let is_used = |id: u32| {
-        doc.blocks.iter().any(|b| match b {
-            Block::Paragraph(p) => p.props.list.is_some_and(|l| l.num_id == id),
-            Block::Opaque(_) => false,
-        })
-    };
+    let mut used = BTreeSet::new();
+    doc.visit_paragraphs(&mut |p| used.extend(p.props.list.map(|l| l.num_id)));
     let new: Vec<&NumberingDef> = doc
         .numbering
         .iter()
-        .filter(|n| n.added && is_used(n.num_id))
+        .filter(|n| n.added && used.contains(&n.num_id))
         .collect();
     if new.is_empty() {
         return Ok(());

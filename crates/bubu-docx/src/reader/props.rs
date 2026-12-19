@@ -50,12 +50,12 @@ pub fn int(value: Option<&str>) -> Option<i32> {
         .or_else(|| value.parse::<f64>().ok().map(|f| f.round() as i32))
 }
 
-fn positive(value: Option<&str>) -> Option<u32> {
+pub fn positive(value: Option<&str>) -> Option<u32> {
     int(value).and_then(|v| u32::try_from(v).ok())
 }
 
 /// A color as `RRGGBB`. Nothing for `auto`.
-fn hex_color(value: Option<&str>) -> Option<String> {
+pub fn hex_color(value: Option<&str>) -> Option<String> {
     value
         .filter(|v| v.len() == 6 && v.bytes().all(|b| b.is_ascii_hexdigit()))
         .map(str::to_ascii_uppercase)

@@ -46,8 +46,12 @@ fn roundtrip(path: &str) -> Result<bool, DocxError> {
 
 fn counts(doc: &Document) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
-    let mut add = |name: String| *out.entry(name).or_insert(0) += 1;
-    for block in &doc.blocks {
+    count_blocks(&doc.blocks, &mut |name| *out.entry(name).or_insert(0) += 1);
+    out
+}
+
+fn count_blocks(blocks: &[Block], add: &mut dyn FnMut(String)) {
+    for block in blocks {
         match block {
             Block::Paragraph(p) => {
                 add("paragraphs".into());
@@ -58,8 +62,17 @@ fn counts(doc: &Document) -> BTreeMap<String, usize> {
                     }
                 }
             }
+            Block::Table(t) => {
+                add("tables".into());
+                for row in &t.rows {
+                    add("table rows".into());
+                    for cell in &row.cells {
+                        add("table cells".into());
+                        count_blocks(&cell.blocks, add);
+                    }
+                }
+            }
             Block::Opaque(o) => add(format!("kept block {:?}", o.kind)),
         }
     }
-    out
 }

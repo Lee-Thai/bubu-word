@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { isInTable } from "@tiptap/pm/tables";
 import { AboutDialog } from "../features/about/AboutDialog";
 import { documentActions } from "../features/document/actions";
 import { startAutosave } from "../features/document/autosave";
@@ -14,6 +15,7 @@ import { Ruler } from "../features/ruler/Ruler";
 import { StatusBar } from "../features/status-bar/StatusBar";
 import { UpdateDialog } from "../features/update/UpdateDialog";
 import { onCloseRequested } from "../ipc/system";
+import { useEditorValue } from "../shared/state/useEditorValue";
 import { vi } from "../shared/i18n/vi";
 import { useDocumentInfo } from "../shared/state/documentInfo";
 import { useDocumentStatus } from "../shared/state/documentStatus";
@@ -62,6 +64,7 @@ export function App() {
   const document = useDocumentStore((s) => s.document);
   const token = useDocumentInfo((s) => s.token);
   const zoom = useUi((s) => s.zoom);
+  const inTable = useEditorValue(useEditorBridge((s) => s.editor), isInTable) ?? false;
   const canvas = useRef<HTMLElement>(null);
   useShortcuts(SHORTCUTS);
 
@@ -78,7 +81,7 @@ export function App() {
   return (
     <div className="app-shell">
       <TitleBar />
-      <MenuBar file={FILE_MENU} help={HELP_MENU} />
+      <MenuBar file={FILE_MENU} help={HELP_MENU} inTable={inTable} />
       <Ribbon />
       <Ruler canvas={canvas} />
       <div className="app-workspace">

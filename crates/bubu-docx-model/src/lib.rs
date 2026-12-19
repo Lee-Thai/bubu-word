@@ -6,6 +6,7 @@
 
 mod numbering;
 mod props;
+mod table;
 mod text;
 
 use serde::{Deserialize, Serialize};
@@ -13,6 +14,10 @@ use serde::{Deserialize, Serialize};
 pub use numbering::{NumberingDef, NumberingLevel};
 pub use props::{
     Align, LineRule, LineSpacing, ListRef, ParagraphProps, RunProps, Style, StyleKind, VertAlign,
+};
+pub use table::{
+    Border, Borders, CellAlign, CellMargins, CellProps, RowHeight, Table, TableCell, TableProps,
+    TableRow, TableStyle,
 };
 
 /// A whole document.
@@ -22,14 +27,50 @@ pub struct Document {
     pub blocks: Vec<Block>,
     /// Styles with their inheritance already resolved, for display.
     pub styles: Vec<Style>,
+    pub table_styles: Vec<TableStyle>,
     pub numbering: Vec<NumberingDef>,
     pub page: PageSetup,
+    /// Older Word files line up the text in tables with the text around them, so the
+    /// border stands in the margin.
+    pub tables_outdented: bool,
+}
+
+impl Document {
+    /// Calls `f` for every paragraph, also inside tables.
+    pub fn visit_paragraphs<'a>(&'a self, f: &mut dyn FnMut(&'a Paragraph)) {
+        visit_blocks(&self.blocks, &mut |block| {
+            if let Block::Paragraph(p) = block {
+                f(p);
+            }
+        });
+    }
+
+    /// Calls `f` for every table, also inside other tables.
+    pub fn visit_tables<'a>(&'a self, f: &mut dyn FnMut(&'a Table)) {
+        visit_blocks(&self.blocks, &mut |block| {
+            if let Block::Table(t) = block {
+                f(t);
+            }
+        });
+    }
+}
+
+fn visit_blocks<'a>(blocks: &'a [Block], f: &mut dyn FnMut(&'a Block)) {
+    for block in blocks {
+        f(block);
+        if let Block::Table(t) = block {
+            for cell in t.rows.iter().flat_map(|r| &r.cells) {
+                visit_blocks(&cell.blocks, f);
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Block {
     Paragraph(Paragraph),
+    Table(Box<Table>),
     Opaque(OpaqueBlock),
 }
 

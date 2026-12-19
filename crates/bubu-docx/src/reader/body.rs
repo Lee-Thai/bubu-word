@@ -5,6 +5,7 @@ use bubu_docx_model::{
 };
 
 use super::props::{read_paragraph_props, read_run_props, ThemeFonts};
+use super::table::read_table;
 use crate::xml::{Element, Node};
 
 pub fn read_blocks(body: &Element, fonts: &ThemeFonts) -> Vec<Block> {
@@ -21,8 +22,11 @@ pub fn read_blocks(body: &Element, fonts: &ThemeFonts) -> Vec<Block> {
             }
             // The final section stays in the package and is written back from there.
             "w:sectPr" => {}
-            "w:proofErr" => {}
-            "w:tbl" => blocks.push(opaque(OpaqueKind::Table, e, table_preview(e))),
+            "w:proofErr" | "w:tcPr" => {}
+            "w:tbl" => blocks.push(match read_table(e, fonts) {
+                Some(table) => Block::Table(Box::new(table)),
+                None => opaque(OpaqueKind::Table, e, table_preview(e)),
+            }),
             name if is_marker(name) => blocks.push(opaque(OpaqueKind::Marker, e, vec![])),
             _ => {
                 let text = collect_text(e);
@@ -56,7 +60,7 @@ fn table_preview(table: &Element) -> Vec<Vec<String>> {
 }
 
 /// Content without any visible text of its own.
-fn is_marker(name: &str) -> bool {
+pub fn is_marker(name: &str) -> bool {
     name.starts_with("w:bookmark")
         || name.starts_with("w:comment")
         || name.starts_with("w:moveFromRange")
@@ -166,7 +170,7 @@ fn text_of(e: &Element) -> String {
 }
 
 /// Visible text of any element, for read-only previews.
-fn collect_text(e: &Element) -> String {
+pub fn collect_text(e: &Element) -> String {
     let mut out = String::new();
     append_text(e, &mut out);
     out

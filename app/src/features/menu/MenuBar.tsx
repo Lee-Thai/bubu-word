@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { vi } from "../../shared/i18n/vi";
+import { useUi, type RibbonTab } from "../../shared/state/ui";
 import "./menu.css";
 
 export type MenuEntry = { label: string; hint?: string; onSelect: () => void } | "separator";
@@ -73,10 +74,19 @@ function Menu({ label, entries, open, onOpen }: MenuProps) {
   );
 }
 
-const LATER_TABS = [vi.menu.insert, vi.menu.layout, vi.menu.references, vi.menu.view];
+const LATER_TABS = [vi.menu.layout, vi.menu.references, vi.menu.view];
+
+interface Props {
+  file: MenuEntry[];
+  help: MenuEntry[];
+  /** Table tools are only there while the cursor is in a table. */
+  inTable: boolean;
+}
 
 /** File and help menus, with the ribbon tabs between them. */
-export function MenuBar({ file, help }: { file: MenuEntry[]; help: MenuEntry[] }) {
+export function MenuBar({ file, help, inTable }: Props) {
+  const { tab, setTab } = useUi();
+  const current = tab === "table" && !inTable ? "home" : tab;
   const [open, setOpen] = useState<"file" | "help" | null>(null);
   const bar = useRef<HTMLElement>(null);
 
@@ -98,17 +108,30 @@ export function MenuBar({ file, help }: { file: MenuEntry[]; help: MenuEntry[] }
     />
   );
 
+  const ribbonTab = (id: RibbonTab) => (
+    <button
+      type="button"
+      className="menu-tab"
+      aria-current={current === id ? "page" : undefined}
+      // Keeps the text selection in the editor.
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={() => setTab(id)}
+    >
+      {vi.menu[id]}
+    </button>
+  );
+
   return (
     <nav className="menu-bar" ref={bar}>
       {menu("file", vi.menu.file, file)}
-      <button type="button" className="menu-tab" aria-current="page">
-        {vi.menu.home}
-      </button>
+      {ribbonTab("home")}
+      {ribbonTab("insert")}
       {LATER_TABS.map((label) => (
         <button key={label} type="button" className="menu-tab" disabled title={vi.menu.later}>
           {label}
         </button>
       ))}
+      {inTable && ribbonTab("table")}
       {menu("help", vi.menu.help, help)}
     </nav>
   );

@@ -4,12 +4,13 @@ interface Props {
   label: string;
   onClick: () => void;
   active?: boolean;
+  disabled?: boolean;
   className?: string;
   children?: ReactNode;
 }
 
 /** Shows `label` as text unless an icon is given as children. */
-export function RibbonButton({ label, onClick, active, className = "", children }: Props) {
+export function RibbonButton({ label, onClick, active, disabled, className = "", children }: Props) {
   return (
     <button
       type="button"
@@ -17,6 +18,7 @@ export function RibbonButton({ label, onClick, active, className = "", children 
       title={label}
       aria-label={label}
       aria-pressed={active}
+      disabled={disabled}
       // Keeps the text selection in the editor.
       onMouseDown={(e) => e.preventDefault()}
       onClick={onClick}

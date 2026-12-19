@@ -1,5 +1,5 @@
 import type { JSONContent } from "@tiptap/react";
-import type { DocxBlock, DocxDocument, DocxInline } from "../../ipc/types";
+import type { DocxBlock, DocxDocument, DocxInline, DocxTable } from "../../ipc/types";
 import { marksFor } from "./runProps";
 
 function inlineToNodes(inline: DocxInline): JSONContent[] {
@@ -16,7 +16,24 @@ function inlineToNodes(inline: DocxInline): JSONContent[] {
   });
 }
 
+function tableToNode({ props, grid, rows }: DocxTable): JSONContent {
+  return {
+    type: "table",
+    attrs: { ...props, grid },
+    content: rows.map(({ height, extra, cells }) => ({
+      type: "tableRow",
+      attrs: { height, extra },
+      content: cells.map(({ props: { colSpan, rowSpan, ...rest }, blocks }) => ({
+        type: "tableCell",
+        attrs: { ...rest, colspan: colSpan, rowspan: rowSpan },
+        content: blocks.map(blockToNode),
+      })),
+    })),
+  };
+}
+
 function blockToNode(block: DocxBlock): JSONContent {
+  if (block.type === "table") return tableToNode(block);
   if (block.type === "opaque") {
     const { kind, xml, preview } = block;
     return { type: "opaqueBlock", attrs: { kind, xml, preview } };

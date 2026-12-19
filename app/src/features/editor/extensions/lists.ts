@@ -4,6 +4,7 @@ import { AllSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ListRef, NumberingLevel } from "../../../ipc/types";
 import { effectiveList, listLevel } from "../../../shared/document/currentFormat";
+import { selectedNodes } from "../../../shared/document/selection";
 import { INDENT_STEP, twipsToPx } from "../../../shared/document/units";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { cssText, markCss, paragraphCss } from "../cssProps";
@@ -51,11 +52,11 @@ const isKind = (list: ListRef | null, kind: ListKind) =>
 function markerDecorations(doc: Node): DecorationSet {
   const counter = new ListCounter(useDocumentInfo.getState().numbering);
   const decorations: Decoration[] = [];
-  doc.forEach((node, pos) => {
-    if (node.type.name !== "paragraph") return;
+  doc.descendants((node, pos) => {
+    if (node.type.name !== "paragraph") return true;
     const list = effectiveList(node);
     const marker = list && counter.next(list.numId, list.level);
-    if (!marker) return;
+    if (!marker) return false;
     // Indents come from the list level unless the paragraph sets its own.
     const left = node.attrs.indentLeft ?? marker.level.indentLeft;
     const first = node.attrs.indentFirst ?? marker.level.indentFirst;
@@ -71,6 +72,7 @@ function markerDecorations(doc: Node): DecorationSet {
         style: cssText(css),
       }),
     );
+    return false;
   });
   return DecorationSet.create(doc, decorations);
 }
@@ -84,10 +86,10 @@ export const Lists = Extension.create({
     return {
       toggleDocList:
         (kind) =>
-        ({ tr, state, dispatch }) => {
+        ({ tr, dispatch }) => {
           const selected: Node[] = [];
-          const { from, to, $from } = tr.selection;
-          tr.doc.nodesBetween(from, to, (node) => {
+          const { $from } = tr.selection;
+          selectedNodes(tr.doc, tr.selection, (node) => {
             if (node.type.name === "paragraph") selected.push(node);
             return node.type.name !== "paragraph";
           });
@@ -102,8 +104,10 @@ export const Lists = Extension.create({
               return { ...indents, list: byStyle ? { numId: 0, level: 0 } : null };
             });
           }
-          const index = $from.index(0);
-          const before = index > 0 ? state.doc.child(index - 1) : null;
+          // The paragraph above, inside the same cell when in a table.
+          const container = $from.node($from.parent.isTextblock ? -1 : undefined);
+          const index = $from.index($from.parent.isTextblock ? -1 : undefined);
+          const before = index > 0 ? container.child(index - 1) : null;
           const previous =
             before?.type.name === "paragraph" ? effectiveList(before) : null;
           const numId =

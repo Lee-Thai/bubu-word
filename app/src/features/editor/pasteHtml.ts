@@ -2,6 +2,7 @@ import { Fragment, Slice, type Node, type ResolvedPos } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
 import { createList } from "./extensions/lists";
 import { parseColor } from "./extensions/runStyle";
+import { isOwnTable, prepareTable } from "./tables/pasteTable";
 
 const STYLE_NAMES: Record<string, string> = {
   H1: "heading 1",
@@ -50,10 +51,9 @@ function restoreTabs(slice: Slice): Slice {
   return new Slice(restore(slice.content), slice.openStart, slice.openEnd);
 }
 
-/** A row becomes a line with tabs between the cells. */
-function flattenTables(dom: Document) {
-  // From the inside out, so a nested table is part of its cell by then.
-  for (const table of [...dom.querySelectorAll("table")].reverse()) {
+/** Turns tables into lines with tabs between the cells. */
+function flattenTables(dom: Document, tables: HTMLTableElement[]) {
+  for (const table of tables) {
     const rows = [...table.rows].map((row) => {
       const line = dom.createElement("p");
       [...row.cells].forEach((cell, i) => {
@@ -87,7 +87,12 @@ export function flattenPastedHtml(html: string): string {
       if (color) span.dataset.shading = color;
     }
   }
-  flattenTables(dom);
+  const foreign = [...dom.querySelectorAll("table")].filter((table) => !isOwnTable(table));
+  // Tables in other tables or in lists mostly serve layout. From the inside out, so a
+  // nested one is part of its cell by then.
+  const isNested = (table: Element) => table.parentElement?.closest("table, li") != null;
+  flattenTables(dom, foreign.filter(isNested).reverse());
+  for (const table of foreign) if (table.isConnected) prepareTable(table, html);
 
   for (const list of dom.querySelectorAll("ul, ol")) {
     // Nested lists are handled together with their outermost list.

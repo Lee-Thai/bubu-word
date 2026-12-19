@@ -1,8 +1,10 @@
 import StarterKit from "@tiptap/starter-kit";
+import { FocusOnClick } from "./focusOnClick";
 import { Lists } from "./lists";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
+import { tableExtensions } from "../tables";
 import { DocUnderline, RunStyle } from "./runStyle";
 
 /** Schema and behavior of the document editor. Only what .docx can store is enabled. */
@@ -22,11 +24,13 @@ export const documentExtensions = [
     trailingNode: false,
     underline: false,
   }),
+  FocusOnClick,
   DocParagraph,
   DocUnderline,
   RunStyle,
   ParagraphMark,
   Lists,
+  ...tableExtensions,
   OpaqueBlock,
   OpaqueInline,
 ];

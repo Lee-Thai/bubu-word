@@ -4,6 +4,7 @@ import type { DocxBlock, DocxDocument, DocxStyle } from "../../ipc/types";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { contentToBlocks } from "./contentToDocx";
 import { docxToContent } from "./docxToContent";
+import { BORDER_SIDES } from "../../shared/document/tables";
 import { documentExtensions } from "./extensions";
 import { pasteProps } from "./pasteHtml";
 
@@ -24,11 +25,25 @@ export const testDocument = (blocks: DocxBlock[]): DocxDocument => ({
     style("u1", "heading 1", { run: { font: "Arial", size: 32, bold: true } }),
     style("Quote", "Quote"),
   ],
+  tableStyles: [
+    {
+      id: "LiBang",
+      name: "Table Grid",
+      isDefault: false,
+      borders: Object.fromEntries(
+        BORDER_SIDES.map((side) => [side, { style: "single", size: 4 }]),
+      ),
+      cellMargins: { top: 0, left: 108, bottom: 0, right: 108 },
+      paragraph: { spaceAfter: 0 },
+      run: { font: "Arial", size: 24 },
+    },
+  ],
   numbering: [],
   page: {
     width: 11906, height: 16838,
     marginTop: 1440, marginRight: 1440, marginBottom: 1440, marginLeft: 1440,
   },
+  tablesOutdented: false,
 });
 
 export const textBlock = (text: string): DocxBlock => ({
