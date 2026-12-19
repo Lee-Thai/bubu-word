@@ -98,6 +98,8 @@ export const vi = {
     fontName: "Tên phông chữ",
     fontSize: "Cỡ chữ",
     fontSizes: "Chọn cỡ chữ",
+    fontSizeInvalid: "Cỡ chữ không hợp lệ",
+    fontSizeRange: (min: number, max: number) => `Cỡ chữ phải là số từ ${min} đến ${max}.`,
     bold: "Đậm",
     italic: "Nghiêng",
     underline: "Gạch chân",
