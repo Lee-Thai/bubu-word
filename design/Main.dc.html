@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Màn hình soạn thảo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}:root{--color-primary:#2563EB;--color-primary-strong:#1D4ED8;--color-primary-on-soft:#1E40AF;--color-primary-soft:#DBEAFE;--color-surface:#FFFFFF;--color-surface-muted:#F3F4F6;--color-surface-subtle:#F9FAFB;--color-neutral-200:#E5E7EB;--color-border:#D1D5DB;--color-border-strong:#9CA3AF;--color-text:#1F2937;--color-text-secondary:#374151;--color-text-muted:#4B5563;--color-text-subtle:#6B7280;--color-doc-text:#111827;--color-highlight:#FEF08A;--color-danger:#DC2626;--color-window-red:#FCA5A5;--color-window-yellow:#FDE68A;--color-window-green:#86EFAC;}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+</style>
+</helmet>
+<div style="width:1440px;height:900px;box-sizing:border-box;display:flex;flex-direction:column;background:var(--color-surface-muted);font-family:system-ui,'Segoe UI',Arial,sans-serif;color:var(--color-text);overflow:hidden">
+
+<div style="height:40px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;background:var(--color-primary);color:var(--color-surface)">
+<div style="display:flex;align-items:center;gap:16px">
+<div style="display:flex;gap:7px"><span style="width:12px;height:12px;border-radius:50%;background:var(--color-window-red)"></span><span style="width:12px;height:12px;border-radius:50%;background:var(--color-window-yellow)"></span><span style="width:12px;height:12px;border-radius:50%;background:var(--color-window-green)"></span></div>
+<span style="font-size:14px;font-weight:600">Hợp đồng dịch vụ.docx</span>
+</div>
+<span style="font-size:12px">Đã lưu tự động lúc 10:42</span>
+</div>
+
+<div style="height:34px;flex:none;display:flex;align-items:flex-end;gap:2px;padding:0 12px;background:var(--color-surface);border-bottom:1px solid var(--color-neutral-200);font-size:13px">
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Tệp</button>
+<button style="padding:8px 12px;color:var(--color-primary-strong);font-weight:600;border-bottom:2px solid var(--color-primary)">Trang chủ</button>
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Chèn</button>
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Bố cục</button>
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Tham chiếu</button>
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Xem</button>
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Trợ giúp</button>
+</div>
+
+<div style="height:96px;flex:none;box-sizing:border-box;display:flex;align-items:stretch;padding:8px 12px;background:var(--color-surface);border-bottom:1px solid var(--color-neutral-200);font-size:12px">
+
+<div style="display:flex;flex-direction:column;justify-content:space-between;padding:0 14px;border-right:1px solid var(--color-neutral-200)">
+<div style="display:flex;align-items:center;gap:8px">
+<button style="padding:6px 10px;border:1px solid var(--color-border);border-radius:6px;font-size:13px;font-weight:600">Dán</button>
+<div style="display:flex;flex-direction:column;gap:4px">
+<button style="text-align:left;padding:2px 6px;font-size:12px">Cắt</button>
+<button style="text-align:left;padding:2px 6px;font-size:12px">Sao chép</button>
+<button style="text-align:left;padding:2px 6px;font-size:12px">Định dạng</button>
+</div>
+</div>
+<span style="font-size:11px;color:var(--color-text-subtle);text-align:center">Bảng nhớ tạm</span>
+</div>
+
+<div style="display:flex;flex-direction:column;justify-content:space-between;padding:0 14px;border-right:1px solid var(--color-neutral-200)">
+<div style="display:flex;align-items:center;gap:6px">
+<div style="width:140px;padding:5px 8px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);font-size:13px">Arial</div>
+<div style="width:48px;padding:5px 8px;border:1px solid var(--color-border);border-radius:4px;background:var(--color-surface);font-size:13px">12</div>
+</div>
+<div style="display:flex;align-items:center;gap:4px">
+<button style="width:26px;height:26px;border-radius:4px;font-weight:700;font-size:14px">B</button>
+<button style="width:26px;height:26px;border-radius:4px;font-style:italic;font-size:14px">I</button>
+<button style="width:26px;height:26px;border-radius:4px;text-decoration:underline;font-size:14px">U</button>
+<button style="width:26px;height:26px;border-radius:4px;text-decoration:line-through;font-size:14px">S</button>
+<button style="width:30px;height:26px;border-radius:4px;font-size:12px">x²</button>
+<button style="width:30px;height:26px;border-radius:4px;font-size:12px">x₂</button>
+<button style="width:26px;height:26px;border-radius:4px;font-size:14px;font-weight:700;border-bottom:3px solid var(--color-danger)">A</button>
+<button style="width:26px;height:26px;border-radius:4px;font-size:13px;background:var(--color-highlight)">ab</button>
+</div>
+<span style="font-size:11px;color:var(--color-text-subtle);text-align:center">Phông chữ</span>
+</div>
+
+<div style="display:flex;flex-direction:column;justify-content:space-between;padding:0 14px;border-right:1px solid var(--color-neutral-200)">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;gap:4px">
+<button style="width:28px;height:26px;border-radius:4px;font-size:13px">•≡</button>
+<button style="width:28px;height:26px;border-radius:4px;font-size:13px">1≡</button>
+<button style="width:28px;height:26px;border-radius:4px;font-size:13px">⇤</button>
+<button style="width:28px;height:26px;border-radius:4px;font-size:13px">⇥</button>
+</div>
+<div style="display:flex;gap:4px">
+<button style="padding:4px 8px;border-radius:4px;font-size:12px">Trái</button>
+<button style="padding:4px 8px;border-radius:4px;font-size:12px">Giữa</button>
+<button style="padding:4px 8px;border-radius:4px;font-size:12px">Phải</button>
+<button style="padding:4px 8px;border-radius:4px;font-size:12px;background:var(--color-primary-soft);color:var(--color-primary-on-soft);font-weight:600">Đều</button>
+</div>
+</div>
+<span style="font-size:11px;color:var(--color-text-subtle);text-align:center">Đoạn văn</span>
+</div>
+
+<div style="display:flex;flex-direction:column;justify-content:space-between;padding:0 14px;border-right:1px solid var(--color-neutral-200)">
+<div style="display:flex;gap:6px">
+<button style="width:96px;height:52px;border:1px solid var(--color-border);border-radius:6px;font-size:12px;background:var(--color-surface)">Bình thường</button>
+<button style="width:96px;height:52px;border:2px solid var(--color-primary);border-radius:6px;font-size:13px;font-weight:700;color:var(--color-primary-strong);background:var(--color-surface)">Tiêu đề 1</button>
+<button style="width:96px;height:52px;border:1px solid var(--color-border);border-radius:6px;font-size:12px;font-weight:700;background:var(--color-surface)">Tiêu đề 2</button>
+<button style="width:96px;height:52px;border:1px solid var(--color-border);border-radius:6px;font-size:12px;font-style:italic;background:var(--color-surface)">Trích dẫn</button>
+</div>
+<span style="font-size:11px;color:var(--color-text-subtle);text-align:center">Kiểu</span>
+</div>
+
+<div style="display:flex;flex-direction:column;justify-content:space-between;padding:0 14px">
+<div style="display:flex;gap:6px;align-items:center">
+<button style="padding:6px 12px;border:1px solid var(--color-border);border-radius:6px;font-size:13px">Tìm</button>
+<button style="padding:6px 12px;border:1px solid var(--color-border);border-radius:6px;font-size:13px">Thay thế</button>
+<button style="padding:6px 12px;border:1px solid var(--color-border);border-radius:6px;font-size:13px">Chọn tất cả</button>
+</div>
+<span style="font-size:11px;color:var(--color-text-subtle);text-align:center">Chỉnh sửa</span>
+</div>
+
+</div>
+
+<div style="height:24px;flex:none;display:flex;justify-content:center;align-items:flex-end;background:var(--color-surface);border-bottom:1px solid var(--color-neutral-200)">
+<div style="position:relative;width:794px;height:12px;background:repeating-linear-gradient(90deg,var(--color-border-strong) 0 1px,transparent 1px 96px),repeating-linear-gradient(90deg,var(--color-border) 0 1px,transparent 1px 12px)">
+<span style="position:absolute;left:-6px;top:0;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--color-primary)"></span>
+</div>
+</div>
+
+<div style="flex:1;min-height:0;display:flex;justify-content:center;align-items:flex-start;padding-top:28px;background:var(--color-neutral-200);overflow:hidden">
+<div style="position:relative;width:794px;height:1123px;flex:none;box-sizing:border-box;padding:96px;background:var(--color-surface);box-shadow:0 1px 4px rgba(0,0,0,.18);font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.6;color:var(--color-doc-text)">
+
+<p style="margin:0 0 4px;text-align:center;font-weight:700;font-size:13px">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</p>
+<p style="margin:0 0 16px;text-align:center;font-weight:700">Độc lập - Tự do - Hạnh phúc</p>
+<h1 style="margin:0 0 20px;text-align:center;font-size:22px;font-weight:700">HỢP ĐỒNG DỊCH VỤ</h1>
+<p style="margin:0 0 12px;text-align:justify">Hôm nay, ngày 18 tháng 12 năm 2026, tại Thành phố Hồ Chí Minh, chúng tôi gồm các bên dưới đây:</p>
+<p style="margin:0 0 4px"><b>Bên A:</b> Công ty TNHH Bubu Việt Nam</p>
+<p style="margin:0 0 12px"><b>Bên B:</b> <span style="background:var(--color-highlight)">Ông/Bà ……………………</span></p>
+<h2 style="margin:0 0 8px;font-size:15px;color:var(--color-primary-strong)">Điều 1. Nội dung công việc</h2>
+<p style="margin:0 0 12px;text-align:justify">Bên B thực hiện dịch vụ theo phạm vi và thời gian nêu tại bảng dưới đây. Mọi thay đổi phải được hai bên xác nhận bằng văn bản.</p>
+
+<table style="width:100%;border-collapse:collapse;margin-bottom:16px;font-size:13px">
+<thead>
+<tr style="background:var(--color-surface-muted)">
+<th style="border:1px solid var(--color-border-strong);padding:6px 8px;text-align:left;width:60px">STT</th>
+<th style="border:1px solid var(--color-border-strong);padding:6px 8px;text-align:left">Hạng mục</th>
+<th style="border:1px solid var(--color-border-strong);padding:6px 8px;text-align:right">Giá trị</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px">1</td>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px">Thiết kế giao diện</td>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px;text-align:right;outline:2px solid var(--color-primary);outline-offset:-2px">12.000.000 đ</td>
+</tr>
+<tr>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px">2</td>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px">Lập trình phần mềm</td>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px;text-align:right">35.000.000 đ</td>
+</tr>
+<tr>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px">3</td>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px">Bảo trì 12 tháng</td>
+<td style="border:1px solid var(--color-border-strong);padding:6px 8px;text-align:right">6.000.000 đ</td>
+</tr>
+</tbody>
+</table>
+
+<p style="margin:0 0 12px;text-align:justify">Thời hạn thực hiện từ ngày ký đến hết tháng 03 năm 2027. Bên B chịu trách nhiệm về chất lượng sản phẩm bàn giao.<span style="display:inline-block;width:2px;height:16px;background:var(--color-primary);vertical-align:middle;margin-left:1px"></span></p>
+
+<div style="position:absolute;left:96px;right:96px;top:640px;border-top:1px dashed var(--color-border-strong)"></div>
+<span style="position:absolute;right:96px;top:644px;font-size:11px;color:var(--color-text-subtle)">Ngắt trang</span>
+
+</div>
+</div>
+
+<div style="height:28px;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:20px;padding:0 16px;background:var(--color-surface);border-top:1px solid var(--color-neutral-200);font-size:12px;color:var(--color-text-muted)">
+<span>Trang 1 của 2</span>
+<span>245 từ</span>
+<span>Tiếng Việt (Việt Nam)</span>
+<span style="flex:1"></span>
+<span>Bố cục in</span>
+<span style="display:flex;align-items:center;gap:8px">
+<span>−</span>
+<span style="position:relative;width:120px;height:4px;border-radius:2px;background:var(--color-border)">
+<span style="position:absolute;left:0;top:0;width:60px;height:4px;border-radius:2px;background:var(--color-primary)"></span>
+<span style="position:absolute;left:54px;top:-4px;width:12px;height:12px;border-radius:50%;background:var(--color-primary)"></span>
+</span>
+<span>+</span>
+<span>100%</span>
+</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

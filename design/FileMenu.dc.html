@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Menu Tệp</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}:root{--color-primary:#2563EB;--color-primary-strong:#1D4ED8;--color-primary-on-soft:#1E40AF;--color-primary-soft:#DBEAFE;--color-surface:#FFFFFF;--color-surface-muted:#F3F4F6;--color-surface-subtle:#F9FAFB;--color-neutral-200:#E5E7EB;--color-border:#D1D5DB;--color-border-strong:#9CA3AF;--color-text:#1F2937;--color-text-secondary:#374151;--color-text-muted:#4B5563;--color-text-subtle:#6B7280;--color-doc-text:#111827;--color-highlight:#FEF08A;--color-danger:#DC2626;--color-window-red:#FCA5A5;--color-window-yellow:#FDE68A;--color-window-green:#86EFAC;}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+</style>
+</helmet>
+<div style="width:420px;height:560px;box-sizing:border-box;background:var(--color-surface-muted);font-family:system-ui,'Segoe UI',Arial,sans-serif;color:var(--color-text);overflow:hidden">
+
+<div style="height:34px;display:flex;align-items:flex-end;gap:2px;padding:0 12px;background:var(--color-surface);border-bottom:1px solid var(--color-neutral-200);font-size:13px">
+<button style="padding:8px 12px;color:var(--color-primary-strong);font-weight:600;border-bottom:2px solid var(--color-primary);background:var(--color-primary-soft);border-radius:4px 4px 0 0">Tệp</button>
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Trang chủ</button>
+<button style="padding:8px 12px;color:var(--color-text-secondary);border-bottom:2px solid transparent">Chèn</button>
+</div>
+
+<div style="position:relative;padding:8px 0 0 12px">
+<div role="menu" aria-label="Tệp" style="width:280px;box-sizing:border-box;padding:6px 0;background:var(--color-surface);border:1px solid var(--color-border);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.16);font-size:14px">
+
+<button role="menuitem" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 14px;text-align:left"><span>Mới</span><span style="font-size:12px;color:var(--color-text-subtle)">⌘N</span></button>
+<button role="menuitem" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 14px;text-align:left"><span>Mở…</span><span style="font-size:12px;color:var(--color-text-subtle)">⌘O</span></button>
+<button role="menuitem" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 14px;text-align:left"><span>Lưu</span><span style="font-size:12px;color:var(--color-text-subtle)">⌘S</span></button>
+<button role="menuitem" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 14px;text-align:left"><span>Lưu thành…</span><span style="font-size:12px;color:var(--color-text-subtle)">⇧⌘S</span></button>
+
+<div role="separator" style="height:1px;margin:6px 0;background:var(--color-neutral-200)"></div>
+
+<button role="menuitem" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 14px;text-align:left"><span>Xuất PDF…</span><span style="font-size:12px;color:var(--color-text-subtle)"></span></button>
+<button role="menuitem" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 14px;text-align:left"><span>In…</span><span style="font-size:12px;color:var(--color-text-subtle)">⌘P</span></button>
+
+<div role="separator" style="height:1px;margin:6px 0;background:var(--color-neutral-200)"></div>
+<button role="menuitem" style="display:flex;justify-content:space-between;align-items:center;width:100%;padding:7px 14px;text-align:left"><span>Thoát</span><span style="font-size:12px;color:var(--color-text-subtle)">⌘Q</span></button>
+
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":420,"height":560}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

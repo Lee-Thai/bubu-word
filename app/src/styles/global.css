@@ -1,0 +1,54 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--color-surface-muted);
+  color: var(--color-text);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 16px;
+  color: var(--color-primary-strong);
+}
+
+.app-canvas {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+  background: var(--color-neutral-200);
+}
+
+.editor-page {
+  max-width: 794px;
+  min-height: 1123px;
+  margin: 0 auto;
+  padding: 96px;
+  box-sizing: border-box;
+  background: var(--color-surface);
+  color: var(--color-doc-text);
+}
+
+.editor-page .ProseMirror {
+  outline: none;
+}
