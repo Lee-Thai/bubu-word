@@ -1,0 +1,82 @@
+.popover {
+  position: relative;
+}
+
+.popover-panel {
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  padding: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-menu);
+}
+
+.dialog {
+  box-sizing: border-box;
+  width: 520px;
+  max-width: calc(100vw - 2 * var(--space-6));
+  padding: var(--space-6);
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-dialog);
+  font-size: var(--font-size-lg);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+
+.dialog h1 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-title);
+}
+
+.dialog-body {
+  margin-bottom: var(--space-6);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.dialog-body p {
+  margin: 0;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-3);
+}
+
+.button {
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--font-size-lg);
+  cursor: pointer;
+}
+
+.button:hover {
+  background: var(--color-surface-muted);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.button-primary {
+  border-color: var(--color-primary);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-weight: 600;
+}
+
+.button-primary:hover {
+  background: var(--color-primary-strong);
+}

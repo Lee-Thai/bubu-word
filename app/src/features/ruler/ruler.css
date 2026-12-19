@@ -1,0 +1,32 @@
+.ruler {
+  position: relative;
+  flex: none;
+  height: 22px;
+  overflow: hidden;
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.ruler-strip {
+  position: absolute;
+  inset: 4px auto 4px 0;
+  background: var(--color-neutral-200);
+}
+
+/* The part between the margins. */
+.ruler-text {
+  position: absolute;
+  inset: 0;
+  background: var(--color-surface);
+  box-shadow: 0 0 0 1px var(--color-border);
+}
+
+.ruler-strip > span {
+  position: absolute;
+  width: 0;
+  display: flex;
+  justify-content: center;
+  color: var(--color-text-subtle);
+  font-size: 9px;
+  line-height: 14px;
+}
