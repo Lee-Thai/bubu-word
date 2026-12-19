@@ -147,7 +147,7 @@ fn keeps_unsupported_content_as_opaque() {
 fn blank_document_is_readable() {
     let doc = read_docx_bytes(&blank_docx()).unwrap();
     assert_eq!(doc.blocks.len(), 1);
-    assert_eq!(doc.styles.len(), 4);
+    assert_eq!(doc.styles.len(), 8);
     assert_eq!(doc.page.width, 11906);
 }
 

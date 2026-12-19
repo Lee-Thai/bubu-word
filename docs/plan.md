@@ -90,7 +90,7 @@ Làm:
 - Autosave vào file khôi phục riêng, không ghi đè file người dùng.
 - Phông chữ hệ thống, cỡ chữ, B, I, U, S, chỉ số trên/dưới, màu chữ, highlight, xóa định dạng.
 - Đoạn: căn lề (Trái, Giữa, Phải, Đều), bullet và số nhiều cấp, giãn dòng, khoảng cách đoạn, thụt lề.
-- Kiểu: Bình thường, Tiêu đề 1, Tiêu đề 2, Trích dẫn.
+- Kiểu: Bình thường, Tiêu đề 1 đến Tiêu đề 6, Trích dẫn.
 - Gõ tiếng Việt và CJK không mất dấu, undo/redo, copy/paste (có paste không định dạng).
 - Tìm và thay thế (có phân biệt hoa thường), chọn tất cả.
 - Thước kẻ, zoom, đếm từ, ký tự, ngôn ngữ ở thanh trạng thái.
