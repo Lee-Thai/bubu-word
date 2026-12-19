@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kiểm tra cập nhật</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}:root{--color-primary:#2563EB;--color-primary-strong:#1D4ED8;--color-primary-on-soft:#1E40AF;--color-primary-soft:#DBEAFE;--color-surface:#FFFFFF;--color-surface-muted:#F3F4F6;--color-surface-subtle:#F9FAFB;--color-neutral-200:#E5E7EB;--color-border:#D1D5DB;--color-border-strong:#9CA3AF;--color-text:#1F2937;--color-text-secondary:#374151;--color-text-muted:#4B5563;--color-text-subtle:#6B7280;--color-doc-text:#111827;--color-highlight:#FEF08A;--color-danger:#DC2626;--color-window-red:#FCA5A5;--color-window-yellow:#FDE68A;--color-window-green:#86EFAC;}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+</style>
+</helmet>
+<div style="width:640px;height:420px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:var(--color-neutral-200);font-family:system-ui,'Segoe UI',Arial,sans-serif;color:var(--color-text)">
+<div role="dialog" aria-label="Kiểm tra cập nhật" style="width:520px;box-sizing:border-box;padding:24px;background:var(--color-surface);border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.2)">
+<h1 style="margin:0 0 8px;font-size:18px;font-weight:700">Có phiên bản mới</h1>
+<p style="margin:0 0 24px;font-size:14px;color:var(--color-text-muted)">Bạn đang dùng 0.1.0. Phiên bản mới nhất là <b style="color:var(--color-primary-on-soft)">0.2.0</b>.</p>
+<div style="display:flex;justify-content:flex-end;gap:10px">
+<button style="padding:9px 18px;border-radius:6px;border:1px solid var(--color-border-strong);background:var(--color-surface);font-size:14px;color:var(--color-text)">Để sau</button>
+<button style="padding:9px 18px;border-radius:6px;background:var(--color-primary);color:var(--color-surface);font-size:14px;font-weight:600">Cập nhật ngay</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":640,"height":420}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
