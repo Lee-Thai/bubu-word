@@ -94,6 +94,48 @@
 
 .font-name {
   width: 140px;
+  padding-right: var(--space-4);
+  text-overflow: ellipsis;
+}
+
+.font-name-arrow {
+  position: absolute;
+  top: 50%;
+  right: var(--space-1);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.font-name-list {
+  width: 240px;
+  max-height: 320px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: var(--font-size-md);
+}
+
+.font-name-list li {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.font-name-list li:hover {
+  background: var(--color-surface-muted);
+}
+
+.font-name-list li[aria-selected="true"] {
+  background: var(--color-primary-soft);
+  color: var(--color-primary-on-soft);
+}
+
+.font-name-none {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  white-space: nowrap;
 }
 
 .font-size {

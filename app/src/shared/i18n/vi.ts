@@ -96,6 +96,7 @@ export const vi = {
     copy: "Sao chép",
     font: "Phông chữ",
     fontName: "Tên phông chữ",
+    fontNotFound: "Không có phông nào khớp",
     fontSize: "Cỡ chữ",
     fontSizes: "Chọn cỡ chữ",
     fontSizeInvalid: "Cỡ chữ không hợp lệ",

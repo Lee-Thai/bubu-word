@@ -1,17 +1,16 @@
 import { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import type { Editor } from "@tiptap/react";
-import { listFonts } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
 import { Dialog } from "../../shared/ui/Dialog";
 import { Popover } from "../../shared/ui/Popover";
+import { FontNameBox } from "./FontNameBox";
 import { RibbonButton } from "./RibbonButton";
 
 const SIZES = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72];
 // The limits Word has.
 const MIN_SIZE = 1;
 const MAX_SIZE = 1638;
-const FALLBACK_FONTS = ["Arial", "Times New Roman"];
 
 interface Props {
   editor: Editor;
@@ -21,15 +20,11 @@ interface Props {
 }
 
 export function FontPicker({ editor, font, size }: Props) {
-  const [fonts, setFonts] = useState(FALLBACK_FONTS);
   const points = String(size / 2);
   const [typed, setTyped] = useState(points);
   const [rejected, setRejected] = useState(false);
   const sizeInput = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    listFonts().then(setFonts, () => {});
-  }, []);
   useEffect(() => setTyped(points), [points]);
 
   const applySize = (value: string) => {
@@ -51,21 +46,11 @@ export function FontPicker({ editor, font, size }: Props) {
 
   return (
     <div className="ribbon-row">
-      <select
-        className="font-name"
-        aria-label={vi.ribbon.fontName}
-        title={vi.ribbon.fontName}
-        value={font}
-        onChange={(e) => editor.chain().focus().setRunStyle({ font: e.target.value }).run()}
-      >
-        {/* A font the document uses may be missing on this computer. */}
-        {!fonts.includes(font) && <option value={font}>{font}</option>}
-        {fonts.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
-      </select>
+      <FontNameBox
+        font={font}
+        onPick={(name) => editor.chain().focus().setRunStyle({ font: name }).run()}
+        onCancel={() => editor.commands.focus()}
+      />
       <input
         ref={sizeInput}
         className="font-size"
