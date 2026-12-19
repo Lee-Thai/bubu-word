@@ -4,7 +4,7 @@ import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ListRef, NumberingLevel } from "../../../ipc/types";
 import { effectiveList, listLevel } from "../../../shared/document/currentFormat";
-import { INDENT_STEP } from "../../../shared/document/units";
+import { INDENT_STEP, twipsToPx } from "../../../shared/document/units";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { cssText, paragraphCss } from "../cssProps";
 import { ListCounter } from "../listMarkers";
@@ -63,7 +63,7 @@ function markerDecorations(doc: Node): DecorationSet {
     decorations.push(
       Decoration.node(pos, pos + node.nodeSize, {
         "data-marker": marker.text,
-        style: `${css}; --marker-width: ${Math.max(0, -first) / 15}px`,
+        style: `${css}; --marker-indent: ${twipsToPx(first)}px; --marker-width: ${twipsToPx(Math.max(0, -first))}px`,
       }),
     );
   });

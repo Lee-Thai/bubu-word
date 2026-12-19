@@ -27,6 +27,19 @@
   text-indent: 0;
 }
 
+/*
+ * Browsers put the cursor of an empty line before an inline marker. A floating marker
+ * keeps the same place and moves the cursor to where the text will start.
+ */
+.doc-content p[data-marker]:has(> br.ProseMirror-trailingBreak:only-child) {
+  text-indent: 0 !important;
+}
+
+.doc-content p[data-marker]:has(> br.ProseMirror-trailingBreak:only-child)::before {
+  float: left;
+  margin-left: var(--marker-indent);
+}
+
 .doc-content u[data-underline="none"] {
   text-decoration: none;
 }
