@@ -5,6 +5,7 @@ import {
   saveDocument,
   type OpenedDocument,
 } from "../../ipc/document";
+import { exportPdf, printDocument } from "../../ipc/print";
 import { discardRecovery, findRecovery, restoreRecovery } from "../../ipc/recovery";
 import { quit } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
@@ -94,6 +95,23 @@ export const documentActions = {
       const { name } = useDocumentStatus.getState();
       await exportText({ document, suggestedName: name ?? suggestName(document) });
     }, vi.document.saveFailed),
+
+  print: () =>
+    exclusive(async () => {
+      const { page } = useDocumentInfo.getState();
+      if (page) await printDocument(page);
+    }, vi.document.printFailed),
+
+  exportPdf: () =>
+    exclusive(async () => {
+      const document = useEditorBridge.getState().readDocument?.();
+      if (!document) return;
+      const { name } = useDocumentStatus.getState();
+      await exportPdf({
+        page: document.page,
+        suggestedName: name ?? suggestName(document),
+      });
+    }, vi.document.pdfFailed),
 
   quit: () =>
     exclusive(async () => {

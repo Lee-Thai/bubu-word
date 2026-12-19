@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { DocxDocument } from "../../ipc/types";
-import { twipsToPx } from "../../shared/document/units";
+import type { DocxDocument, PageSetup } from "../../ipc/types";
+import { TWIPS_PER_POINT, twipsToPx } from "../../shared/document/units";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useEditorBridge } from "../../shared/state/editorBridge";
@@ -16,6 +16,13 @@ interface Props {
   document: DocxDocument;
   zoom: number;
   onChange: () => void;
+}
+
+/** Paper for the print dialog on Windows. WebKit uses the print job set up in Rust. */
+function pageRule(page: PageSetup): string {
+  const { width, height, marginTop, marginRight, marginBottom, marginLeft } = page;
+  const points = (...twips: number[]) => twips.map((t) => `${t / TWIPS_PER_POINT}pt`).join(" ");
+  return `\n@page { size: ${points(width, height)}; margin: ${points(marginTop, marginRight, marginBottom, marginLeft)}; }`;
 }
 
 /**
@@ -59,7 +66,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
     return () => disconnect(editor);
   }, [editor, connect, disconnect]);
 
-  const css = useMemo(() => styleSheet(doc.styles), [doc]);
+  const css = useMemo(() => styleSheet(doc.styles) + pageRule(doc.page), [doc]);
   const { page } = doc;
 
   return (

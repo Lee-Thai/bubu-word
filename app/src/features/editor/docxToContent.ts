@@ -21,7 +21,8 @@ function marksFor(props: RunProps): NonNullable<JSONContent["marks"]> {
     off: off.length ? off : null,
   };
   if (Object.values(attrs).some((v) => v !== null)) {
-    marks.push({ type: "runStyle", attrs });
+    // Same order as in the schema, which loading does not sort.
+    marks.unshift({ type: "runStyle", attrs });
   }
   return marks;
 }

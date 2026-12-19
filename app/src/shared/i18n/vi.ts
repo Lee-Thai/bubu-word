@@ -23,6 +23,8 @@ export const vi = {
     recoverDiscard: "Xóa bản này",
     openFailed: "Không mở được tài liệu",
     saveFailed: "Không lưu được tài liệu",
+    printFailed: "Không in được tài liệu",
+    pdfFailed: "Không xuất được PDF",
     restoreFailed: "Không khôi phục được tài liệu",
   },
   errors: {
@@ -48,6 +50,8 @@ export const vi = {
     save: "Lưu",
     saveAs: "Lưu thành…",
     exportText: "Xuất văn bản thuần (.txt)…",
+    exportPdf: "Xuất PDF…",
+    print: "In…",
     exit: "Thoát",
     help: "Trợ giúp",
     home: "Trang chủ",

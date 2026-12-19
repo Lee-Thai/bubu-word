@@ -78,7 +78,8 @@ function parseForeign(element: HTMLElement): RunStyleAttrs | false {
 /** Character formatting with a value: font, size, color, highlight, super/subscript. */
 export const RunStyle = Mark.create({
   name: "runStyle",
-  priority: 90,
+  // Goes around underline and strike, whose lines take the color of the text then.
+  priority: 110,
 
   addAttributes() {
     return Object.fromEntries(

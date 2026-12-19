@@ -27,7 +27,9 @@ const FILE_MENU: MenuEntry[] = [
   { label: vi.menu.save, hint: shortcut("S"), onSelect: documentActions.save },
   { label: vi.menu.saveAs, hint: shortcut("S", true), onSelect: documentActions.saveAs },
   "separator",
+  { label: vi.menu.exportPdf, onSelect: documentActions.exportPdf },
   { label: vi.menu.exportText, onSelect: documentActions.exportText },
+  { label: vi.menu.print, hint: shortcut("P"), onSelect: documentActions.print },
   "separator",
   { label: vi.menu.exit, hint: shortcut("Q"), onSelect: documentActions.quit },
 ];
@@ -37,6 +39,7 @@ const SHORTCUTS: Shortcuts = {
   o: documentActions.open,
   s: documentActions.save,
   "shift+s": documentActions.saveAs,
+  p: documentActions.print,
   q: documentActions.quit,
   f: () => useUi.getState().setFindPanel("find"),
   // macOS keeps Cmd+H for hiding the app.
