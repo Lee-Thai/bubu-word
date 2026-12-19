@@ -5,3 +5,4 @@ pub mod document;
 pub mod print;
 pub mod recovery;
 pub mod system;
+pub mod update;

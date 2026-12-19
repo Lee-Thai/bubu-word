@@ -2,6 +2,7 @@
 export const vi = {
   app: {
     name: "Bubu Word",
+    author: "Dudu Ngon Zai",
   },
   common: {
     cancel: "Huỷ",
@@ -34,6 +35,11 @@ export const vi = {
     diskFull: "Ổ đĩa đã đầy. Hãy giải phóng dung lượng rồi thử lại.",
     alreadyExists: "Đã có file trùng tên ở đó. Hãy chọn tên khác.",
     io: "Lỗi khi đọc hoặc ghi file. Nếu file đang mở ở app khác, hãy đóng rồi thử lại.",
+    network: "Không kết nối được. Hãy kiểm tra mạng rồi thử lại.",
+    update: "Không cài được bản cập nhật. Bản đang dùng vẫn được giữ nguyên.",
+    updateNotConfigured: "Bản này chưa được thiết lập để tự cập nhật.",
+    updateNotFound: "Chưa có bản phát hành nào cho máy này.",
+    updateSignature: "Bản cập nhật không có chữ ký hợp lệ nên không được cài.",
     unknown: "Đã có lỗi xảy ra. Hãy thử lại.",
   },
   editor: {
@@ -42,6 +48,26 @@ export const vi = {
     sectionBreak: "Ngắt phân đoạn",
     pageBreak: "Ngắt trang",
     image: "[Hình ảnh]",
+  },
+  about: {
+    title: "Thông tin ứng dụng",
+    name: "Tên ứng dụng",
+    version: "Phiên bản hiện tại",
+    author: "Người làm",
+  },
+  update: {
+    checking: "Đang kiểm tra cập nhật…",
+    checkingMessage: "Đang hỏi GitHub về phiên bản mới nhất.",
+    latest: "Không có gì để cập nhật",
+    latestMessage: (current: string) => `Bạn đang dùng phiên bản mới nhất, ${current}.`,
+    available: "Có phiên bản mới",
+    availableMessage: (current: string, next: string) =>
+      `Bạn đang dùng ${current}. Phiên bản mới nhất là ${next}.`,
+    installing: "Đang cập nhật…",
+    installingMessage: "Đang tải và cài đặt. Ứng dụng sẽ tự khởi động lại.",
+    failed: "Không cập nhật được",
+    later: "Để sau",
+    install: "Cập nhật ngay",
   },
   menu: {
     file: "Tệp",
@@ -54,6 +80,7 @@ export const vi = {
     print: "In…",
     exit: "Thoát",
     help: "Trợ giúp",
+    checkUpdate: "Kiểm tra cập nhật…",
     home: "Trang chủ",
     insert: "Chèn",
     layout: "Bố cục",

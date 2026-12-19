@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { AboutDialog } from "../features/about/AboutDialog";
 import { documentActions } from "../features/document/actions";
 import { startAutosave } from "../features/document/autosave";
 import { DocumentDialogs } from "../features/document/DocumentDialogs";
@@ -11,6 +12,7 @@ import { Ribbon } from "../features/ribbon/Ribbon";
 import { paste } from "../features/ribbon/ClipboardGroup";
 import { Ruler } from "../features/ruler/Ruler";
 import { StatusBar } from "../features/status-bar/StatusBar";
+import { UpdateDialog } from "../features/update/UpdateDialog";
 import { onCloseRequested } from "../ipc/system";
 import { vi } from "../shared/i18n/vi";
 import { useDocumentInfo } from "../shared/state/documentInfo";
@@ -32,6 +34,11 @@ const FILE_MENU: MenuEntry[] = [
   { label: vi.menu.print, hint: shortcut("P"), onSelect: documentActions.print },
   "separator",
   { label: vi.menu.exit, hint: shortcut("Q"), onSelect: documentActions.quit },
+];
+
+const HELP_MENU: MenuEntry[] = [
+  { label: vi.menu.checkUpdate, onSelect: () => useUi.getState().setDialog("update") },
+  { label: vi.about.title, onSelect: () => useUi.getState().setDialog("about") },
 ];
 
 const SHORTCUTS: Shortcuts = {
@@ -71,7 +78,7 @@ export function App() {
   return (
     <div className="app-shell">
       <TitleBar />
-      <MenuBar file={FILE_MENU} help={[]} />
+      <MenuBar file={FILE_MENU} help={HELP_MENU} />
       <Ribbon />
       <Ruler canvas={canvas} />
       <div className="app-workspace">
@@ -88,6 +95,8 @@ export function App() {
         <FindPanel />
       </div>
       <StatusBar />
+      <AboutDialog />
+      <UpdateDialog whenSaved={documentActions.whenSaved} />
       <DocumentDialogs />
     </div>
   );

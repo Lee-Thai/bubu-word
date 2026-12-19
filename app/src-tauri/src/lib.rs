@@ -8,7 +8,7 @@ mod session;
 use bubu_storage::Recovery;
 use tauri::{Emitter, Manager, WindowEvent};
 
-use commands::{app, document, print, recovery, system};
+use commands::{app, document, print, recovery, system, update};
 use session::Session;
 
 /// Asks the frontend to close. It replies with the `quit` command.
@@ -18,7 +18,9 @@ const CLOSE_REQUESTED: &str = "bubu://close-requested";
 pub fn run() {
     let builder = tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Session::default())
+        .manage(update::PendingUpdate::default())
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("recovery");
             app.manage(Recovery::new(folder));
@@ -49,6 +51,8 @@ pub fn run() {
             recovery::discard_recovery,
             system::list_fonts,
             system::read_clipboard,
+            update::check_update,
+            update::install_update,
         ]);
 
     #[cfg(target_os = "macos")]
