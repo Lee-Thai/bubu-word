@@ -1,6 +1,6 @@
 use std::collections::BTreeSet;
 
-use bubu_docx_model::{Document, StyleKind, TableStyle};
+use bubu_docx_model::{Document, Inline, Style, StyleKind, TableStyle};
 
 use crate::package::Package;
 use crate::template::{self, style_xml, BUILTIN_STYLES, W_NS};
@@ -20,6 +20,14 @@ pub fn add_missing_styles(
     };
     let mut used: BTreeSet<&str> = BTreeSet::new();
     doc.visit_paragraphs(&mut |p| used.extend(p.props.style.as_deref()));
+    let mut used_by_text: BTreeSet<&str> = BTreeSet::new();
+    doc.visit_paragraphs(&mut |p| {
+        for inline in &p.content {
+            if let Inline::Text(run) = inline {
+                used_by_text.extend(run.props.style.as_deref());
+            }
+        }
+    });
     let mut used_by_tables: BTreeSet<&str> = BTreeSet::new();
     doc.visit_tables(&mut |t| used_by_tables.extend(t.props.style.as_deref()));
     let is_defined = |id: &str| {
@@ -55,6 +63,12 @@ pub fn add_missing_styles(
             |s: &TableStyle| s.id == id && s.name.eq_ignore_ascii_case(template::TABLE_GRID);
         if doc.table_styles.iter().any(is_grid) {
             added.push_str(&template::table_grid_xml(&escape_attr(id)));
+        }
+    }
+    for id in used_by_text.into_iter().filter(|id| !is_defined(id)) {
+        let is_link = |s: &Style| s.id == id && s.name.eq_ignore_ascii_case(template::HYPERLINK);
+        if doc.styles.iter().any(is_link) {
+            added.push_str(&template::hyperlink_xml(&escape_attr(id)));
         }
     }
     if added.is_empty() {

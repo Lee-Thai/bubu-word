@@ -1,4 +1,6 @@
-use bubu_docx_model::{Align, LineRule, ParagraphProps, RunProps, VertAlign};
+use bubu_docx_model::{
+    Align, LineRule, ParagraphBorder, ParagraphBorders, ParagraphProps, RunProps, VertAlign,
+};
 
 use crate::schema_order;
 use crate::xml::escape_attr;
@@ -27,6 +29,9 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
             list.level, list.num_id
         );
         known.push(("numPr", xml));
+    }
+    if let Some(borders) = &p.borders {
+        known.push(("pBdr", write_borders(borders)));
     }
     let mut spacing = String::new();
     if let Some(v) = p.space_before {
@@ -77,6 +82,27 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
         known.push(("sectPr", section.to_string()));
     }
     schema_order::merge(schema_order::PARAGRAPH, known, &p.extra)
+}
+
+fn write_borders(b: &ParagraphBorders) -> String {
+    let side = |name: &str, border: &Option<ParagraphBorder>| match border {
+        Some(b) => format!(
+            "<w:{name} w:val=\"{}\" w:sz=\"{}\" w:space=\"{}\" w:color=\"{}\"/>",
+            escape_attr(&b.style),
+            b.size,
+            b.space,
+            escape_attr(b.color.as_deref().unwrap_or("auto")),
+        ),
+        None => String::new(),
+    };
+    format!(
+        "<w:pBdr>{}{}{}{}{}</w:pBdr>",
+        side("top", &b.top),
+        side("left", &b.left),
+        side("bottom", &b.bottom),
+        side("right", &b.right),
+        b.extra.concat(),
+    )
 }
 
 /// Children of `w:rPr`, in schema order.

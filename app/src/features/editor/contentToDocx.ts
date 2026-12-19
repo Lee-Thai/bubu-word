@@ -4,6 +4,7 @@ import type {
   DocxBlock,
   DocxImage,
   DocxInline,
+  DocxLink,
   DocxTable,
   DocxTableCell,
   DocxTableRow,
@@ -11,6 +12,15 @@ import type {
   TableProps,
 } from "../../ipc/types";
 import { present, runProps } from "./runProps";
+
+const BREAKS: Record<string, string> = { hardBreak: "\n", pageBreak: "\f" };
+
+function linkOf(marks: JSONContent["marks"]) {
+  const mark = marks?.find((m) => m.type === "link");
+  if (!mark) return null;
+  const { charStyle, ...link } = present<DocxLink & { charStyle?: string }>(mark.attrs);
+  return { charStyle, link };
+}
 
 function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
   const out: DocxInline[] = [];
@@ -27,12 +37,14 @@ function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
       lastKey = "";
       continue;
     }
-    const text = node.type === "hardBreak" ? "\n" : (node.text ?? "");
+    const text = BREAKS[node.type ?? ""] ?? node.text ?? "";
     const props = runProps(node.marks);
-    const key = JSON.stringify(Object.entries(props).sort());
+    const link = linkOf(node.marks);
+    if (link?.charStyle) props.style ??= link.charStyle;
+    const key = JSON.stringify([Object.entries(props).sort(), link]);
     const last = out[out.length - 1];
     if (last?.type === "text" && lastKey === key) last.text += text;
-    else out.push({ type: "text", text, props });
+    else out.push({ type: "text", text, props, ...(link && { link: link.link }) });
     lastKey = key;
   }
   return out;

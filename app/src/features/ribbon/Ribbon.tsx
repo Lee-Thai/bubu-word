@@ -12,6 +12,7 @@ import { useFormat } from "./useFormat";
 import "./ribbon.css";
 import "./table-tools.css";
 import "./image-tools.css";
+import "./insert-tools.css";
 
 /** The tools of the open tab. Further tabs arrive with their features. */
 export function Ribbon() {

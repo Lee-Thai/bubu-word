@@ -67,7 +67,6 @@ export const OpaqueInline = Node.create({
     const labels: Record<string, string> = {
       image: vi.editor.image,
       note: "*",
-      pageBreak: vi.editor.pageBreak,
     };
     return [
       "span",

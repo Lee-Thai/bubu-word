@@ -11,6 +11,18 @@ export interface ListRef {
   level: number;
 }
 
+/** Width in eighths of a point, distance from the text in points. */
+export interface ParagraphBorder {
+  style: string;
+  size: number;
+  color?: string;
+  space: number;
+}
+
+export type ParagraphBorders = {
+  [K in "top" | "left" | "bottom" | "right"]?: ParagraphBorder;
+} & { extra?: string[] };
+
 export interface ParagraphProps {
   style?: string;
   align?: Align;
@@ -21,6 +33,7 @@ export interface ParagraphProps {
   spaceAfter?: number;
   line?: LineSpacing;
   list?: ListRef;
+  borders?: ParagraphBorders;
   /** Formatting of the paragraph mark: list numbers and empty lines use it. */
   mark?: RunProps;
   extra?: string[];
@@ -49,7 +62,6 @@ export type OpaqueKind =
   | "image"
   | "link"
   | "note"
-  | "pageBreak"
   | "section"
   | "marker"
   | "other";
@@ -73,8 +85,17 @@ export interface DocxImage {
   xml?: string;
 }
 
+/** An address outside the file, the name of a bookmark inside, or both. */
+export interface DocxLink {
+  url?: string;
+  anchor?: string;
+  tooltip?: string;
+  extra?: [string, string][];
+}
+
+/** In text, `\n` is a line break and `\f` a page break. */
 export type DocxInline =
-  | { type: "text"; text: string; props: RunProps }
+  | { type: "text"; text: string; props: RunProps; link?: DocxLink }
   | DocxImage
   | { type: "opaque"; kind: OpaqueKind; xml: string; text: string };
 

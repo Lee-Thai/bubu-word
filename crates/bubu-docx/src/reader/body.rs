@@ -1,7 +1,8 @@
 //! Paragraphs, runs and opaque content.
 
 use bubu_docx_model::{
-    Block, Image, Inline, OpaqueBlock, OpaqueInline, OpaqueKind, Paragraph, Run, RunProps,
+    Block, Image, Inline, Link, OpaqueBlock, OpaqueInline, OpaqueKind, Paragraph, Run, RunProps,
+    PAGE_BREAK,
 };
 
 use super::props::{read_paragraph_props, read_run_props};
@@ -79,6 +80,12 @@ fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
             "w:pPr" | "w:proofErr" => {}
             "w:r" => read_run(e, context, &mut content),
             name => {
+                if name == "w:hyperlink" {
+                    if let Some(runs) = read_link(e, context) {
+                        runs.into_iter().for_each(|run| push_run(&mut content, run));
+                        continue;
+                    }
+                }
                 let kind = match name {
                     "w:hyperlink" => OpaqueKind::Link,
                     n if is_marker(n) => OpaqueKind::Marker,
@@ -102,6 +109,46 @@ fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
     }
 }
 
+/// A link around plain text. Links around pictures, fields and the like stay as they are.
+fn read_link(e: &Element, context: &Context) -> Option<Vec<Run>> {
+    let mut link = Link::default();
+    for (name, value) in &e.attrs {
+        match name.as_str() {
+            "r:id" => {
+                let (_, url) = context.links.iter().find(|(id, _)| id == value)?;
+                link.url = Some(url.clone());
+            }
+            "w:anchor" => link.anchor = Some(value.clone()),
+            "w:tooltip" => link.tooltip = Some(value.clone()),
+            "w:history" => {}
+            n if n.starts_with("xmlns") || n.starts_with("w:rsid") => {}
+            _ => link.extra.push((name.clone(), value.clone())),
+        }
+    }
+    if link.url.is_none() && link.anchor.is_none() {
+        return None;
+    }
+    let mut content = Vec::new();
+    for child in e.elements() {
+        match child.name.as_str() {
+            "w:r" => read_run(child, context, &mut content),
+            "w:proofErr" => {}
+            _ => return None,
+        }
+    }
+    let runs: Option<Vec<Run>> = content
+        .into_iter()
+        .map(|inline| match inline {
+            Inline::Text(run) => Some(Run {
+                link: Some(Box::new(link.clone())),
+                ..run
+            }),
+            _ => None,
+        })
+        .collect();
+    runs.filter(|runs| !runs.is_empty())
+}
+
 /// Reads a run. Children the editor cannot handle become opaque runs of their own.
 fn read_run(r: &Element, context: &Context, out: &mut Vec<Inline>) {
     let rpr = r.child("w:rPr");
@@ -114,6 +161,9 @@ fn read_run(r: &Element, context: &Context, out: &mut Vec<Inline>) {
             "w:tab" => push_text(out, &props, "\t"),
             "w:cr" => push_text(out, &props, "\n"),
             "w:br" if line_break => push_text(out, &props, "\n"),
+            "w:br" if e.attr("w:type") == Some("page") => {
+                push_text(out, &props, PAGE_BREAK.encode_utf8(&mut [0; 4]))
+            }
             "w:noBreakHyphen" => push_text(out, &props, "\u{2011}"),
             "w:softHyphen" => push_text(out, &props, "\u{ad}"),
             name => {
@@ -121,7 +171,6 @@ fn read_run(r: &Element, context: &Context, out: &mut Vec<Inline>) {
                     "w:drawing" | "w:pict" | "w:object" | "mc:AlternateContent" => {
                         OpaqueKind::Image
                     }
-                    "w:br" if e.attr("w:type") == Some("page") => OpaqueKind::PageBreak,
                     "w:footnoteReference" | "w:endnoteReference" => OpaqueKind::Note,
                     "w:fldChar" | "w:instrText" | "w:commentReference" | "w:annotationRef" => {
                         OpaqueKind::Marker
@@ -166,17 +215,25 @@ fn read_image(run: &Element, context: &Context) -> Option<Image> {
     })
 }
 
-/// Appends text, merging it into the previous run when the formatting is the same.
 fn push_text(out: &mut Vec<Inline>, props: &RunProps, text: &str) {
-    if text.is_empty() {
+    let run = Run {
+        text: text.to_string(),
+        props: props.clone(),
+        link: None,
+    };
+    push_run(out, run);
+}
+
+/// Appends text, merging it into the previous run when only the words differ.
+fn push_run(out: &mut Vec<Inline>, run: Run) {
+    if run.text.is_empty() {
         return;
     }
     match out.last_mut() {
-        Some(Inline::Text(last)) if last.props == *props => last.text.push_str(text),
-        _ => out.push(Inline::Text(Run {
-            text: text.to_string(),
-            props: props.clone(),
-        })),
+        Some(Inline::Text(last)) if last.props == run.props && last.link == run.link => {
+            last.text.push_str(&run.text)
+        }
+        _ => out.push(Inline::Text(run)),
     }
 }
 

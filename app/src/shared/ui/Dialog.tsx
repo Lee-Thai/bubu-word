@@ -17,7 +17,8 @@ export function Dialog({ title, onClose, children, actions }: Props) {
     if (!dialog || dialog.open) return;
     dialog.showModal();
     // showModal focuses the first button; Enter should trigger the main one.
-    dialog.querySelector<HTMLElement>(".button-primary")?.focus();
+    const first = dialog.querySelector<HTMLElement>("[data-first]");
+    (first ?? dialog.querySelector<HTMLElement>(".button-primary"))?.focus();
   }, []);
 
   return (

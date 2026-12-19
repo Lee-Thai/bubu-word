@@ -59,6 +59,15 @@ pub const BUILTIN_STYLES: &[(&str, &str, &str)] = &[
     ),
 ];
 
+/// Name of the character style links get, as in Word.
+pub const HYPERLINK: &str = "Hyperlink";
+
+pub fn hyperlink_xml(id: &str) -> String {
+    format!(
+        r#"<w:style w:type="character" w:styleId="{id}"><w:name w:val="{HYPERLINK}"/><w:uiPriority w:val="99"/><w:unhideWhenUsed/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>"#
+    )
+}
+
 /// Name of the style new tables get, as in Word.
 pub const TABLE_GRID: &str = "Table Grid";
 

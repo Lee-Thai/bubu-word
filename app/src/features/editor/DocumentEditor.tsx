@@ -18,11 +18,21 @@ interface Props {
   onChange: () => void;
 }
 
-/** Paper for the print dialog on Windows. WebKit uses the print job set up in Rust. */
+/**
+ * Paper for printing. WebKit takes its size and margins from the print job set up in Rust,
+ * the print dialog on Windows from here. Half of the side margins is padding of the page,
+ * so that frames around text can reach into them. The width is needed for the right scale:
+ * WebKit lays a page out too narrow and enlarges it, unless the content needs more room.
+ */
 function pageRule(page: PageSetup): string {
   const { width, height, marginTop, marginRight, marginBottom, marginLeft } = page;
   const points = (...twips: number[]) => twips.map((t) => `${t / TWIPS_PER_POINT}pt`).join(" ");
-  return `\n@page { size: ${points(width, height)}; margin: ${points(marginTop, marginRight, marginBottom, marginLeft)}; }`;
+  const margins = points(marginTop, marginRight / 2, marginBottom, marginLeft / 2);
+  const padding = points(0, marginRight / 2, 0, marginLeft / 2);
+  const inner = points(width - marginRight / 2 - marginLeft / 2);
+  return `
+@page { size: ${points(width, height)}; margin: ${margins}; }
+@media print { .page { width: ${inner} !important; padding: ${padding} !important; } }`;
 }
 
 /**

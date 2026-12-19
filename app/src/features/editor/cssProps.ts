@@ -1,4 +1,5 @@
-import type { ParagraphProps, RunProps } from "../../ipc/types";
+import type { Border, ParagraphBorders, ParagraphProps, RunProps } from "../../ipc/types";
+import { isVisible } from "../../shared/document/tables";
 import { twipsToPx } from "../../shared/document/units";
 
 /**
@@ -10,6 +11,38 @@ const SINGLE_LINE = 1.15;
 export const cssFont = (font: string) =>
   `"${font.replace(/["\\\n]/g, "")}", "Times New Roman", serif`;
 
+const CSS_STYLES: Record<string, string> = {
+  dotted: "dotted", dashed: "dashed", dashSmallGap: "dashed", dotDash: "dashed",
+  dotDotDash: "dashed", double: "double",
+};
+
+/** Width of a line in points. */
+function lineWidth({ style, size }: Border) {
+  // Word gives the width of one line. CSS wants both lines and the gap.
+  return (Math.max(size, 2) / 8) * (CSS_STYLES[style] === "double" ? 3 : 1);
+}
+
+export const lineCss = (line: Border) =>
+  `${lineWidth(line)}pt ${CSS_STYLES[line.style] ?? "solid"} ${line.color ? `#${line.color}` : "currentColor"}`;
+
+/**
+ * Borders are drawn by a box of their own (`p::after` in editor.css), because the
+ * spacing of a paragraph is padding and has to stay outside of them.
+ */
+function bordersCss(borders: ParagraphBorders): Record<string, string> {
+  const css: Record<string, string> = { position: "relative", "--border-box": '""' };
+  for (const side of ["top", "right", "bottom", "left"] as const) {
+    const line = borders[side];
+    if (!line || !isVisible(line)) continue;
+    css[`--border-${side}`] = lineCss(line);
+    const room = `${lineWidth(line) + line.space}pt`;
+    if (side === "top") css["padding-top"] = `calc(var(--space-before, 0px) + ${room})`;
+    else if (side === "bottom") css["padding-bottom"] = `calc(var(--space-after, 0px) + ${room})`;
+    else css[`--border-out-${side}`] = `-${room}`;
+  }
+  return css;
+}
+
 export function paragraphCss(p: ParagraphProps): Record<string, string> {
   const css: Record<string, string> = {};
   if (p.align) css["text-align"] = p.align;
@@ -17,8 +50,15 @@ export function paragraphCss(p: ParagraphProps): Record<string, string> {
   if (p.indentRight != null) css["margin-right"] = `${twipsToPx(p.indentRight)}px`;
   if (p.indentFirst != null) css["text-indent"] = `${twipsToPx(p.indentFirst)}px`;
   // Padding, because Word adds both spacings while CSS margins would collapse.
-  if (p.spaceBefore != null) css["padding-top"] = `${twipsToPx(p.spaceBefore)}px`;
-  if (p.spaceAfter != null) css["padding-bottom"] = `${twipsToPx(p.spaceAfter)}px`;
+  for (const [name, side, value] of [
+    ["before", "top", p.spaceBefore],
+    ["after", "bottom", p.spaceAfter],
+  ] as const) {
+    if (value == null) continue;
+    css[`--space-${name}`] = `${twipsToPx(value)}px`;
+    css[`padding-${side}`] = `${twipsToPx(value)}px`;
+  }
+  if (p.borders) Object.assign(css, bordersCss(p.borders));
   if (p.line) {
     css["line-height"] =
       p.line.rule === "auto"

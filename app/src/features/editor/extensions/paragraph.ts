@@ -1,6 +1,7 @@
 import { mergeAttributes, Node } from "@tiptap/core";
+import type { Node as PmNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
-import type { ParagraphProps } from "../../../ipc/types";
+import type { ParagraphBorders, ParagraphProps } from "../../../ipc/types";
 import { selectedNodes } from "../../../shared/document/selection";
 import { useDocumentInfo, styleByName } from "../../../shared/state/documentInfo";
 import { cssText, markCss, paragraphCss } from "../cssProps";
@@ -22,13 +23,25 @@ declare module "@tiptap/core" {
 
 const ATTRIBUTES = [
   "style", "align", "indentLeft", "indentRight", "indentFirst", "spaceBefore",
-  "spaceAfter", "line", "list", "mark", "extra",
+  "spaceAfter", "line", "list", "borders", "mark", "extra",
 ] as const;
 
 export const PLAIN: Attrs = {
   style: null, align: null, indentLeft: null, indentRight: null, indentFirst: null,
-  spaceBefore: null, spaceAfter: null, line: null,
+  spaceBefore: null, spaceAfter: null, line: null, borders: null,
 };
+
+/** Attributes of normal text, whatever stands before it. */
+export const FRESH: Attrs = { ...PLAIN, list: null, mark: null, extra: null };
+
+export function isHeading(node: PmNode) {
+  const { styles } = useDocumentInfo.getState();
+  const name = styles.find((s) => s.id === node.attrs.style)?.name ?? "";
+  return /^(heading \d|title)$/i.test(name);
+}
+
+/** The line Word draws for three dashes. */
+export const LINE: ParagraphBorders = { bottom: { style: "single", size: 6, space: 1 } };
 
 /** Runs `change` on every selected paragraph. Returning null leaves it alone. */
 export function updateParagraphs(
@@ -95,6 +108,7 @@ export const DocParagraph = Node.create({
         tag: "p",
         getAttrs: (el) => parseOwn(el as HTMLElement) ?? parseForeign(el as HTMLElement),
       },
+      { tag: "hr", attrs: { borders: LINE } },
     ];
   },
 
@@ -135,7 +149,10 @@ export const DocParagraph = Node.create({
       clearFormatting:
         () =>
         ({ tr, commands }) => {
-          commands.unsetAllMarks();
+          // As in Word, a link stays a link.
+          for (const name in tr.doc.type.schema.marks) {
+            if (name !== "link") commands.unsetMark(name);
+          }
           const result = updateParagraphs(tr, () => ({ ...PLAIN, mark: null }));
           if (tr.selection.empty) tr.setStoredMarks([]);
           return result;
@@ -154,14 +171,12 @@ export const DocParagraph = Node.create({
       // A new paragraph after a heading is normal text, as in Word.
       Enter: () => {
         const { $from, empty } = this.editor.state.selection;
-        const { styles } = useDocumentInfo.getState();
-        const name = styles.find((s) => s.id === $from.parent.attrs.style)?.name ?? "";
         const atEnd = $from.parentOffset === $from.parent.content.size;
-        if (!empty || !atEnd || !/^(heading \d|title)$/i.test(name)) return false;
+        if (!empty || !atEnd || !isHeading($from.parent)) return false;
         return this.editor
           .chain()
           .splitBlock({ keepMarks: false })
-          .setParagraphProps({ ...PLAIN, list: null, mark: null, extra: null })
+          .setParagraphProps(FRESH)
           .run();
       },
     };

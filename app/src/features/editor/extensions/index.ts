@@ -1,5 +1,8 @@
 import StarterKit from "@tiptap/starter-kit";
 import { FocusOnClick } from "./focusOnClick";
+import { JoinedBorders } from "./borders";
+import { PageBreak } from "./inserts";
+import { Link } from "./link";
 import { Lists } from "./lists";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { DocParagraph } from "./paragraph";
@@ -29,6 +32,9 @@ export const documentExtensions = [
   DocParagraph,
   DocUnderline,
   RunStyle,
+  Link,
+  PageBreak,
+  JoinedBorders,
   ParagraphMark,
   Lists,
   ...tableExtensions,

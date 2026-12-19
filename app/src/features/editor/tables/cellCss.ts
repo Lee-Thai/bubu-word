@@ -11,13 +11,9 @@ import {
   tableStyle,
 } from "../../../shared/document/tables";
 import { twipsToPx } from "../../../shared/document/units";
-import { cssText } from "../cssProps";
+import { cssText, lineCss } from "../cssProps";
 
 const SIDES: Side[] = ["top", "right", "bottom", "left"];
-const CSS_STYLES: Record<string, string> = {
-  dotted: "dotted", dashed: "dashed", dashSmallGap: "dashed", dotDash: "dashed",
-  dotDotDash: "dashed", double: "double",
-};
 
 /** Margins of the cells in a table, in twips. */
 export function cellMargins(table: Node): Required<CellMargins> {
@@ -33,10 +29,7 @@ export const hasBorders = (table: Node) =>
 
 function borderCss(border: Border | undefined): string {
   if (!border || !isVisible(border)) return "var(--table-gridline)";
-  const style = CSS_STYLES[border.style] ?? "solid";
-  // Word gives the width of one line. CSS wants both lines and the gap.
-  const points = (Math.max(border.size, 2) / 8) * (style === "double" ? 3 : 1);
-  return `${points}pt ${style} ${border.color ? `#${border.color}` : "currentColor"}`;
+  return lineCss(border);
 }
 
 /** Borders and margins of every cell, at positions relative to the table content. */

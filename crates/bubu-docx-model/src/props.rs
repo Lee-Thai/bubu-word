@@ -33,6 +33,38 @@ pub struct ListRef {
     pub level: u32,
 }
 
+/// One line of a paragraph border.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParagraphBorder {
+    /// OOXML border style, such as `single`. `nil` and `none` mean no border.
+    pub style: String,
+    /// Width in eighths of a point.
+    pub size: u32,
+    /// `RRGGBB`. Nothing for automatic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    /// Distance from the text in points.
+    #[serde(default)]
+    pub space: u32,
+}
+
+/// Lines around a paragraph. A horizontal line is an empty paragraph with a bottom one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ParagraphBorders {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub top: Option<ParagraphBorder>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub left: Option<ParagraphBorder>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bottom: Option<ParagraphBorder>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub right: Option<ParagraphBorder>,
+    /// Raw XML of the rare `w:between` and `w:bar`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ParagraphProps {
@@ -55,6 +87,8 @@ pub struct ParagraphProps {
     pub line: Option<LineSpacing>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub list: Option<ListRef>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub borders: Option<Box<ParagraphBorders>>,
     /// Formatting of the paragraph mark. List numbers and empty lines use it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<Box<RunProps>>,
@@ -146,7 +180,8 @@ impl ParagraphProps {
             space_before,
             space_after,
             line,
-            list
+            list,
+            borders
         );
     }
 }

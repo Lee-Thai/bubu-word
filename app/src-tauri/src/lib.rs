@@ -57,6 +57,7 @@ pub fn run() {
             recovery::restore_recovery,
             recovery::discard_recovery,
             system::list_fonts,
+            system::open_link,
             system::read_clipboard,
             update::check_update,
             update::install_update,

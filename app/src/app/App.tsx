@@ -10,6 +10,7 @@ import { TitleBar } from "../features/document/TitleBar";
 import { DocumentEditor } from "../features/editor/DocumentEditor";
 import { FindPanel } from "../features/find-replace/FindPanel";
 import { MenuBar, type MenuEntry } from "../features/menu/MenuBar";
+import { LinkDialog, openLinkDialog } from "../features/ribbon/LinkDialog";
 import { Ribbon } from "../features/ribbon/Ribbon";
 import { paste } from "../features/ribbon/ClipboardGroup";
 import { Ruler } from "../features/ruler/Ruler";
@@ -51,6 +52,7 @@ const SHORTCUTS: Shortcuts = {
   s: documentActions.save,
   "shift+s": documentActions.saveAs,
   p: documentActions.print,
+  k: openLinkDialog,
   q: documentActions.quit,
   f: () => useUi.getState().setFindPanel("find"),
   // macOS keeps Cmd+H for hiding the app.
@@ -104,6 +106,7 @@ export function App() {
         <FindPanel />
       </div>
       <StatusBar />
+      <LinkDialog />
       <AboutDialog />
       <UpdateDialog whenSaved={documentActions.whenSaved} />
       <DocumentDialogs />

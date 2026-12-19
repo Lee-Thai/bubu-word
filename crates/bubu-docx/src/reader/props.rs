@@ -1,6 +1,9 @@
 //! Paragraph and character properties.
 
-use bubu_docx_model::{Align, LineRule, LineSpacing, ListRef, ParagraphProps, RunProps, VertAlign};
+use bubu_docx_model::{
+    Align, LineRule, LineSpacing, ListRef, ParagraphBorder, ParagraphBorders, ParagraphProps,
+    RunProps, VertAlign,
+};
 
 use crate::xml::Element;
 
@@ -95,6 +98,7 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
                     props.extra.push(e.to_xml());
                 }
             }
+            "w:pBdr" => props.borders = Some(Box::new(read_borders(e))),
             "w:rPr" => props.mark = Some(Box::new(read_run_props(Some(e), fonts))),
             // Returned separately by the body reader.
             "w:sectPr" => {}
@@ -102,6 +106,29 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
         }
     }
     props
+}
+
+fn read_borders(e: &Element) -> ParagraphBorders {
+    let mut borders = ParagraphBorders::default();
+    for e in e.elements() {
+        let side = match e.name.as_str() {
+            "w:top" => &mut borders.top,
+            "w:left" | "w:start" => &mut borders.left,
+            "w:bottom" => &mut borders.bottom,
+            "w:right" | "w:end" => &mut borders.right,
+            _ => {
+                borders.extra.push(e.to_xml());
+                continue;
+            }
+        };
+        *side = Some(ParagraphBorder {
+            style: e.val().unwrap_or("nil").to_string(),
+            size: positive(e.attr("w:sz")).unwrap_or(0),
+            color: hex_color(e.attr("w:color")),
+            space: positive(e.attr("w:space")).unwrap_or(0),
+        });
+    }
+    borders
 }
 
 fn read_spacing(e: &Element, props: &mut ParagraphProps) {

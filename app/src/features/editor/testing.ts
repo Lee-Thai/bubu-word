@@ -24,6 +24,10 @@ export const testDocument = (blocks: DocxBlock[]): DocxDocument => ({
     style("Normal", "Normal", { isDefault: true }),
     style("u1", "heading 1", { run: { font: "Arial", size: 32, bold: true } }),
     style("Quote", "Quote"),
+    style("Siuktni", "Hyperlink", {
+      kind: "character",
+      run: { color: "0563C1", underline: "single" },
+    }),
   ],
   tableStyles: [
     {

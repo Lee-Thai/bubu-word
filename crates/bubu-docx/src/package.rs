@@ -126,6 +126,26 @@ impl<'a> Package<'a> {
         kind: &str,
         path: &str,
     ) -> Result<String, DocxError> {
+        // A path from the root of the package works from any folder.
+        let target = match path.strip_prefix(&format!("{}/", folder(document))) {
+            Some(relative) => relative.to_string(),
+            None => format!("/{path}"),
+        };
+        self.push_relationship(document, kind, &target, false)
+    }
+
+    /// Adds the address of a link and returns its id.
+    pub fn add_link(&mut self, document: &str, url: &str) -> Result<String, DocxError> {
+        self.push_relationship(document, "hyperlink", url, true)
+    }
+
+    fn push_relationship(
+        &mut self,
+        document: &str,
+        kind: &str,
+        target: &str,
+        external: bool,
+    ) -> Result<String, DocxError> {
         let rels_name = rels_path(document);
         let mut rels = self.part(&rels_name)?.unwrap_or_else(|| Element {
             name: "Relationships".into(),
@@ -140,19 +160,12 @@ impl<'a> Package<'a> {
             n += 1;
         }
         let id = format!("rIdBubu{n}");
-        // A path from the root of the package works from any folder.
-        let target = match path.strip_prefix(&format!("{}/", folder(document))) {
-            Some(relative) => relative.to_string(),
-            None => format!("/{path}"),
-        };
-        rels.children.push(element(
-            "Relationship",
-            &[
-                ("Id", &id),
-                ("Type", &format!("{REL_BASE}/{kind}")),
-                ("Target", &target),
-            ],
-        ));
+        let kind = format!("{REL_BASE}/{kind}");
+        let mut attrs = vec![("Id", id.as_str()), ("Type", &kind), ("Target", target)];
+        if external {
+            attrs.push(("TargetMode", "External"));
+        }
+        rels.children.push(element("Relationship", &attrs));
         self.set_part(&rels_name, &rels);
         Ok(id)
     }
@@ -170,6 +183,18 @@ impl<'a> Package<'a> {
                 let path = resolve(folder(document), r.attr("Target")?);
                 Some((r.attr("Id")?.to_string(), path))
             })
+            .collect())
+    }
+
+    /// Addresses the main document links to, as (relationship id, url).
+    pub fn links(&mut self, document: &str) -> Result<Vec<(String, String)>, DocxError> {
+        let rels = self.part(&rels_path(document))?;
+        Ok(rels
+            .iter()
+            .flat_map(Element::elements)
+            .filter(|r| r.attr("Type").is_some_and(|t| t.ends_with("/hyperlink")))
+            .filter(|r| r.attr("TargetMode") == Some("External"))
+            .filter_map(|r| Some((r.attr("Id")?.to_string(), r.attr("Target")?.to_string())))
             .collect())
     }
 

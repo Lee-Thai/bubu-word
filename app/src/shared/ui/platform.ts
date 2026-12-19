@@ -10,4 +10,4 @@ export function shortcut(key: string, shift = false): string {
 export const hasOverlayButtons = isMac;
 
 /** The command modifier of the system. */
-export const isCommandKey = (e: KeyboardEvent) => (isMac ? e.metaKey : e.ctrlKey);
+export const isCommandKey = (e: KeyboardEvent | MouseEvent) => (isMac ? e.metaKey : e.ctrlKey);

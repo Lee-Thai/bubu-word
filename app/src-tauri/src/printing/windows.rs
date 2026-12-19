@@ -60,9 +60,10 @@ unsafe fn apply(settings: &ICoreWebView2PrintSettings, page: PageSetup) -> Resul
     settings.SetPageWidth(inches(page.width.min(page.height)))?;
     settings.SetPageHeight(inches(page.width.max(page.height)))?;
     settings.SetMarginTop(inches(page.margin_top))?;
-    settings.SetMarginRight(inches(page.margin_right))?;
     settings.SetMarginBottom(inches(page.margin_bottom))?;
-    settings.SetMarginLeft(inches(page.margin_left))?;
+    // The page brings the other half, as on macOS.
+    settings.SetMarginRight(inches(page.margin_right) / 2.0)?;
+    settings.SetMarginLeft(inches(page.margin_left) / 2.0)?;
     // Needed for highlighted text.
     settings.SetShouldPrintBackgrounds(true)?;
     settings.SetShouldPrintHeaderAndFooter(false)

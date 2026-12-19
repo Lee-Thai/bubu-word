@@ -1,4 +1,4 @@
-use crate::{Block, Document, Inline, OpaqueKind, Paragraph};
+use crate::{Block, Document, Inline, OpaqueKind, Paragraph, PAGE_BREAK};
 
 impl Document {
     /// Plain text for .txt export: one line per paragraph, tables as tab-separated rows.
@@ -39,14 +39,16 @@ fn one_line(text: &str) -> String {
 
 impl Paragraph {
     pub fn plain_text(&self) -> String {
-        self.content
+        let text: String = self
+            .content
             .iter()
             .map(|inline| match inline {
                 Inline::Text(run) => run.text.as_str(),
                 Inline::Image(_) => "",
                 Inline::Opaque(o) => o.text.as_str(),
             })
-            .collect()
+            .collect();
+        text.trim_end_matches(PAGE_BREAK).replace(PAGE_BREAK, "\n")
     }
 }
 
@@ -77,6 +79,11 @@ mod tests {
             ],
             ..Document::default()
         };
+        let breaks = Paragraph {
+            content: vec![text("a\u{c}b\u{c}")],
+            ..Paragraph::default()
+        };
+        assert_eq!(breaks.plain_text(), "a\nb");
         assert_eq!(doc.plain_text(), "Xin chào\n1\tThiết kế web\n");
     }
 }

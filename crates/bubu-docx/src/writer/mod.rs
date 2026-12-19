@@ -2,6 +2,7 @@
 
 mod body;
 mod images;
+mod links;
 mod numbering;
 mod props;
 mod styles;
@@ -14,6 +15,12 @@ pub use images::Images;
 use crate::package::Package;
 use crate::xml::{Element, Node};
 use crate::DocxError;
+
+/// What the body refers to in other parts of the package.
+struct Parts {
+    pictures: images::Pictures,
+    links: links::Links,
+}
 
 /// Writes `doc` into a copy of `base`, the package the document was opened from.
 ///
@@ -32,7 +39,10 @@ pub fn write_docx_with_images(
     let mut package = Package::open(base)?;
     let path = package.document_path()?;
     let mut root = package.part(&path)?.ok_or(DocxError::MissingDocumentPart)?;
-    let mut pictures = images::Pictures::new(&mut package, &path, &root, doc, images)?;
+    let mut parts = Parts {
+        pictures: images::Pictures::new(&mut package, &path, &root, doc, images)?,
+        links: links::Links::new(&mut package, &path, doc)?,
+    };
     let body = root
         .children
         .iter_mut()
@@ -43,7 +53,7 @@ pub fn write_docx_with_images(
         .ok_or(DocxError::MissingDocumentPart)?;
 
     let last_section = body.child("w:sectPr").map(Element::to_xml);
-    let mut xml = body::write_blocks(&doc.blocks, &mut pictures);
+    let mut xml = body::write_blocks(&doc.blocks, &mut parts);
     xml.push_str(&last_section.unwrap_or_default());
     body.children = vec![Node::Raw(xml)];
     package.set_part(&path, &root);

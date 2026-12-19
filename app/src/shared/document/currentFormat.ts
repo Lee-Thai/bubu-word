@@ -76,9 +76,8 @@ export function currentFormat(state: EditorState): CurrentFormat {
   const marks = marksAtSelection(state);
   const run = marks.find((m) => m.type.name === "runStyle")?.attrs ?? {};
   const style = paragraphStyle(styles, attrs.style);
-  const charStyle = styles.find(
-    (s) => s.kind === "character" && s.id === run.charStyle,
-  );
+  const charId = run.charStyle ?? marks.find((m) => m.type.name === "link")?.attrs.charStyle;
+  const charStyle = styles.find((s) => s.kind === "character" && s.id === charId);
   const inherited: RunProps = { ...style?.run, ...charStyle?.run };
   const list = paragraph ? effectiveList(paragraph) : null;
   const toggled = (kind: Toggle) =>

@@ -96,9 +96,12 @@ fn print_info(page: PageSetup) -> Retained<NSPrintInfo> {
     });
     info.setPaperSize(NSSize::new(points(page.width), points(page.height)));
     info.setTopMargin(points(page.margin_top));
-    info.setRightMargin(points(page.margin_right));
     info.setBottomMargin(points(page.margin_bottom));
-    info.setLeftMargin(points(page.margin_left));
+    // The page brings the other half. WebKit cuts off what is printed into the margins,
+    // such as the sides of a frame around a paragraph. Without any margin, AppKit puts in
+    // the one of the printer and the text changes its size.
+    info.setRightMargin(points(page.margin_right) / 2.0);
+    info.setLeftMargin(points(page.margin_left) / 2.0);
     info.setHorizontallyCentered(false);
     info.setVerticallyCentered(false);
     info

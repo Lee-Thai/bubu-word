@@ -3,7 +3,7 @@ import type { Node } from "@tiptap/pm/model";
 /** Counts words the way Word does: groups of characters between white space. */
 export function countText(doc: Node): { words: number; characters: number } {
   const text = doc.textBetween(0, doc.content.size, "\n", (leaf) =>
-    leaf.type.name === "hardBreak" ? "\n" : (leaf.attrs.text ?? ""),
+    leaf.type.name === "hardBreak" || leaf.type.name === "pageBreak" ? "\n" : (leaf.attrs.text ?? ""),
   );
   return {
     words: text.match(/\S+/g)?.length ?? 0,

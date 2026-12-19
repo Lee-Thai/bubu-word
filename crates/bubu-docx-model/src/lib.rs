@@ -5,6 +5,7 @@
 //! `extra` lists, so saving a document never drops it.
 
 mod image;
+mod link;
 mod numbering;
 mod props;
 mod table;
@@ -13,9 +14,11 @@ mod text;
 use serde::{Deserialize, Serialize};
 
 pub use image::{Crop, Image};
+pub use link::Link;
 pub use numbering::{NumberingDef, NumberingLevel};
 pub use props::{
-    Align, LineRule, LineSpacing, ListRef, ParagraphProps, RunProps, Style, StyleKind, VertAlign,
+    Align, LineRule, LineSpacing, ListRef, ParagraphBorder, ParagraphBorders, ParagraphProps,
+    RunProps, Style, StyleKind, VertAlign,
 };
 pub use table::{
     Border, Borders, CellAlign, CellMargins, CellProps, RowHeight, Table, TableCell, TableProps,
@@ -91,13 +94,19 @@ pub enum Inline {
     Opaque(OpaqueInline),
 }
 
-/// Text sharing the same character formatting. `\t` is a tab, `\n` a line break.
+/// Text sharing the same character formatting. `\t` is a tab, `\n` a line break and
+/// [`PAGE_BREAK`] a page break.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Run {
     pub text: String,
     pub props: RunProps,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub link: Option<Box<Link>>,
 }
+
+/// Form feed. XML cannot contain it, so it never stands for anything else.
+pub const PAGE_BREAK: char = '\u{c}';
 
 /// What an opaque value stands for, so the editor can show a fitting placeholder.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -107,7 +116,6 @@ pub enum OpaqueKind {
     Image,
     Link,
     Note,
-    PageBreak,
     /// Section properties that end at the preceding paragraph.
     Section,
     /// Invisible content: bookmarks, field codes, comment anchors.

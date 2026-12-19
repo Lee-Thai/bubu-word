@@ -1,6 +1,18 @@
 import type { JSONContent } from "@tiptap/react";
 import type { DocxBlock, DocxDocument, DocxInline, DocxTable } from "../../ipc/types";
+import { linkStyleId } from "../../shared/document/links";
 import { marksFor } from "./runProps";
+
+const BREAKS: Record<string, string> = { "\n": "hardBreak", "\f": "pageBreak" };
+
+function marksOf({ props, link }: Extract<DocxInline, { type: "text" }>) {
+  if (!link) return marksFor(props);
+  // The style of links is kept with the link, so that both come and go together.
+  const own = props.style !== undefined && props.style === linkStyleId();
+  const { url = null, anchor = null, tooltip = null, extra = null } = link;
+  const attrs = { url, anchor, tooltip, extra, charStyle: own ? props.style : null };
+  return [{ type: "link", attrs }, ...marksFor(own ? { ...props, style: undefined } : props)];
+}
 
 function inlineToNodes(inline: DocxInline): JSONContent[] {
   if (inline.type === "opaque") {
@@ -11,13 +23,13 @@ function inlineToNodes(inline: DocxInline): JSONContent[] {
     const { type, ...attrs } = inline;
     return [{ type, attrs }];
   }
-  const marks = marksFor(inline.props);
-  return inline.text.split("\n").flatMap((line, i) => {
-    const nodes: JSONContent[] = [];
-    if (i > 0) nodes.push({ type: "hardBreak", marks });
-    if (line !== "") nodes.push({ type: "text", text: line, marks });
-    return nodes;
-  });
+  const marks = marksOf(inline);
+  return inline.text
+    .split(/([\n\f])/)
+    .filter((part) => part !== "")
+    .map((part) =>
+      part in BREAKS ? { type: BREAKS[part], marks } : { type: "text", text: part, marks },
+    );
 }
 
 function tableToNode({ props, grid, rows }: DocxTable): JSONContent {

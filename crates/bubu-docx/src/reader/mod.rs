@@ -22,6 +22,8 @@ pub struct Context {
     pub fonts: props::ThemeFonts,
     /// Pictures the editor can show, as (relationship id, path).
     pub images: Vec<(String, String)>,
+    /// Addresses of links, as (relationship id, url).
+    pub links: Vec<(String, String)>,
 }
 
 /// Reads a .docx file from memory.
@@ -39,6 +41,7 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
 
     let context = Context {
         images: shown_images(&mut package, &path)?,
+        links: package.links(&path)?,
         fonts,
     };
     let fonts = &context.fonts;

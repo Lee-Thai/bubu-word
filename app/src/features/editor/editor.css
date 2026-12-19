@@ -72,6 +72,74 @@
   text-decoration-style: wavy;
 }
 
+/* Lines around a paragraph. The variables come from `bordersCss`. */
+.doc-content p::after {
+  content: var(--border-box, none);
+  position: absolute;
+  top: var(--space-before, 0);
+  right: var(--border-out-right, 0);
+  bottom: var(--space-after, 0);
+  left: var(--border-out-left, 0);
+  border-top: var(--border-top, none);
+  border-right: var(--border-right, none);
+  border-bottom: var(--border-bottom, none);
+  border-left: var(--border-left, none);
+  pointer-events: none;
+}
+
+/* The distance between text and lines is only wanted at the ends of a shared box. */
+.doc-content p.joins-next {
+  padding-bottom: var(--space-after, 0) !important;
+}
+
+.doc-content p.joins-previous {
+  padding-top: var(--space-before, 0) !important;
+}
+
+.doc-content p.joins-next::after {
+  bottom: 0;
+  border-bottom: none;
+}
+
+.doc-content p.joins-previous::after {
+  top: 0;
+  border-top: none;
+}
+
+/* Text after the break is on the next page, so it starts on a new line here. */
+.page-break {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-subtle);
+  font: var(--font-size-xs) sans-serif;
+  text-indent: 0;
+  cursor: default;
+}
+
+.page-break::before,
+.page-break::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+/*
+ * Word keeps the end of the paragraph on the line of the break. The line the editor
+ * adds there would be an empty one on the next page.
+ */
+.page-break ~ img.ProseMirror-separator,
+.page-break ~ br.ProseMirror-trailingBreak {
+  /* The editor brings its own rule for the first one, with the same weight. */
+  display: none !important;
+}
+
+.doc-content a {
+  color: inherit;
+  text-decoration: inherit;
+  cursor: text;
+}
+
 /* Super- and subscript must not change the line height. */
 .doc-super,
 .doc-sub {
