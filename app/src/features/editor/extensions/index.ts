@@ -1,0 +1,32 @@
+import StarterKit from "@tiptap/starter-kit";
+import { Lists } from "./lists";
+import { OpaqueBlock, OpaqueInline } from "./opaque";
+import { DocParagraph } from "./paragraph";
+import { ParagraphMark } from "./paragraphMark";
+import { DocUnderline, RunStyle } from "./runStyle";
+
+/** Schema and behavior of the document editor. Only what .docx can store is enabled. */
+export const documentExtensions = [
+  StarterKit.configure({
+    blockquote: false,
+    bulletList: false,
+    code: false,
+    codeBlock: false,
+    heading: false,
+    horizontalRule: false,
+    link: false,
+    listItem: false,
+    listKeymap: false,
+    orderedList: false,
+    paragraph: false,
+    trailingNode: false,
+    underline: false,
+  }),
+  DocParagraph,
+  DocUnderline,
+  RunStyle,
+  ParagraphMark,
+  Lists,
+  OpaqueBlock,
+  OpaqueInline,
+];

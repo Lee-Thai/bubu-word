@@ -1,0 +1,92 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from "vitest";
+import type { Editor } from "@tiptap/react";
+import type { DocxBlock, DocxParagraph } from "../../ipc/types";
+import { openInEditor, testDocument, textBlock } from "./testing";
+
+// jsdom has no clipboard. Pasting only needs an event to pass along.
+globalThis.ClipboardEvent ??= class extends Event {} as unknown as typeof ClipboardEvent;
+
+const open = (...blocks: DocxBlock[]) => openInEditor(testDocument(blocks));
+const props = (block: DocxBlock) => (block as DocxParagraph).props;
+const text = (block: DocxBlock) =>
+  (block as DocxParagraph).content.map((c) => c.text).join("");
+
+function press(editor: Editor, key: string) {
+  const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });
+  editor.view.someProp("handleKeyDown", (handle) => handle(editor.view, event));
+}
+
+describe("keys with everything selected", () => {
+  it("indents on Tab and keeps the text", () => {
+    const { editor, blocks } = open(textBlock("Một"), textBlock("Hai"));
+    editor.commands.selectAll();
+    press(editor, "Tab");
+    expect(blocks().map(text)).toEqual(["Một", "Hai"]);
+    expect(blocks().map((b) => props(b).indentLeft)).toEqual([720, 720]);
+  });
+
+  it("replaces the text on Enter", () => {
+    const { editor, blocks } = open(textBlock("Một"), textBlock("Hai"));
+    editor.commands.selectAll();
+    press(editor, "Enter");
+    expect(blocks()).toEqual([textBlock("")]);
+  });
+});
+
+describe("pasting", () => {
+  it("keeps blank lines and tabs of plain text", () => {
+    const { editor, blocks } = open(textBlock("Đầu cuối"));
+    editor.commands.setTextSelection(5);
+    editor.view.pasteText("a\r\n\r\nb\tc ");
+    expect(blocks().map(text)).toEqual(["Đầu a", "", "b\tc cuối"]);
+  });
+
+  it("gives pasted lines the formatting of their place", () => {
+    const { editor, blocks } = open(textBlock("x"));
+    editor.commands.selectAll();
+    editor.chain().setRunStyle({ size: 28 }).toggleDocList("bullet").run();
+    editor.commands.setTextSelection(2);
+    editor.view.pasteText("a\nb");
+    expect(blocks().map(text)).toEqual(["xa", "b"]);
+    expect(props(blocks()[1]).list).toEqual(props(blocks()[0]).list);
+    expect((blocks()[1] as DocxParagraph).content[0]).toMatchObject({ props: { size: 28 } });
+  });
+
+  it("keeps alignment, highlights and tabs from Word", () => {
+    const { editor, blocks } = open(textBlock(""));
+    editor.view.pasteHTML(
+      "<p class=MsoNormal align=center style='text-align:center'><b>CỘNG HÒA</b></p>" +
+        "<p>Số<span style='mso-tab-count:1'>      </span><span style='background:yellow;mso-highlight:yellow'>5</span></p>",
+    );
+    expect(props(blocks()[0]).align).toBe("center");
+    expect(text(blocks()[1])).toBe("Số\t5");
+    expect(JSON.stringify(blocks()[1])).toContain('"highlight":"yellow"');
+  });
+
+  it("keeps free background colors from Word, but not those of web pages", () => {
+    const html = "<p><span style='background:#FFE599'>a</span></p>";
+    const { editor, blocks } = open(textBlock(""));
+    editor.view.pasteHTML(html);
+    expect(JSON.stringify(blocks())).not.toContain("shading");
+    editor.commands.selectAll();
+    editor.view.pasteHTML(`<html xmlns:w="urn:schemas-microsoft-com:office:word">${html}</html>`);
+    expect(JSON.stringify(blocks())).toContain('"shading":"FFE599"');
+  });
+
+  it("turns table rows into lines with tabs", () => {
+    const { editor, blocks } = open(textBlock(""));
+    editor.view.pasteHTML(
+      "<table><tr><td><p>STT</p></td><td><p>Tên</p><p>hàng</p></td></tr><tr><td>1</td><td><b>Giấy</b></td></tr></table>",
+    );
+    expect(blocks().map(text)).toEqual(["STT\tTên hàng", "1\tGiấy"]);
+  });
+
+  it("adds words to a paragraph without changing it", () => {
+    const { editor, blocks } = open({ ...(textBlock("ab") as DocxParagraph), props: { style: "u1" } });
+    editor.commands.setTextSelection(2);
+    editor.view.pasteHTML("<p style='text-align:center'>x</p>");
+    expect(text(blocks()[0])).toBe("axb");
+    expect(props(blocks()[0])).toEqual({ style: "u1" });
+  });
+});

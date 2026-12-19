@@ -1,0 +1,71 @@
+# Builds installers for a version tag and puts them in a draft release. Publishing the
+# draft by hand is what makes the update visible to installed apps.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    # Holds the signing key. Only version tags may use it.
+    environment: release
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      # Both jobs add their platform to the same latest.json, so they take turns.
+      max-parallel: 1
+      matrix:
+        include:
+          - name: macOS arm64
+            os: macos-latest
+          - name: Windows x64
+            os: windows-latest
+    # Actions are pinned because this job can read the signing key.
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Check version and public key
+        shell: bash
+        run: |
+          config=app/src-tauri/tauri.conf.json
+          version=$(jq -r .version "$config")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in $config"
+            exit 1
+          fi
+          if [ -z "$(jq -r .plugins.updater.pubkey "$config")" ]; then
+            echo "::error::plugins.updater.pubkey is empty in $config"
+            exit 1
+          fi
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal
+
+      - name: Install frontend dependencies
+        working-directory: app
+        run: npm ci
+
+      - uses: tauri-apps/tauri-action@2bdb93444bec41549fade7826d20ae1631b599eb # v1.0.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        with:
+          projectPath: app
+          tagName: ${{ github.ref_name }}
+          releaseName: Bubu Word ${{ github.ref_name }}
+          releaseDraft: true
+          args: --config src-tauri/tauri.release.conf.json

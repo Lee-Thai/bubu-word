@@ -1,15 +1,17 @@
 use std::fmt;
 
-/// Errors raised while reading a .docx file.
+/// Errors raised while reading or writing a .docx file. Never contains document text.
 #[derive(Debug)]
 pub enum DocxError {
     Io(std::io::Error),
     /// The file is not a valid zip archive.
     Zip(zip::result::ZipError),
-    /// The archive has no `word/document.xml`.
+    /// The archive has no main document part.
     MissingDocumentPart,
-    /// `word/document.xml` is not well-formed XML.
+    /// A part is not well-formed XML.
     Xml(String),
+    /// A part is larger than the reader accepts.
+    TooLarge,
 }
 
 impl fmt::Display for DocxError {
@@ -17,8 +19,9 @@ impl fmt::Display for DocxError {
         match self {
             DocxError::Io(e) => write!(f, "I/O error: {e}"),
             DocxError::Zip(e) => write!(f, "not a valid .docx archive: {e}"),
-            DocxError::MissingDocumentPart => write!(f, "missing word/document.xml"),
+            DocxError::MissingDocumentPart => write!(f, "missing main document part"),
             DocxError::Xml(e) => write!(f, "invalid document XML: {e}"),
+            DocxError::TooLarge => write!(f, "document part is too large"),
         }
     }
 }
@@ -33,9 +36,6 @@ impl From<std::io::Error> for DocxError {
 
 impl From<zip::result::ZipError> for DocxError {
     fn from(e: zip::result::ZipError) -> Self {
-        match e {
-            zip::result::ZipError::FileNotFound => DocxError::MissingDocumentPart,
-            other => DocxError::Zip(other),
-        }
+        DocxError::Zip(e)
     }
 }

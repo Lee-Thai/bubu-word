@@ -1,0 +1,87 @@
+.menu-bar {
+  flex: none;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 34px;
+  padding: 0 var(--space-3);
+  background: var(--color-surface);
+  border-bottom: 1px solid var(--color-neutral-200);
+}
+
+.menu {
+  position: relative;
+}
+
+.menu-tab {
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: none;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+
+.menu-tab:hover:enabled {
+  background: var(--color-surface-muted);
+}
+
+.menu-tab:disabled {
+  color: var(--color-border-strong);
+  cursor: default;
+}
+
+.menu-tab[aria-current],
+.menu-tab[aria-expanded="true"] {
+  border-bottom-color: var(--color-primary);
+  color: var(--color-primary-strong);
+  font-weight: 600;
+}
+
+.menu-tab[aria-expanded="true"] {
+  background: var(--color-primary-soft);
+}
+
+.menu-panel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + var(--space-1));
+  left: 0;
+  width: 280px;
+  padding: var(--radius-md) 0;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--space-2);
+  box-shadow: var(--shadow-menu);
+  font-size: var(--font-size-lg);
+}
+
+.menu-panel button {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  padding: var(--space-2) var(--space-4);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.menu-panel button:hover,
+.menu-panel button:focus-visible {
+  background: var(--color-primary-soft);
+  outline: none;
+}
+
+.menu-hint {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.menu-panel [role="separator"] {
+  height: 1px;
+  margin: var(--radius-md) 0;
+  background: var(--color-neutral-200);
+}

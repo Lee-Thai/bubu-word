@@ -1,0 +1,51 @@
+/* Only the page goes on paper. Rust or `@page` sets the paper size and margins. */
+@media print {
+  html,
+  body,
+  #root,
+  .app-shell,
+  .app-workspace,
+  .app-canvas {
+    display: block;
+    height: auto;
+    padding: 0;
+    overflow: visible;
+    background: none;
+  }
+
+  .app-shell > :not(.app-workspace),
+  .app-workspace > :not(.app-canvas),
+  .opaque-section {
+    display: none;
+  }
+
+  .app-canvas > .page {
+    /* Undoes the inline styles for the screen. */
+    zoom: 1 !important;
+    width: auto !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    box-shadow: none;
+  }
+
+  .doc-content {
+    /* WebKit leaves backgrounds out otherwise, and with them highlighted text. */
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+    orphans: 2;
+    widows: 2;
+  }
+
+  .doc-content tr {
+    break-inside: avoid;
+  }
+
+  .doc-content .search-match {
+    background: none;
+    outline: none;
+  }
+
+  .doc-content .ProseMirror-selectednode {
+    outline: none;
+  }
+}

@@ -1,8 +1,7 @@
 [workspace]
 resolver = "2"
-members = ["crates/bubu-docx-model", "crates/bubu-docx", "app/src-tauri"]
+members = ["crates/bubu-docx-model", "crates/bubu-docx", "crates/bubu-cli", "crates/bubu-storage", "app/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
-license = "MIT"

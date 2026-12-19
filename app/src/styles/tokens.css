@@ -20,4 +20,44 @@
   --color-window-red: #fca5a5;
   --color-window-yellow: #fde68a;
   --color-window-green: #86efac;
+
+  /* Highlight colors defined by .docx. Yellow uses the softer app color. */
+  --highlight-yellow: var(--color-highlight);
+  --highlight-green: #00ff00;
+  --highlight-cyan: #00ffff;
+  --highlight-magenta: #ff00ff;
+  --highlight-blue: #0000ff;
+  --highlight-red: #ff0000;
+  --highlight-darkBlue: #000080;
+  --highlight-darkCyan: #008080;
+  --highlight-darkGreen: #008000;
+  --highlight-darkMagenta: #800080;
+  --highlight-darkRed: #800000;
+  --highlight-darkYellow: #808000;
+  --highlight-darkGray: #808080;
+  --highlight-lightGray: #c0c0c0;
+  --highlight-black: #000000;
+  --highlight-white: #ffffff;
+
+  --font-size-xs: 11px;
+  --font-size-sm: 12px;
+  --font-size-md: 13px;
+  --font-size-lg: 14px;
+  --font-size-title: 18px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 12px;
+
+  --control-height: 26px;
+
+  --shadow-page: 0 1px 4px rgb(0 0 0 / 18%);
+  --shadow-menu: 0 8px 24px rgb(0 0 0 / 16%);
+  --shadow-dialog: 0 12px 32px rgb(0 0 0 / 20%);
 }

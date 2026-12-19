@@ -33,10 +33,12 @@ bubu-word/
 ├─ crates/
 │  ├─ bubu-docx-model/           # mô hình trung gian: đoạn, run, bảng, ảnh, style
 │  ├─ bubu-docx/                 # reader + writer .docx (không phụ thuộc Tauri)
+│  ├─ bubu-storage/              # ghi file an toàn, bản khôi phục
+│  ├─ bubu-cli/                  # lệnh roundtrip để kiểm đọc và ghi
 │  └─ bubu-layout/               # phân trang (Phase 3)
 ├─ app/
 │  ├─ src-tauri/                 # Tauri: commands mỏng, gọi crates
-│  │  └─ src/{commands,fs,fonts,updater,error.rs}
+│  │  └─ src/{commands/,printing/,session.rs,menu.rs,error.rs}
 │  └─ src/
 │     ├─ app/                    # bootstrap, providers, layout gốc
 │     ├─ features/
@@ -86,9 +88,9 @@ Hoàn thành khi:
 Làm:
 - Tệp: Mới, Mở, Lưu, Lưu thành (.docx, .txt), Xuất PDF, In, Thoát.
 - Autosave vào file khôi phục riêng, không ghi đè file người dùng.
-- Phông chữ hệ thống, cỡ chữ, B, I, U, S, chỉ số trên/dưới, màu chữ, highlight, xóa định dạng.
+- Phông chữ hệ thống, cỡ chữ, B, I, U, S, chỉ số trên/dưới, màu chữ (có bảng chọn màu tự do), highlight, xóa định dạng.
 - Đoạn: căn lề (Trái, Giữa, Phải, Đều), bullet và số nhiều cấp, giãn dòng, khoảng cách đoạn, thụt lề.
-- Kiểu: Bình thường, Tiêu đề 1, Tiêu đề 2, Trích dẫn.
+- Kiểu: Bình thường, Tiêu đề 1 đến Tiêu đề 6, Trích dẫn.
 - Gõ tiếng Việt và CJK không mất dấu, undo/redo, copy/paste (có paste không định dạng).
 - Tìm và thay thế (có phân biệt hoa thường), chọn tất cả.
 - Thước kẻ, zoom, đếm từ, ký tự, ngôn ngữ ở thanh trạng thái.
@@ -99,7 +101,7 @@ Làm:
 Hoàn thành khi:
 - Mở, sửa, lưu được một hợp đồng mẫu có tiếng Việt, rồi mở lại .docx đó trong Word, không mất định dạng cơ bản.
 - Gõ tiếng Việt bằng Unikey và EVKey không nhảy con trỏ, không mất dấu.
-- Từ bản N cài được bản N+1 trên cả hai nền tảng, dữ liệu và file autosave còn nguyên.
+- Phần cập nhật: code và test xong. Tạo khóa ký, phát hành và thử cập nhật thật dời sang cuối Phase 3 (chốt 19/12/2026).
 
 ### Phase 2: Văn phòng cơ bản
 
@@ -121,7 +123,9 @@ Làm:
 - Ngắt phân đoạn (section breaks), trộn portrait và landscape trong một file.
 - Số trang và mục lục chính xác.
 
-Hoàn thành khi: một hợp đồng 20 trang in ra khớp bố cục trên màn hình.
+Hoàn thành khi:
+- Một hợp đồng 20 trang in ra khớp bố cục trên màn hình.
+- Phát hành bản đầu tiên cho cả 3 phase. Từ bản N cài được bản N+1 trên cả hai nền tảng, dữ liệu và file autosave còn nguyên.
 
 ### Phase 4: Làm sau hoặc bỏ
 

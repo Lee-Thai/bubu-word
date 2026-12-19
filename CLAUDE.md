@@ -22,6 +22,21 @@ App soạn thảo .docx thay cho Word, dùng cá nhân và cho công việc văn
 - Mỗi phase làm trên một nhánh riêng. CI xanh và đạt đủ mục "Hoàn thành khi" thì mới gộp vào `main`.
 - Xong phase: chạy app thật, kiểm từng mục "Hoàn thành khi" và báo mục nào chưa đạt. Còn lỗi thì không commit, báo lại trước.
 
+## Kiểm thử kỹ sau mỗi lần làm
+
+Áp dụng cho mọi thay đổi, kể cả sửa nhỏ. Chưa làm đủ các bước này thì chưa được báo là xong.
+
+1. Viết test cho phần mới hoặc lỗi vừa sửa. Lỗi người dùng báo phải có test tái hiện lỗi đó, nếu viết được.
+2. Chạy toàn bộ: `cd app && npx tsc --noEmit && npx vitest run`. Có sửa Rust thì thêm `cargo test --workspace`, `cargo clippy --workspace --all-targets`, `cargo fmt --check`.
+3. Build rồi thao tác trong app thật, không chỉ dựa vào test. Chụp màn hình và nhìn kết quả.
+4. Thử cả trường hợp dễ hỏng, không chỉ trường hợp đúng: ô trống, giá trị sai hoặc quá lớn, chọn tất cả, nhiều đoạn, dòng trống, danh sách, bảng, hoàn tác và làm lại, bàn phím và chuột, gõ tiếng Việt có dấu, lưu rồi mở lại.
+5. Thử lại các tính năng nằm cạnh phần vừa sửa để chắc không làm hỏng.
+6. Tính năng soạn thảo: so với Microsoft Word thật khi có thể. Khác Word thì sửa, hoặc nói rõ vì sao để khác.
+7. Khi báo cáo: nói rõ đã thử gì, kết quả ra sao và chưa thử được gì.
+
+- Mỗi phần một commit. Test xong phần này mới làm phần tiếp theo.
+- File thử chỉ để trong `~/Desktop/bubu-test`. Thử xong thì đóng app thử và xoá dữ liệu thử do mình tạo.
+
 ## Dữ liệu và file thật
 
 - Không commit file .docx, .doc, .pdf hay tài liệu thật của người dùng vào repo, kể cả trong `tests/` hay `fixtures/`. Test dùng file tự tạo.

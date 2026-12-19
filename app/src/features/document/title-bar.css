@@ -1,0 +1,28 @@
+.title-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  height: 40px;
+  padding: 0 var(--space-4);
+  background: var(--color-primary);
+  color: var(--color-surface);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+  cursor: default;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Leaves room for the macOS window buttons. */
+.title-bar[data-overlay] {
+  padding-left: 84px;
+}
+
+.title-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
