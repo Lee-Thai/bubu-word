@@ -11,6 +11,28 @@ export const vi = {
     untitled: "Tài liệu mới",
     unsaved: "Chưa lưu",
     autosavedAt: (time: string) => `Đã lưu tự động lúc ${time}`,
+    unsavedTitle: "Lưu thay đổi?",
+    unsavedMessage: (name: string) =>
+      `“${name}” có thay đổi chưa lưu. Nếu không lưu, các thay đổi này sẽ mất.`,
+    save: "Lưu",
+    discard: "Không lưu",
+    recoverTitle: "Khôi phục tài liệu?",
+    recoverMessage: (name: string, time: string) =>
+      `Lần trước Bubu Word đóng đột ngột. Có bản lưu tự động của “${name}” lúc ${time}.`,
+    recover: "Khôi phục",
+    recoverDiscard: "Xóa bản này",
+    openFailed: "Không mở được tài liệu",
+    saveFailed: "Không lưu được tài liệu",
+    restoreFailed: "Không khôi phục được tài liệu",
+  },
+  errors: {
+    invalidDocx: "File này không phải .docx hợp lệ, đã hỏng hoặc có đặt mật khẩu.",
+    notFound: "Không tìm thấy file hoặc thư mục. Có thể nó đã bị xóa hoặc đổi tên.",
+    permissionDenied: "Không có quyền đọc hoặc ghi file này, hoặc file đang mở ở app khác.",
+    diskFull: "Ổ đĩa đã đầy. Hãy giải phóng dung lượng rồi thử lại.",
+    alreadyExists: "Đã có file trùng tên ở đó. Hãy chọn tên khác.",
+    io: "Lỗi khi đọc hoặc ghi file. Nếu file đang mở ở app khác, hãy đóng rồi thử lại.",
+    unknown: "Đã có lỗi xảy ra. Hãy thử lại.",
   },
   editor: {
     label: "Nội dung tài liệu",

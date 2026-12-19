@@ -1,47 +1,83 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+import { documentActions } from "../features/document/actions";
+import { startAutosave } from "../features/document/autosave";
+import { DocumentDialogs } from "../features/document/DocumentDialogs";
+import { useDocumentStore } from "../features/document/documentStore";
 import { TitleBar } from "../features/document/TitleBar";
 import { DocumentEditor } from "../features/editor/DocumentEditor";
-import { MenuBar } from "../features/menu/MenuBar";
+import { MenuBar, type MenuEntry } from "../features/menu/MenuBar";
 import { Ribbon } from "../features/ribbon/Ribbon";
+import { paste } from "../features/ribbon/ClipboardGroup";
 import { Ruler } from "../features/ruler/Ruler";
 import { StatusBar } from "../features/status-bar/StatusBar";
-import { newDocument } from "../ipc/document";
-import type { DocxDocument } from "../ipc/types";
+import { onCloseRequested } from "../ipc/system";
+import { vi } from "../shared/i18n/vi";
 import { useDocumentInfo } from "../shared/state/documentInfo";
 import { useDocumentStatus } from "../shared/state/documentStatus";
+import { useEditorBridge } from "../shared/state/editorBridge";
 import { useUi } from "../shared/state/ui";
+import { shortcut } from "../shared/ui/platform";
+import { useShortcuts, type Shortcuts } from "./useShortcuts";
 import "../shared/ui/ui.css";
 
+const FILE_MENU: MenuEntry[] = [
+  { label: vi.menu.new, hint: shortcut("N"), onSelect: documentActions.create },
+  { label: vi.menu.open, hint: shortcut("O"), onSelect: documentActions.open },
+  { label: vi.menu.save, hint: shortcut("S"), onSelect: documentActions.save },
+  { label: vi.menu.saveAs, hint: shortcut("S", true), onSelect: documentActions.saveAs },
+  "separator",
+  { label: vi.menu.exportText, onSelect: documentActions.exportText },
+  "separator",
+  { label: vi.menu.exit, hint: shortcut("Q"), onSelect: documentActions.quit },
+];
+
+const SHORTCUTS: Shortcuts = {
+  n: documentActions.create,
+  o: documentActions.open,
+  s: documentActions.save,
+  "shift+s": documentActions.saveAs,
+  q: documentActions.quit,
+  "shift+v": () => {
+    const { editor } = useEditorBridge.getState();
+    if (editor) paste(editor, true);
+  },
+};
+
 export function App() {
-  const [doc, setDoc] = useState<DocxDocument | null>(null);
+  const document = useDocumentStore((s) => s.document);
   const token = useDocumentInfo((s) => s.token);
   const zoom = useUi((s) => s.zoom);
   const canvas = useRef<HTMLElement>(null);
+  useShortcuts(SHORTCUTS);
 
   useEffect(() => {
-    newDocument().then(({ document }) => {
-      useDocumentInfo.getState().load(document);
-      setDoc(document);
-    });
+    documentActions.start();
+    const stopAutosave = startAutosave();
+    const closing = onCloseRequested(documentActions.quit);
+    return () => {
+      stopAutosave();
+      closing.then((stop) => stop());
+    };
   }, []);
 
   return (
     <div className="app-shell">
       <TitleBar />
-      <MenuBar file={[]} help={[]} />
+      <MenuBar file={FILE_MENU} help={[]} />
       <Ribbon />
       <Ruler canvas={canvas} />
       <main className="app-canvas" ref={canvas}>
-        {doc && (
+        {document && (
           <DocumentEditor
             key={token}
-            document={doc}
+            document={document}
             zoom={zoom}
             onChange={useDocumentStatus.getState().markChanged}
           />
         )}
       </main>
       <StatusBar />
+      <DocumentDialogs />
     </div>
   );
 }
