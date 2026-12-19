@@ -5,6 +5,7 @@ import { expect, it } from "vitest";
 import type { DocxBlock, DocxTable } from "../../../ipc/types";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { openInEditor, testDocument, textBlock } from "../testing";
+import { inlineText } from "../../../shared/document/text";
 
 // jsdom has no clipboard. Pasting only needs an event to pass along.
 globalThis.ClipboardEvent ??= class extends Event {} as unknown as typeof ClipboardEvent;
@@ -12,7 +13,7 @@ globalThis.ClipboardEvent ??= class extends Event {} as unknown as typeof Clipbo
 const open = (...blocks: DocxBlock[]) => openInEditor(testDocument(blocks));
 const tableOf = (blocks: DocxBlock[]) => blocks.find((b) => b.type === "table") as DocxTable;
 const textOf = (block: DocxBlock) =>
-  block.type === "paragraph" ? block.content.map((c) => c.text).join("") : "#";
+  block.type === "paragraph" ? block.content.map(inlineText).join("") : "#";
 const texts = (table: DocxTable) =>
   table.rows.map((row) => row.cells.map((cell) => cell.blocks.map(textOf).join("/")));
 

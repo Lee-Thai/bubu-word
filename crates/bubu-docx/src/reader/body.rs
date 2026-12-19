@@ -1,19 +1,21 @@
 //! Paragraphs, runs and opaque content.
 
 use bubu_docx_model::{
-    Block, Inline, OpaqueBlock, OpaqueInline, OpaqueKind, Paragraph, Run, RunProps,
+    Block, Image, Inline, OpaqueBlock, OpaqueInline, OpaqueKind, Paragraph, Run, RunProps,
 };
 
-use super::props::{read_paragraph_props, read_run_props, ThemeFonts};
+use super::props::{read_paragraph_props, read_run_props};
 use super::table::read_table;
+use super::Context;
+use crate::picture::Picture;
 use crate::xml::{Element, Node};
 
-pub fn read_blocks(body: &Element, fonts: &ThemeFonts) -> Vec<Block> {
+pub fn read_blocks(body: &Element, context: &Context) -> Vec<Block> {
     let mut blocks = Vec::new();
     for e in body.elements() {
         match e.name.as_str() {
             "w:p" => {
-                blocks.push(Block::Paragraph(read_paragraph(e, fonts)));
+                blocks.push(Block::Paragraph(read_paragraph(e, context)));
                 // A section break is stored inside the last paragraph of the section.
                 // It is kept apart so that editing that paragraph cannot duplicate it.
                 if let Some(section) = e.child("w:pPr").and_then(|p| p.child("w:sectPr")) {
@@ -23,7 +25,7 @@ pub fn read_blocks(body: &Element, fonts: &ThemeFonts) -> Vec<Block> {
             // The final section stays in the package and is written back from there.
             "w:sectPr" => {}
             "w:proofErr" | "w:tcPr" => {}
-            "w:tbl" => blocks.push(match read_table(e, fonts) {
+            "w:tbl" => blocks.push(match read_table(e, context) {
                 Some(table) => Block::Table(Box::new(table)),
                 None => opaque(OpaqueKind::Table, e, table_preview(e)),
             }),
@@ -70,12 +72,12 @@ pub fn is_marker(name: &str) -> bool {
         || matches!(name, "w:del" | "w:moveFrom")
 }
 
-fn read_paragraph(p: &Element, fonts: &ThemeFonts) -> Paragraph {
+fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
     let mut content = Vec::new();
     for e in p.elements() {
         match e.name.as_str() {
             "w:pPr" | "w:proofErr" => {}
-            "w:r" => read_run(e, fonts, &mut content),
+            "w:r" => read_run(e, context, &mut content),
             name => {
                 let kind = match name {
                     "w:hyperlink" => OpaqueKind::Link,
@@ -95,15 +97,15 @@ fn read_paragraph(p: &Element, fonts: &ThemeFonts) -> Paragraph {
         }
     }
     Paragraph {
-        props: read_paragraph_props(p.child("w:pPr"), fonts),
+        props: read_paragraph_props(p.child("w:pPr"), &context.fonts),
         content,
     }
 }
 
 /// Reads a run. Children the editor cannot handle become opaque runs of their own.
-fn read_run(r: &Element, fonts: &ThemeFonts, out: &mut Vec<Inline>) {
+fn read_run(r: &Element, context: &Context, out: &mut Vec<Inline>) {
     let rpr = r.child("w:rPr");
-    let props = read_run_props(rpr, fonts);
+    let props = read_run_props(rpr, &context.fonts);
     for e in r.elements() {
         let line_break = matches!(e.attr("w:type"), None | Some("textWrapping"));
         match e.name.as_str() {
@@ -134,6 +136,10 @@ fn read_run(r: &Element, fonts: &ThemeFonts, out: &mut Vec<Inline>) {
                     attrs: vec![],
                     children,
                 };
+                if let Some(image) = read_image(&run, context) {
+                    out.push(Inline::Image(image));
+                    continue;
+                }
                 out.push(Inline::Opaque(OpaqueInline {
                     kind,
                     xml: run.to_xml(),
@@ -142,6 +148,22 @@ fn read_run(r: &Element, fonts: &ThemeFonts, out: &mut Vec<Inline>) {
             }
         }
     }
+}
+
+/// The picture of a run, when the editor can show and change it.
+fn read_image(run: &Element, context: &Context) -> Option<Image> {
+    let picture = Picture::read(run)?;
+    let (_, id) = context
+        .images
+        .iter()
+        .find(|(rel, _)| *rel == picture.relationship)?;
+    Some(Image {
+        id: id.clone(),
+        width: picture.width,
+        height: picture.height,
+        crop: picture.crop,
+        xml: run.to_xml(),
+    })
 }
 
 /// Appends text, merging it into the previous run when the formatting is the same.

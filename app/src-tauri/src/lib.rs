@@ -3,12 +3,13 @@ mod error;
 #[cfg(target_os = "macos")]
 mod menu;
 mod printing;
+mod rtf;
 mod session;
 
 use bubu_storage::Recovery;
 use tauri::{Emitter, Manager, WindowEvent};
 
-use commands::{app, document, print, recovery, system, update};
+use commands::{app, document, image, print, recovery, system, update};
 use session::Session;
 
 /// Asks the frontend to close. It replies with the `quit` command.
@@ -42,6 +43,12 @@ pub fn run() {
             document::open_document,
             document::save_document,
             document::export_text,
+            image::pick_image,
+            image::add_image,
+            image::read_image,
+            image::image_size,
+            image::read_clipboard_image,
+            image::read_clipboard_rtf_images,
             print::print_document,
             print::export_pdf,
             recovery::autosave,

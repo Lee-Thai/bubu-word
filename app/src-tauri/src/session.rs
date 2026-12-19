@@ -1,7 +1,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Mutex, MutexGuard};
 
-use bubu_docx::blank_docx;
+use bubu_docx::{blank_docx, Images};
 
 /// The open document, as far as Rust needs to know it.
 ///
@@ -12,6 +12,8 @@ pub struct OpenFile {
     /// Package the document was read from. Saving starts from a copy of it.
     pub base: Vec<u8>,
     pub path: Option<PathBuf>,
+    /// Pictures added since then.
+    pub images: Images,
 }
 
 impl Default for OpenFile {
@@ -19,6 +21,7 @@ impl Default for OpenFile {
         OpenFile {
             base: blank_docx(),
             path: None,
+            images: Images::new(),
         }
     }
 }

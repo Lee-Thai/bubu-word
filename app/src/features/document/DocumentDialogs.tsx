@@ -1,5 +1,6 @@
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentStatus } from "../../shared/state/documentStatus";
+import { useErrorDialog } from "../../shared/state/errorDialog";
 import { Dialog } from "../../shared/ui/Dialog";
 import { documentActions } from "./actions";
 import { useDocumentStore } from "./documentStore";
@@ -72,9 +73,9 @@ function RecoveryDialog() {
 }
 
 function ErrorDialog() {
-  const error = useDocumentStore((s) => s.error);
+  const error = useErrorDialog((s) => s.error);
   if (!error) return null;
-  const close = () => useDocumentStore.setState({ error: null });
+  const close = () => useErrorDialog.setState({ error: null });
   return (
     <Dialog
       title={error.title}

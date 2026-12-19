@@ -11,10 +11,10 @@ import { quit } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useDocumentStatus } from "../../shared/state/documentStatus";
+import { showError } from "../../shared/state/errorDialog";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { cancelAutosave, dropRecoveryCopy, enqueue } from "./autosave";
 import { useDocumentStore, type UnsavedAnswer } from "./documentStore";
-import { showError } from "./errors";
 import { suggestName } from "./suggestName";
 
 /** True while an action runs, so a second shortcut cannot open a second dialog. */

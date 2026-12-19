@@ -10,12 +10,10 @@ interface DocumentStore {
   /** Set while asking what to do with unsaved changes. */
   askUnsaved: ((answer: UnsavedAnswer) => void) | null;
   recoverable: RecoverableDocument | null;
-  error: { title: string; message: string } | null;
 }
 
 export const useDocumentStore = create<DocumentStore>(() => ({
   document: null,
   askUnsaved: null,
   recoverable: null,
-  error: null,
 }));

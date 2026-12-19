@@ -1,5 +1,6 @@
 use std::time::{SystemTime, UNIX_EPOCH};
 
+use bubu_docx::{write_docx_with_images, Images};
 use bubu_docx_model::Document;
 use bubu_storage::{Meta, Recovery};
 use serde::Serialize;
@@ -25,8 +26,8 @@ pub fn autosave(
     document: Document,
     name: String,
 ) -> CommandResult<()> {
-    let OpenFile { base, path } = session.file().clone();
-    let bytes = bubu_docx::write_docx_bytes(&document, &base)?;
+    let OpenFile { base, path, images } = session.file().clone();
+    let bytes = write_docx_with_images(&document, &base, &images)?;
     let saved_at = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map_or(0, |d| d.as_millis() as u64);
@@ -68,6 +69,7 @@ pub fn restore_recovery(
     let file = OpenFile {
         base: base.clone(),
         path: meta.path.clone(),
+        images: Images::new(),
     };
     let opened = activate(&app, &session, file)?;
     // Take over the copy before removing the old one, so it always exists on disk.

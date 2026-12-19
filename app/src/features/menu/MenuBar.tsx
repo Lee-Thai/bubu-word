@@ -81,12 +81,14 @@ interface Props {
   help: MenuEntry[];
   /** Table tools are only there while the cursor is in a table. */
   inTable: boolean;
+  /** Picture tools are only there while a picture is selected. */
+  inImage: boolean;
 }
 
 /** File and help menus, with the ribbon tabs between them. */
-export function MenuBar({ file, help, inTable }: Props) {
+export function MenuBar({ file, help, inTable, inImage }: Props) {
   const { tab, setTab } = useUi();
-  const current = tab === "table" && !inTable ? "home" : tab;
+  const current = (tab === "table" && !inTable) || (tab === "image" && !inImage) ? "home" : tab;
   const [open, setOpen] = useState<"file" | "help" | null>(null);
   const bar = useRef<HTMLElement>(null);
 
@@ -132,6 +134,7 @@ export function MenuBar({ file, help, inTable }: Props) {
         </button>
       ))}
       {inTable && ribbonTab("table")}
+      {inImage && ribbonTab("image")}
       {menu("help", vi.menu.help, help)}
     </nav>
   );

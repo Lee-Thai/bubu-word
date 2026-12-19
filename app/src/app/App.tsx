@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { EditorState } from "@tiptap/pm/state";
 import { isInTable } from "@tiptap/pm/tables";
 import { AboutDialog } from "../features/about/AboutDialog";
 import { documentActions } from "../features/document/actions";
@@ -15,6 +16,7 @@ import { Ruler } from "../features/ruler/Ruler";
 import { StatusBar } from "../features/status-bar/StatusBar";
 import { UpdateDialog } from "../features/update/UpdateDialog";
 import { onCloseRequested } from "../ipc/system";
+import { imageFormat } from "../shared/document/images";
 import { useEditorValue } from "../shared/state/useEditorValue";
 import { vi } from "../shared/i18n/vi";
 import { useDocumentInfo } from "../shared/state/documentInfo";
@@ -60,11 +62,15 @@ const SHORTCUTS: Shortcuts = {
   },
 };
 
+const isImageSelected = (state: EditorState) => imageFormat(state) !== null;
+
 export function App() {
   const document = useDocumentStore((s) => s.document);
   const token = useDocumentInfo((s) => s.token);
   const zoom = useUi((s) => s.zoom);
-  const inTable = useEditorValue(useEditorBridge((s) => s.editor), isInTable) ?? false;
+  const editor = useEditorBridge((s) => s.editor);
+  const inTable = useEditorValue(editor, isInTable) ?? false;
+  const inImage = useEditorValue(editor, isImageSelected) ?? false;
   const canvas = useRef<HTMLElement>(null);
   useShortcuts(SHORTCUTS);
 
@@ -81,7 +87,7 @@ export function App() {
   return (
     <div className="app-shell">
       <TitleBar />
-      <MenuBar file={FILE_MENU} help={HELP_MENU} inTable={inTable} />
+      <MenuBar file={FILE_MENU} help={HELP_MENU} inTable={inTable} inImage={inImage} />
       <Ribbon />
       <Ruler canvas={canvas} />
       <div className="app-workspace">

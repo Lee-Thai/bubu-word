@@ -4,6 +4,7 @@
 //! Anything the editor cannot edit yet is carried as raw XML in `Opaque` values or in
 //! `extra` lists, so saving a document never drops it.
 
+mod image;
 mod numbering;
 mod props;
 mod table;
@@ -11,6 +12,7 @@ mod text;
 
 use serde::{Deserialize, Serialize};
 
+pub use image::{Crop, Image};
 pub use numbering::{NumberingDef, NumberingLevel};
 pub use props::{
     Align, LineRule, LineSpacing, ListRef, ParagraphProps, RunProps, Style, StyleKind, VertAlign,
@@ -85,6 +87,7 @@ pub struct Paragraph {
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Inline {
     Text(Run),
+    Image(Image),
     Opaque(OpaqueInline),
 }
 

@@ -7,6 +7,10 @@ function inlineToNodes(inline: DocxInline): JSONContent[] {
     const { kind, xml, text } = inline;
     return [{ type: "opaqueInline", attrs: { kind, xml, text } }];
   }
+  if (inline.type === "image") {
+    const { type, ...attrs } = inline;
+    return [{ type, attrs }];
+  }
   const marks = marksFor(inline.props);
   return inline.text.split("\n").flatMap((line, i) => {
     const nodes: JSONContent[] = [];

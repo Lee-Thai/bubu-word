@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/react";
+import { readClipboardImage } from "../../ipc/image";
 import { readClipboard } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
 import { shortcut } from "../../shared/ui/platform";
@@ -7,8 +8,12 @@ import { RibbonButton, RibbonGroup } from "./RibbonButton";
 export async function paste(editor: Editor, plain: boolean) {
   const { html, text } = await readClipboard();
   editor.view.focus();
-  if (html && !plain) editor.view.pasteHTML(html);
+  if (html && !plain) editor.commands.pasteHtml(html);
   else if (text) editor.view.pasteText(text);
+  else if (!plain) {
+    const pixels = await readClipboardImage();
+    if (pixels) editor.commands.insertPixels(pixels);
+  }
 }
 
 export function ClipboardGroup({ editor }: { editor: Editor }) {

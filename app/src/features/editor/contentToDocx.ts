@@ -2,6 +2,7 @@ import type { JSONContent } from "@tiptap/react";
 import type {
   CellProps,
   DocxBlock,
+  DocxImage,
   DocxInline,
   DocxTable,
   DocxTableCell,
@@ -18,6 +19,11 @@ function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
     if (node.type === "opaqueInline") {
       const { kind, xml, text } = node.attrs as { kind: never; xml: string; text: string };
       out.push({ type: "opaque", kind, xml, text });
+      lastKey = "";
+      continue;
+    }
+    if (node.type === "image") {
+      out.push({ type: "image", ...present<Omit<DocxImage, "type">>(node.attrs) });
       lastKey = "";
       continue;
     }

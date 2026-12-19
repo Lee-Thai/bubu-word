@@ -144,6 +144,7 @@ fn keeps_unsupported_content_as_opaque() {
         .iter()
         .map(|i| match i {
             Inline::Text(_) => None,
+            Inline::Image(_) => panic!("not a picture"),
             Inline::Opaque(o) => Some(o.kind),
         })
         .collect();

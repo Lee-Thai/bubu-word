@@ -58,6 +58,7 @@ fn count_blocks(blocks: &[Block], add: &mut dyn FnMut(String)) {
                 for inline in &p.content {
                     match inline {
                         Inline::Text(_) => add("runs".into()),
+                        Inline::Image(_) => add("images".into()),
                         Inline::Opaque(o) => add(format!("kept inline {:?}", o.kind)),
                     }
                 }

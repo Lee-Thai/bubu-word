@@ -43,6 +43,7 @@ impl Paragraph {
             .iter()
             .map(|inline| match inline {
                 Inline::Text(run) => run.text.as_str(),
+                Inline::Image(_) => "",
                 Inline::Opaque(o) => o.text.as_str(),
             })
             .collect()

@@ -12,6 +12,8 @@ pub enum DocxError {
     Xml(String),
     /// A part is larger than the reader accepts.
     TooLarge,
+    /// A picture in the document has no data to save.
+    MissingImage,
 }
 
 impl fmt::Display for DocxError {
@@ -21,6 +23,7 @@ impl fmt::Display for DocxError {
             DocxError::Zip(e) => write!(f, "not a valid .docx archive: {e}"),
             DocxError::MissingDocumentPart => write!(f, "missing main document part"),
             DocxError::Xml(e) => write!(f, "invalid document XML: {e}"),
+            DocxError::MissingImage => write!(f, "missing picture data"),
             DocxError::TooLarge => write!(f, "document part is too large"),
         }
     }

@@ -1,10 +1,11 @@
 use bubu_docx_model::{Block, Inline, OpaqueKind, Paragraph, Run};
 
+use super::images::Pictures;
 use super::props::{paragraph_props, run_props};
 use super::table::write_table;
 use crate::xml::escape_text;
 
-pub fn write_blocks(blocks: &[Block]) -> String {
+pub fn write_blocks(blocks: &[Block], pictures: &mut Pictures) -> String {
     let mut out = String::new();
     let mut blocks = blocks.iter().peekable();
     while let Some(block) = blocks.next() {
@@ -18,11 +19,11 @@ pub fn write_blocks(blocks: &[Block]) -> String {
                     }
                     _ => None,
                 };
-                write_paragraph(p, section, &mut out);
+                write_paragraph(p, section, pictures, &mut out);
             }
-            Block::Table(table) => write_table(table, &mut out),
+            Block::Table(table) => write_table(table, pictures, &mut out),
             Block::Opaque(o) if o.kind == OpaqueKind::Section => {
-                write_paragraph(&Paragraph::default(), Some(&o.xml), &mut out);
+                write_paragraph(&Paragraph::default(), Some(&o.xml), pictures, &mut out);
             }
             Block::Opaque(o) => out.push_str(&o.xml),
         }
@@ -30,7 +31,12 @@ pub fn write_blocks(blocks: &[Block]) -> String {
     out
 }
 
-fn write_paragraph(p: &Paragraph, section: Option<&str>, out: &mut String) {
+fn write_paragraph(
+    p: &Paragraph,
+    section: Option<&str>,
+    pictures: &mut Pictures,
+    out: &mut String,
+) {
     out.push_str("<w:p>");
     let props = paragraph_props(&p.props, section);
     if !props.is_empty() {
@@ -41,6 +47,7 @@ fn write_paragraph(p: &Paragraph, section: Option<&str>, out: &mut String) {
     for inline in &p.content {
         match inline {
             Inline::Text(run) => write_run(run, out),
+            Inline::Image(image) => out.push_str(&pictures.write(image)),
             Inline::Opaque(o) => out.push_str(&o.xml),
         }
     }

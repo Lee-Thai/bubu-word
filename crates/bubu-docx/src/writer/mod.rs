@@ -1,12 +1,15 @@
 //! Writes the document model into an existing .docx package.
 
 mod body;
+mod images;
 mod numbering;
 mod props;
 mod styles;
 mod table;
 
 use bubu_docx_model::Document;
+
+pub use images::Images;
 
 use crate::package::Package;
 use crate::xml::{Element, Node};
@@ -17,9 +20,19 @@ use crate::DocxError;
 /// Only the body, and any new styles or lists, are replaced. Headers, images, settings
 /// and everything else in the package are copied unchanged.
 pub fn write_docx_bytes(doc: &Document, base: &[u8]) -> Result<Vec<u8>, DocxError> {
+    write_docx_with_images(doc, base, &Images::new())
+}
+
+/// Same, with pictures that were added since the package was opened.
+pub fn write_docx_with_images(
+    doc: &Document,
+    base: &[u8],
+    images: &Images,
+) -> Result<Vec<u8>, DocxError> {
     let mut package = Package::open(base)?;
     let path = package.document_path()?;
     let mut root = package.part(&path)?.ok_or(DocxError::MissingDocumentPart)?;
+    let mut pictures = images::Pictures::new(&mut package, &path, &root, doc, images)?;
     let body = root
         .children
         .iter_mut()
@@ -30,7 +43,7 @@ pub fn write_docx_bytes(doc: &Document, base: &[u8]) -> Result<Vec<u8>, DocxErro
         .ok_or(DocxError::MissingDocumentPart)?;
 
     let last_section = body.child("w:sectPr").map(Element::to_xml);
-    let mut xml = body::write_blocks(&doc.blocks);
+    let mut xml = body::write_blocks(&doc.blocks, &mut pictures);
     xml.push_str(&last_section.unwrap_or_default());
     body.children = vec![Node::Raw(xml)];
     package.set_part(&path, &root);

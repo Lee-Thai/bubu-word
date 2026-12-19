@@ -5,6 +5,7 @@ import { expect, it, describe } from "vitest";
 import type { Border, DocxBlock, DocxTable } from "../../../ipc/types";
 import { openInEditor, testDocument, textBlock } from "../testing";
 import { moveBorder } from "./resize";
+import { inlineText } from "../../../shared/document/text";
 
 const PEN: Border = { style: "single", size: 8, color: "FF0000" };
 const NIL: Border = { style: "nil", size: 0 };
@@ -12,7 +13,7 @@ const NIL: Border = { style: "nil", size: 0 };
 const tableOf = (blocks: DocxBlock[]) => blocks.find((b) => b.type === "table") as DocxTable;
 
 function textOf(block: DocxBlock): string {
-  return block.type === "paragraph" ? block.content.map((c) => c.text).join("") : "";
+  return block.type === "paragraph" ? block.content.map(inlineText).join("") : "";
 }
 
 /** Cell texts, row by row. */

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { Editor } from "@tiptap/react";
 import type { DocxBlock, DocxParagraph } from "../../ipc/types";
 import { openInEditor, testDocument, textBlock } from "./testing";
+import { inlineText } from "../../shared/document/text";
 
 // jsdom has no clipboard. Pasting only needs an event to pass along.
 globalThis.ClipboardEvent ??= class extends Event {} as unknown as typeof ClipboardEvent;
@@ -10,7 +11,7 @@ globalThis.ClipboardEvent ??= class extends Event {} as unknown as typeof Clipbo
 const open = (...blocks: DocxBlock[]) => openInEditor(testDocument(blocks));
 const props = (block: DocxBlock) => (block as DocxParagraph).props;
 const text = (block: DocxBlock) =>
-  (block as DocxParagraph).content.map((c) => c.text).join("");
+  (block as DocxParagraph).content.map(inlineText).join("");
 
 function press(editor: Editor, key: string) {
   const event = new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true });

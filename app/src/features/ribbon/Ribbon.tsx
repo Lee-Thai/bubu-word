@@ -1,14 +1,17 @@
+import { imageFormat } from "../../shared/document/images";
 import { tableFormat } from "../../shared/document/tables";
 import { vi } from "../../shared/i18n/vi";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { useEditorValue } from "../../shared/state/useEditorValue";
 import { useUi } from "../../shared/state/ui";
 import { HomeTab } from "./HomeTab";
+import { ImageTab } from "./ImageTab";
 import { InsertTab } from "./InsertTab";
 import { TableTab } from "./TableTab";
 import { useFormat } from "./useFormat";
 import "./ribbon.css";
 import "./table-tools.css";
+import "./image-tools.css";
 
 /** The tools of the open tab. Further tabs arrive with their features. */
 export function Ribbon() {
@@ -16,6 +19,7 @@ export function Ribbon() {
   const tab = useUi((s) => s.tab);
   const format = useFormat(editor);
   const table = useEditorValue(editor, tableFormat);
+  const image = useEditorValue(editor, imageFormat);
   if (!editor || !format) return <div className="ribbon" />;
   return (
     <div className="ribbon" role="toolbar" aria-label={vi.menu[tab]}>
@@ -23,6 +27,8 @@ export function Ribbon() {
         <InsertTab editor={editor} />
       ) : tab === "table" && table ? (
         <TableTab editor={editor} table={table} align={format.align} />
+      ) : tab === "image" && image ? (
+        <ImageTab editor={editor} image={image} align={format.align} />
       ) : (
         <HomeTab editor={editor} format={format} />
       )}

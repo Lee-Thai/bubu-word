@@ -8,7 +8,8 @@ use bubu_docx_model::{
 };
 
 use super::body::{collect_text, is_marker, read_blocks};
-use super::props::{hex_color, int, is_on, positive, ThemeFonts};
+use super::props::{hex_color, int, is_on, positive};
+use super::Context;
 use crate::xml::Element;
 
 /// Word allows 63 columns. The limit keeps hostile files from asking for huge tables.
@@ -26,7 +27,7 @@ struct Open {
 }
 
 /// Returns nothing for tables with uneven rows, tracked rows or other rare structure.
-pub fn read_table(e: &Element, fonts: &ThemeFonts) -> Option<Table> {
+pub fn read_table(e: &Element, context: &Context) -> Option<Table> {
     let mut rows: Vec<TableRow> = Vec::new();
     let mut open: HashMap<u32, Open> = HashMap::new();
     let mut fixed_widths: HashMap<u32, u32> = HashMap::new();
@@ -78,7 +79,7 @@ pub fn read_table(e: &Element, fonts: &ThemeFonts) -> Option<Table> {
                                 },
                             );
                         }
-                        let mut blocks = read_blocks(tc, fonts);
+                        let mut blocks = read_blocks(tc, context);
                         if !matches!(blocks.last(), Some(Block::Paragraph(_))) {
                             blocks.push(Block::Paragraph(Paragraph::default()));
                         }

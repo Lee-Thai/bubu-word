@@ -54,8 +54,28 @@ export type OpaqueKind =
   | "marker"
   | "other";
 
+/** What is cut off at each side, in 1/1000 percent. */
+export interface Crop {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Size of the visible part in EMU. The id is the path inside the package. */
+export interface DocxImage {
+  type: "image";
+  id: string;
+  width: number;
+  height: number;
+  crop?: Crop;
+  /** The run it was read from. */
+  xml?: string;
+}
+
 export type DocxInline =
   | { type: "text"; text: string; props: RunProps }
+  | DocxImage
   | { type: "opaque"; kind: OpaqueKind; xml: string; text: string };
 
 export interface DocxParagraph {

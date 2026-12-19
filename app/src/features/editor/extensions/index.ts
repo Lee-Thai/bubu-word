@@ -4,6 +4,7 @@ import { Lists } from "./lists";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
+import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
 import { DocUnderline, RunStyle } from "./runStyle";
 
@@ -31,6 +32,7 @@ export const documentExtensions = [
   ParagraphMark,
   Lists,
   ...tableExtensions,
+  ImageNode,
   OpaqueBlock,
   OpaqueInline,
 ];

@@ -9,9 +9,20 @@ mod table_styles;
 
 use bubu_docx_model::{Document, PageSetup};
 
+use crate::image_file::ImageFormat;
 use crate::package::Package;
 use crate::xml::Element;
 use crate::DocxError;
+
+/// Upper bound for one picture, so a zip bomb cannot exhaust memory.
+const MAX_IMAGE_SIZE: u64 = 256 * 1024 * 1024;
+
+/// What the readers of the body need to know about the rest of the package.
+pub struct Context {
+    pub fonts: props::ThemeFonts,
+    /// Pictures the editor can show, as (relationship id, path).
+    pub images: Vec<(String, String)>,
+}
 
 /// Reads a .docx file from memory.
 pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
@@ -26,14 +37,38 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
     let numbering_part = related(&mut package, &path, "numbering")?;
     let settings = related(&mut package, &path, "settings")?;
 
+    let context = Context {
+        images: shown_images(&mut package, &path)?,
+        fonts,
+    };
+    let fonts = &context.fonts;
+
     Ok(Document {
-        blocks: body::read_blocks(body, &fonts),
-        styles: styles::read_styles(styles_part.as_ref(), &fonts),
-        table_styles: table_styles::read_table_styles(styles_part.as_ref(), &fonts),
+        blocks: body::read_blocks(body, &context),
+        styles: styles::read_styles(styles_part.as_ref(), fonts),
+        table_styles: table_styles::read_table_styles(styles_part.as_ref(), fonts),
         numbering: numbering::read_numbering(numbering_part.as_ref()),
         page: body.child("w:sectPr").map(read_page).unwrap_or_default(),
         tables_outdented: table::tables_outdented(settings.as_ref()),
     })
+}
+
+/// Metafiles and other formats webviews cannot draw are left out.
+fn shown_images(package: &mut Package, path: &str) -> Result<Vec<(String, String)>, DocxError> {
+    let mut shown = Vec::new();
+    for (id, image) in package.images(path)? {
+        let head = package.bytes(&image, 16)?.unwrap_or_default();
+        if ImageFormat::detect(&head).is_some() {
+            shown.push((id, image));
+        }
+    }
+    Ok(shown)
+}
+
+/// The data of a picture inside a package. Other parts are never returned.
+pub fn read_image(bytes: &[u8], id: &str) -> Result<Option<Vec<u8>>, DocxError> {
+    let data = Package::open(bytes)?.bytes(id, MAX_IMAGE_SIZE)?;
+    Ok(data.filter(|d| ImageFormat::detect(d).is_some()))
 }
 
 fn related(

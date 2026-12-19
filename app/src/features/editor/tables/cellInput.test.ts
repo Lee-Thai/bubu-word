@@ -4,6 +4,7 @@ import { CellSelection } from "@tiptap/pm/tables";
 import { expect, it } from "vitest";
 import type { DocxBlock, DocxParagraph, DocxTable } from "../../../ipc/types";
 import { openInEditor, testDocument, textBlock } from "../testing";
+import { inlineText } from "../../../shared/document/text";
 
 // jsdom has no clipboard. Pasting only needs an event to pass along.
 globalThis.ClipboardEvent ??= class extends Event {} as unknown as typeof ClipboardEvent;
@@ -33,7 +34,7 @@ const start = () =>
   );
 
 const textOf = (block: DocxBlock) =>
-  block.type === "paragraph" ? block.content.map((c) => c.text).join("") : "#";
+  block.type === "paragraph" ? block.content.map(inlineText).join("") : "#";
 const tableOf = (blocks: DocxBlock[]) => blocks[0] as DocxTable;
 const texts = (blocks: DocxBlock[]) =>
   tableOf(blocks).rows.map((row) => row.cells.map((c) => c.blocks.map(textOf).join("/")));
