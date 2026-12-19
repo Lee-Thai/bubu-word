@@ -1,0 +1,8 @@
+[package]
+name = "bubu-docx-model"
+version.workspace = true
+edition.workspace = true
+description = "Intermediate document model shared by the .docx reader, writer and layout"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
