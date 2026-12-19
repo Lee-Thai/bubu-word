@@ -1,4 +1,5 @@
 import StarterKit from "@tiptap/starter-kit";
+import { FocusOnClick } from "./focusOnClick";
 import { Lists } from "./lists";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { DocParagraph } from "./paragraph";
@@ -22,6 +23,7 @@ export const documentExtensions = [
     trailingNode: false,
     underline: false,
   }),
+  FocusOnClick,
   DocParagraph,
   DocUnderline,
   RunStyle,
