@@ -18,7 +18,8 @@
 ## Đường kẻ ngang
 
 - Là đoạn trống có viền dưới (`w:pBdr`), giống cách Word làm khi gõ `---`. Không dùng hình vẽ.
-- `ParagraphProps.borders` đọc và hiện được viền của mọi đoạn, kể cả viền lấy từ style. `w:between` và `w:bar` giữ nguyên XML, chưa hiện.
+- `ParagraphProps.borders` đọc và hiện được viền của mọi đoạn, kể cả viền lấy từ style. `w:bar` giữ nguyên XML, chưa hiện.
+- Word gộp các đoạn liền nhau có viền giống hệt thành một khung, chỉ vẽ đường cuối. Vì vậy đường kẻ ngang có thêm `w:between` để chèn nhiều đường liên tiếp thì đường nào cũng hiện.
 
 ## In và xuất PDF
 

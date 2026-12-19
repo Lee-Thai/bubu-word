@@ -20,7 +20,7 @@ export interface ParagraphBorder {
 }
 
 export type ParagraphBorders = {
-  [K in "top" | "left" | "bottom" | "right"]?: ParagraphBorder;
+  [K in "top" | "left" | "bottom" | "right" | "between"]?: ParagraphBorder;
 } & { extra?: string[] };
 
 export interface ParagraphProps {

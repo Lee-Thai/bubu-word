@@ -40,8 +40,10 @@ export function isHeading(node: PmNode) {
   return /^(heading \d|title)$/i.test(name);
 }
 
-/** The line Word draws for three dashes. */
-export const LINE: ParagraphBorders = { bottom: { style: "single", size: 6, space: 1 } };
+const line = { style: "single", size: 6, space: 1 };
+
+/** A horizontal line. `between` keeps several in a row apart, which would share one otherwise. */
+export const LINE: ParagraphBorders = { bottom: line, between: line };
 
 /** Runs `change` on every selected paragraph. Returning null leaves it alone. */
 export function updateParagraphs(

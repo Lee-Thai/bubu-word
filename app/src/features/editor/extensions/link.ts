@@ -77,15 +77,22 @@ const linkPlugin = () =>
   new Plugin({
     props: {
       handleDOMEvents: {
-        click(view, event) {
+        // On the press, not on the click: after a very quick tap WebKit reports the release
+        // before the press, and the click does not reach the link.
+        mousedown(view, event) {
+          if (event.button !== 0 || !isCommandKey(event)) return false;
           if (!(event.target as Element).closest("a")) return false;
-          // The webview must never open a page in place of the app.
+          const pos = view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos;
+          const link = pos === undefined ? null : linkAt(view.state, pos)?.link;
+          if (!link) return false;
           event.preventDefault();
-          if (!isCommandKey(event)) return false;
-          const at = view.posAtCoords({ left: event.clientX, top: event.clientY });
-          const link = at && linkAt(view.state, at.pos)?.link;
-          if (link) follow(view, link);
+          follow(view, link);
           return true;
+        },
+        click(_, event) {
+          // The webview must never open a page in place of the app.
+          if ((event.target as Element).closest("a")) event.preventDefault();
+          return false;
         },
         auxclick(_, event) {
           if ((event.target as Element).closest("a")) event.preventDefault();

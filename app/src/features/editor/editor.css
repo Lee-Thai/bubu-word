@@ -89,7 +89,7 @@
 
 /* The distance between text and lines is only wanted at the ends of a shared box. */
 .doc-content p.joins-next {
-  padding-bottom: var(--space-after, 0) !important;
+  padding-bottom: calc(var(--space-after, 0px) + var(--between-room, 0px)) !important;
 }
 
 .doc-content p.joins-previous {
@@ -98,7 +98,7 @@
 
 .doc-content p.joins-next::after {
   bottom: 0;
-  border-bottom: none;
+  border-bottom: var(--border-between, none);
 }
 
 .doc-content p.joins-previous::after {

@@ -60,7 +60,10 @@ pub struct ParagraphBorders {
     pub bottom: Option<ParagraphBorder>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub right: Option<ParagraphBorder>,
-    /// Raw XML of the rare `w:between` and `w:bar`.
+    /// Between neighbors that have the same borders. Without it they share one box.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub between: Option<ParagraphBorder>,
+    /// Raw XML of the rare `w:bar`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,
 }

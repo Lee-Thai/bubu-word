@@ -5,7 +5,8 @@ import type { DocxBlock, DocxParagraph, ParagraphBorders, ParagraphProps } from 
 import { cssText, paragraphCss } from "./cssProps";
 import { openInEditor, testDocument, textBlock } from "./testing";
 
-const LINE: ParagraphBorders = { bottom: { style: "single", size: 6, space: 1 } };
+const line = { style: "single", size: 6, space: 1 };
+const LINE: ParagraphBorders = { bottom: line, between: line };
 const RULE: DocxBlock = { type: "paragraph", props: { borders: LINE }, content: [] };
 const styled = (text: string, props: ParagraphProps): DocxParagraph => ({
   ...(textBlock(text) as DocxParagraph),
@@ -103,6 +104,19 @@ describe("horizontal lines", () => {
     editor.commands.insertTable(1, 1);
     expect(editor.commands.insertHorizontalLine()).toBe(true);
     expect(() => editor.state.doc.check()).not.toThrow();
+  });
+
+  it("all show when there are several in a row", () => {
+    const { editor, blocks } = open(textBlock("a"));
+    editor.commands.setTextSelection(2);
+    for (let i = 0; i < 3; i++) editor.commands.insertHorizontalLine();
+    expect(blocks()).toEqual([textBlock("a"), RULE, RULE, RULE, textBlock("")]);
+    const rules = [...editor.view.dom.querySelectorAll("p")].slice(1, 4);
+    expect(rules.map((p) => p.className)).toEqual([
+      "joins-next", "joins-previous joins-next", "joins-previous",
+    ]);
+    // What editor.css draws under a paragraph that joins the next one.
+    for (const p of rules) expect(p.getAttribute("style")).toContain("--border-between: 0.75pt");
   });
 
   it("go away with backspace before their paragraph does", () => {

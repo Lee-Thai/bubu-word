@@ -116,6 +116,7 @@ fn read_borders(e: &Element) -> ParagraphBorders {
             "w:left" | "w:start" => &mut borders.left,
             "w:bottom" => &mut borders.bottom,
             "w:right" | "w:end" => &mut borders.right,
+            "w:between" => &mut borders.between,
             _ => {
                 borders.extra.push(e.to_xml());
                 continue;

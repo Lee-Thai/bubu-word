@@ -96,11 +96,12 @@ fn write_borders(b: &ParagraphBorders) -> String {
         None => String::new(),
     };
     format!(
-        "<w:pBdr>{}{}{}{}{}</w:pBdr>",
+        "<w:pBdr>{}{}{}{}{}{}</w:pBdr>",
         side("top", &b.top),
         side("left", &b.left),
         side("bottom", &b.bottom),
         side("right", &b.right),
+        side("between", &b.between),
         b.extra.concat(),
     )
 }

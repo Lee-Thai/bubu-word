@@ -141,7 +141,7 @@ fn page_breaks_are_part_of_the_text() {
 #[test]
 fn reads_and_writes_lines_around_paragraphs() {
     let bytes = body(
-        r#"<w:p><w:pPr><w:pBdr><w:top w:val="double" w:sz="4" w:space="3" w:color="FF0000"/><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/><w:between w:val="single" w:sz="4"/></w:pBdr></w:pPr></w:p>"#,
+        r#"<w:p><w:pPr><w:pBdr><w:top w:val="double" w:sz="4" w:space="3" w:color="FF0000"/><w:bottom w:val="single" w:sz="6" w:space="1" w:color="auto"/><w:between w:val="single" w:sz="4"/><w:bar w:val="single" w:sz="4"/></w:pBdr></w:pPr></w:p>"#,
     );
     let (doc, out) = saved(&bytes);
     let borders = paragraphs(&doc)[0].props.borders.clone().unwrap();
@@ -155,8 +155,11 @@ fn reads_and_writes_lines_around_paragraphs() {
     };
     assert_eq!(borders.top, line("double", 4, Some("FF0000"), 3));
     assert_eq!(borders.bottom, line("single", 6, None, 1));
+    assert_eq!(borders.between, line("single", 4, None, 0));
     assert_eq!(borders.extra.len(), 1);
-    assert!(part(&out, "word/document.xml").contains("<w:between"));
+    let xml = part(&out, "word/document.xml");
+    let at = |s: &str| xml.find(s).unwrap();
+    assert!(at("<w:bottom") < at("<w:between") && at("<w:between") < at("<w:bar"));
 }
 
 #[test]

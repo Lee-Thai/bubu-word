@@ -7,6 +7,8 @@ import { useErrorDialog } from "../../shared/state/errorDialog";
 import { openInEditor, testDocument, textBlock } from "./testing";
 
 globalThis.ClipboardEvent ??= class extends Event {} as unknown as typeof ClipboardEvent;
+// jsdom has none.
+Selection.prototype.modify ??= () => {};
 
 const opened: unknown[] = [];
 vi.mock("@tauri-apps/api/core", () => ({
@@ -154,10 +156,11 @@ describe("links", () => {
     const { editor } = open(text("abc", A), text("d", { url: "file:///x" }));
     const click = (index: number, pos: number, metaKey: boolean) => {
       editor.view.posAtCoords = () => ({ pos, inside: 0, affinity: 1 });
-      const event = new MouseEvent("click", {
-        bubbles: true, cancelable: true, metaKey, ctrlKey: metaKey,
-      });
-      editor.view.dom.querySelectorAll("a")[index].dispatchEvent(event);
+      const link = editor.view.dom.querySelectorAll("a")[index];
+      const init = { bubbles: true, cancelable: true, metaKey, ctrlKey: metaKey };
+      link.dispatchEvent(new MouseEvent("mousedown", init));
+      const event = new MouseEvent("click", init);
+      link.dispatchEvent(event);
       return event.defaultPrevented;
     };
     expect(click(0, 2, false)).toBe(true);
@@ -182,7 +185,7 @@ describe("links", () => {
     editor.view.posAtCoords = () => ({ pos: 2, inside: 0, affinity: 1 });
     editor.view.dom
       .querySelector("a")!
-      .dispatchEvent(new MouseEvent("click", { bubbles: true, metaKey: true, ctrlKey: true }));
+      .dispatchEvent(new MouseEvent("mousedown", { bubbles: true, metaKey: true, ctrlKey: true }));
     expect(editor.state.selection.$from.parent.textContent).toContain("đích");
   });
 });
