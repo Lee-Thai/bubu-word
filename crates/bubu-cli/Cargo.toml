@@ -1,0 +1,9 @@
+[package]
+name = "bubu-cli"
+version.workspace = true
+edition.workspace = true
+description = "Command line checks for .docx files. Prints structure only, never content"
+
+[dependencies]
+bubu-docx = { path = "../bubu-docx" }
+bubu-docx-model = { path = "../bubu-docx-model" }
