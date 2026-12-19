@@ -101,7 +101,7 @@ Làm:
 Hoàn thành khi:
 - Mở, sửa, lưu được một hợp đồng mẫu có tiếng Việt, rồi mở lại .docx đó trong Word, không mất định dạng cơ bản.
 - Gõ tiếng Việt bằng Unikey và EVKey không nhảy con trỏ, không mất dấu.
-- Từ bản N cài được bản N+1 trên cả hai nền tảng, dữ liệu và file autosave còn nguyên.
+- Phần cập nhật: code và test xong. Tạo khóa ký, phát hành và thử cập nhật thật dời sang cuối Phase 3 (chốt 19/12/2026).
 
 ### Phase 2: Văn phòng cơ bản
 
@@ -123,7 +123,9 @@ Làm:
 - Ngắt phân đoạn (section breaks), trộn portrait và landscape trong một file.
 - Số trang và mục lục chính xác.
 
-Hoàn thành khi: một hợp đồng 20 trang in ra khớp bố cục trên màn hình.
+Hoàn thành khi:
+- Một hợp đồng 20 trang in ra khớp bố cục trên màn hình.
+- Phát hành bản đầu tiên cho cả 3 phase. Từ bản N cài được bản N+1 trên cả hai nền tảng, dữ liệu và file autosave còn nguyên.
 
 ### Phase 4: Làm sau hoặc bỏ
 
