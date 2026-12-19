@@ -15,7 +15,7 @@ export function FindPanel() {
 /** Selected text is the most likely thing to search for. */
 function selectedText({ state }: Editor): string {
   const { from, to, $from, $to } = state.selection;
-  return $from.sameParent($to) ? state.doc.textBetween(from, to) : "";
+  return $from.parent.isTextblock && $from.sameParent($to) ? state.doc.textBetween(from, to) : "";
 }
 
 function Panel({ editor }: { editor: Editor }) {
