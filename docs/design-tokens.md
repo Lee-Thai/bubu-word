@@ -26,3 +26,11 @@ Nguồn: artifact Word Clone - Design (`design/Tokens.dc.html`). Copy các giá 
 | `--color-window-green` | `#86EFAC` | Nút phóng to |
 
 Ngoài bảng này, không gõ mã màu trong component.
+
+## Token bổ sung (Phase 1)
+
+| Nhóm | Dùng cho |
+|---|---|
+| `--highlight-*` | 16 màu tô sáng có sẵn của .docx. `yellow` hiển thị bằng `--color-highlight` |
+| `--font-size-*`, `--space-*`, `--radius-*`, `--control-height` | Cỡ chữ, khoảng cách, bo góc, chiều cao nút. Lấy theo số đo trong mockup |
+| `--shadow-page`, `--shadow-menu`, `--shadow-dialog` | Đổ bóng trang giấy, menu, hộp thoại |

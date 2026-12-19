@@ -1,0 +1,108 @@
+.page {
+  box-sizing: border-box;
+  flex: none;
+  background: var(--color-surface);
+  color: var(--color-doc-text);
+  box-shadow: var(--shadow-page);
+  cursor: text;
+}
+
+.doc-content {
+  outline: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  /* Default tab stops are 1.27 cm apart. */
+  tab-size: 48px;
+}
+
+.doc-content p {
+  margin: 0;
+}
+
+.doc-content p[data-marker]::before {
+  content: attr(data-marker);
+  display: inline-block;
+  min-width: var(--marker-width);
+  text-indent: 0;
+}
+
+.doc-content u[data-underline="none"] {
+  text-decoration: none;
+}
+
+.doc-content u[data-underline="double"] {
+  text-decoration-style: double;
+}
+
+.doc-content u[data-underline="dotted"] {
+  text-decoration-style: dotted;
+}
+
+.doc-content u[data-underline="dash"] {
+  text-decoration-style: dashed;
+}
+
+.doc-content u[data-underline="wave"] {
+  text-decoration-style: wavy;
+}
+
+/* Super- and subscript must not change the line height. */
+.doc-super,
+.doc-sub {
+  position: relative;
+  font-size: 0.66em;
+}
+
+.doc-super {
+  top: -0.45em;
+}
+
+.doc-sub {
+  top: 0.2em;
+}
+
+.opaque-block table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.opaque-block td {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  vertical-align: top;
+}
+
+.opaque-block.opaque-other td {
+  border: 0;
+}
+
+.opaque-section {
+  border-top: 1px dashed var(--color-border-strong);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  text-align: right;
+}
+
+.opaque-inline {
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.opaque-inline.opaque-marker {
+  background: none;
+}
+
+.opaque-inline.opaque-link {
+  background: none;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.opaque-inline.opaque-note {
+  background: none;
+  vertical-align: super;
+}
+
+.doc-content .ProseMirror-selectednode {
+  outline: 2px solid var(--color-primary);
+}
