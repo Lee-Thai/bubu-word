@@ -7,6 +7,13 @@
   cursor: text;
 }
 
+/* A letter wider than the text area is cut off at the edge of the paper, as in Word. */
+@media screen {
+  .page {
+    overflow-x: clip;
+  }
+}
+
 .doc-content,
 .doc-content:focus-visible {
   outline: none;
