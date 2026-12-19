@@ -1,0 +1,27 @@
+# Build output
+/target/
+node_modules/
+dist/
+app/dist/
+
+# Local tooling and secrets (never commit keys or credentials)
+.claude/
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*.pfx
+*.p8
+*.minisign
+*.sig.key
+credentials.json
+
+# Real user documents must never be committed
+*.docx
+*.doc
+*.pdf
+!tests/fixtures/.gitkeep
+
+# OS files
+.DS_Store
