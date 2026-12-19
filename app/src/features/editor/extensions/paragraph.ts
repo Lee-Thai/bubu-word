@@ -79,6 +79,8 @@ export const DocParagraph = Node.create({
   priority: 1000,
   group: "block",
   content: "inline*",
+  // A paragraph pasted over an empty one keeps its own formatting.
+  defining: true,
 
   addAttributes() {
     return Object.fromEntries(

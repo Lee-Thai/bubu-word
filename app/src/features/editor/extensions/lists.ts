@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { AllSelection, Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ListRef, NumberingLevel } from "../../../ipc/types";
 import { effectiveList, listLevel } from "../../../shared/document/currentFormat";
@@ -143,7 +143,8 @@ export const Lists = Extension.create({
       });
     const spansParagraphs = () => {
       const { $from, $to } = editor.state.selection;
-      return !$from.sameParent($to);
+      // With everything selected, both ends are in the document itself.
+      return !$from.parent.isTextblock || !$from.sameParent($to);
     };
     return {
       Tab: () => {
@@ -155,6 +156,9 @@ export const Lists = Extension.create({
       },
       "Shift-Tab": () => editor.commands.changeIndent(-1),
       Enter: () => {
+        if (editor.state.selection instanceof AllSelection) {
+          return editor.commands.deleteSelection();
+        }
         const node = atStart();
         const list = node && node.content.size === 0 ? effectiveList(node) : null;
         if (!node || !list) return false;

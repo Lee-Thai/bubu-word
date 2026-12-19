@@ -61,12 +61,20 @@ function parseSize(value: string): number | null {
   return Math.max(2, Math.round(points * 2));
 }
 
+/** The colors Word writes for highlighted text, by their .docx names. */
+const HIGHLIGHTS: Record<string, string> = {
+  yellow: "yellow", lime: "green", aqua: "cyan", fuchsia: "magenta", blue: "blue",
+  red: "red", navy: "darkBlue", teal: "darkCyan", green: "darkGreen", purple: "darkMagenta",
+  maroon: "darkRed", olive: "darkYellow", gray: "darkGray", silver: "lightGray", black: "black",
+};
+
 function parseForeign(element: HTMLElement): RunStyleAttrs | false {
-  const { fontFamily, fontSize, color, verticalAlign } = element.style;
+  const { fontFamily, fontSize, color, backgroundColor, verticalAlign } = element.style;
   const attrs: RunStyleAttrs = {
     font: fontFamily.split(",")[0].replace(/["']/g, "").trim() || null,
     size: parseSize(fontSize),
     color: parseColor(color),
+    highlight: HIGHLIGHTS[backgroundColor] ?? null,
     vertAlign: (["super", "sub"] as const).find((v) => v === verticalAlign) ?? null,
   };
   // "inherit" and similar keywords are not font names.

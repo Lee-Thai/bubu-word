@@ -8,7 +8,7 @@ import { useEditorBridge } from "../../shared/state/editorBridge";
 import { contentToBlocks } from "./contentToDocx";
 import { docxToContent } from "./docxToContent";
 import { documentExtensions } from "./extensions";
-import { flattenPastedHtml } from "./pasteHtml";
+import { pasteProps } from "./pasteHtml";
 import { styleSheet } from "./styleSheet";
 import "./editor.css";
 
@@ -51,7 +51,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
         lang: "vi",
         spellcheck: "false",
       },
-      transformPastedHTML: flattenPastedHtml,
+      ...pasteProps,
     },
     onUpdate: onChange,
   });

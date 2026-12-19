@@ -4,6 +4,7 @@ import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { contentToBlocks } from "./contentToDocx";
 import { docxToContent } from "./docxToContent";
 import { documentExtensions } from "./extensions";
+import { pasteProps } from "./pasteHtml";
 
 const style = (id: string, name: string, rest: Partial<DocxStyle> = {}): DocxStyle => ({
   id,
@@ -42,6 +43,7 @@ export function openInEditor(doc: DocxDocument) {
     element: document.createElement("div"),
     extensions: documentExtensions,
     content: docxToContent(doc),
+    editorProps: pasteProps,
     enableContentCheck: true,
     onContentError: ({ error }) => {
       throw error;
