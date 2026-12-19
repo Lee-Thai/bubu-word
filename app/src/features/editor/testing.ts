@@ -48,6 +48,7 @@ export const testDocument = (blocks: DocxBlock[]): DocxDocument => ({
     marginTop: 1440, marginRight: 1440, marginBottom: 1440, marginLeft: 1440,
   },
   tablesOutdented: false,
+  spacingAdded: false,
 });
 
 export const textBlock = (text: string): DocxBlock => ({

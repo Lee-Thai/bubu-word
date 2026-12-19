@@ -76,9 +76,9 @@
 .doc-content p::after {
   content: var(--border-box, none);
   position: absolute;
-  top: var(--space-before, 0);
+  top: var(--before, var(--space-before, 0));
   right: var(--border-out-right, 0);
-  bottom: var(--space-after, 0);
+  bottom: var(--after, var(--space-after, 0));
   left: var(--border-out-left, 0);
   border-top: var(--border-top, none);
   border-right: var(--border-right, none);
@@ -87,13 +87,22 @@
   pointer-events: none;
 }
 
+/* Spacing that is left next to a neighbor. See `extensions/spacing.ts`. */
+.doc-content p.spacing-before {
+  padding-top: calc(var(--before) + var(--room-top, 0px)) !important;
+}
+
+.doc-content p.spacing-after {
+  padding-bottom: calc(var(--after) + var(--room-bottom, 0px)) !important;
+}
+
 /* The distance between text and lines is only wanted at the ends of a shared box. */
 .doc-content p.joins-next {
-  padding-bottom: calc(var(--space-after, 0px) + var(--between-room, 0px)) !important;
+  padding-bottom: calc(var(--after, var(--space-after, 0px)) + var(--between-room, 0px)) !important;
 }
 
 .doc-content p.joins-previous {
-  padding-top: var(--space-before, 0) !important;
+  padding-top: var(--before, var(--space-before, 0)) !important;
 }
 
 .doc-content p.joins-next::after {

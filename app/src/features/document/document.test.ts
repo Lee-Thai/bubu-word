@@ -19,7 +19,7 @@ const doc = (text: string): DocxDocument => ({
     { type: "paragraph", props: {}, content: [{ type: "text", text, props: {} }] },
   ],
   styles: [],
-  tableStyles: [], tablesOutdented: false, numbering: [],
+  tableStyles: [], tablesOutdented: false, spacingAdded: false, numbering: [],
   page: { width: 1, height: 1, marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 },
 });
 

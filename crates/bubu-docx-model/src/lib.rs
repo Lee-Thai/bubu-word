@@ -38,6 +38,8 @@ pub struct Document {
     /// Older Word files line up the text in tables with the text around them, so the
     /// border stands in the margin.
     pub tables_outdented: bool,
+    /// Adds the spacing of two paragraphs. Otherwise the larger one counts.
+    pub spacing_added: bool,
 }
 
 impl Document {

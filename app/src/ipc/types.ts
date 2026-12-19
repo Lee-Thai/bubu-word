@@ -31,6 +31,8 @@ export interface ParagraphProps {
   indentFirst?: number;
   spaceBefore?: number;
   spaceAfter?: number;
+  /** No spacing towards neighbors of the same style. */
+  contextualSpacing?: boolean;
   line?: LineSpacing;
   list?: ListRef;
   borders?: ParagraphBorders;
@@ -218,4 +220,6 @@ export interface DocxDocument {
   page: PageSetup;
   /** Older files line up table text with the body text, so borders stand in the margin. */
   tablesOutdented: boolean;
+  /** Adds the spacing of two paragraphs. Otherwise the larger one counts. */
+  spacingAdded: boolean;
 }

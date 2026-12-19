@@ -15,6 +15,7 @@ interface DocumentInfo {
   numbering: NumberingDef[];
   page: PageSetup | null;
   tablesOutdented: boolean;
+  spacingAdded: boolean;
   load: (doc: DocxDocument) => void;
   addNumbering: (def: Omit<NumberingDef, "numId" | "abstractId">) => number;
 }
@@ -27,7 +28,8 @@ export const useDocumentInfo = create<DocumentInfo>((set, get) => ({
   numbering: [],
   page: null,
   tablesOutdented: false,
-  load: ({ styles, tableStyles, numbering, page, tablesOutdented }) =>
+  spacingAdded: false,
+  load: ({ styles, tableStyles, numbering, page, tablesOutdented, spacingAdded }) =>
     set({
       token: crypto.randomUUID(),
       styles,
@@ -35,6 +37,7 @@ export const useDocumentInfo = create<DocumentInfo>((set, get) => ({
       numbering,
       page,
       tablesOutdented,
+      spacingAdded,
     }),
   addNumbering: (def) => {
     const { numbering } = get();

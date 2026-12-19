@@ -53,6 +53,7 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
         numbering: numbering::read_numbering(numbering_part.as_ref()),
         page: body.child("w:sectPr").map(read_page).unwrap_or_default(),
         tables_outdented: table::tables_outdented(settings.as_ref()),
+        spacing_added: props::spacing_added(settings.as_ref()),
     })
 }
 

@@ -89,6 +89,7 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
                     .or(int(e.attr("w:firstLine")));
             }
             "w:spacing" => read_spacing(e, &mut props),
+            "w:contextualSpacing" => props.contextual_spacing = Some(is_on(e.val())),
             "w:numPr" => {
                 props.list = positive(e.child_val("w:numId")).map(|num_id| ListRef {
                     num_id,
@@ -130,6 +131,14 @@ fn read_borders(e: &Element) -> ParagraphBorders {
         });
     }
     borders
+}
+
+/// Files that started in an old version of Word can ask for its way to space paragraphs.
+pub fn spacing_added(settings: Option<&Element>) -> bool {
+    settings
+        .and_then(|s| s.child("w:compat"))
+        .and_then(|c| c.child("w:doNotUseHTMLParagraphAutoSpacing"))
+        .is_some_and(|e| is_on(e.val()))
 }
 
 fn read_spacing(e: &Element, props: &mut ParagraphProps) {

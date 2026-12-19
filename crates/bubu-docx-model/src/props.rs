@@ -86,6 +86,9 @@ pub struct ParagraphProps {
     pub space_before: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub space_after: Option<u32>,
+    /// No spacing towards neighbors of the same style.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contextual_spacing: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<LineSpacing>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -182,6 +185,7 @@ impl ParagraphProps {
             indent_first,
             space_before,
             space_after,
+            contextual_spacing,
             line,
             list,
             borders

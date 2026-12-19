@@ -10,6 +10,7 @@ import { ParagraphMark } from "./paragraphMark";
 import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
 import { DocUnderline, RunStyle } from "./runStyle";
+import { SharedSpacing } from "./spacing";
 
 /** Schema and behavior of the document editor. Only what .docx can store is enabled. */
 export const documentExtensions = [
@@ -35,6 +36,7 @@ export const documentExtensions = [
   Link,
   PageBreak,
   JoinedBorders,
+  SharedSpacing,
   ParagraphMark,
   Lists,
   ...tableExtensions,

@@ -51,6 +51,9 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
     if !spacing.is_empty() {
         known.push(("spacing", format!("<w:spacing{spacing}/>")));
     }
+    if let Some(on) = p.contextual_spacing {
+        known.push(("contextualSpacing", toggle("contextualSpacing", on)));
+    }
     let mut indent = String::new();
     if let Some(v) = p.indent_left {
         indent.push_str(&format!(" w:left=\"{v}\""));

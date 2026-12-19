@@ -70,9 +70,12 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
   useEffect(() => {
     if (!editor) return;
     connect(editor, () => {
-      const { styles, tableStyles, numbering, page, tablesOutdented } = useDocumentInfo.getState();
+      const { styles, tableStyles, numbering, page, tablesOutdented, spacingAdded } =
+        useDocumentInfo.getState();
       const blocks = contentToBlocks(editor.getJSON());
-      return { blocks, styles, tableStyles, numbering, page: page!, tablesOutdented };
+      return {
+        blocks, styles, tableStyles, numbering, page: page!, tablesOutdented, spacingAdded,
+      };
     });
     return () => disconnect(editor);
   }, [editor, connect, disconnect]);

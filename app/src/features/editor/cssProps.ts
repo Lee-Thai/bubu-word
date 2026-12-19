@@ -36,9 +36,13 @@ function bordersCss(borders: ParagraphBorders): Record<string, string> {
     if (!line || !isVisible(line)) continue;
     css[`--border-${side}`] = lineCss(line);
     const room = `${lineWidth(line) + line.space}pt`;
-    if (side === "top") css["padding-top"] = `calc(var(--space-before, 0px) + ${room})`;
-    else if (side === "bottom") css["padding-bottom"] = `calc(var(--space-after, 0px) + ${room})`;
-    else if (side === "between") css["--between-room"] = room;
+    if (side === "top") {
+      css["--room-top"] = room;
+      css["padding-top"] = `calc(var(--space-before, 0px) + ${room})`;
+    } else if (side === "bottom") {
+      css["--room-bottom"] = room;
+      css["padding-bottom"] = `calc(var(--space-after, 0px) + ${room})`;
+    } else if (side === "between") css["--between-room"] = room;
     else css[`--border-out-${side}`] = `-${room}`;
   }
   return css;
@@ -50,7 +54,8 @@ export function paragraphCss(p: ParagraphProps): Record<string, string> {
   if (p.indentLeft != null) css["margin-left"] = `${twipsToPx(p.indentLeft)}px`;
   if (p.indentRight != null) css["margin-right"] = `${twipsToPx(p.indentRight)}px`;
   if (p.indentFirst != null) css["text-indent"] = `${twipsToPx(p.indentFirst)}px`;
-  // Padding, because Word adds both spacings while CSS margins would collapse.
+  // Padding, so that borders and lists can be placed in it. `extensions/spacing.ts` takes
+  // away what neighbors share.
   for (const [name, side, value] of [
     ["before", "top", p.spaceBefore],
     ["after", "bottom", p.spaceAfter],
