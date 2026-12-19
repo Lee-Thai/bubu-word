@@ -25,16 +25,8 @@ export function Ribbon() {
       <RibbonGroup label={vi.ribbon.editing}>
         <div className="ribbon-column">
           <div className="ribbon-row">
-            <RibbonButton label={vi.ribbon.undo} onClick={() => chain().undo().run()}>
-              ↶
-            </RibbonButton>
-            <RibbonButton label={vi.ribbon.redo} onClick={() => chain().redo().run()}>
-              ↷
-            </RibbonButton>
-            <RibbonButton
-              label={vi.ribbon.selectAll}
-              onClick={() => chain().selectAll().run()}
-            />
+            <RibbonButton label={vi.ribbon.undo} onClick={() => chain().undo().run()} />
+            <RibbonButton label={vi.ribbon.redo} onClick={() => chain().redo().run()} />
           </div>
           <div className="ribbon-row">
             <RibbonButton
@@ -46,6 +38,10 @@ export function Ribbon() {
               label={vi.find.replace}
               className="ribbon-outlined"
               onClick={() => setFindPanel("replace")}
+            />
+            <RibbonButton
+              label={vi.ribbon.selectAll}
+              onClick={() => chain().selectAll().run()}
             />
           </div>
         </div>
