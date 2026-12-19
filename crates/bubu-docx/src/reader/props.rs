@@ -1,0 +1,173 @@
+//! Paragraph and character properties.
+
+use bubu_docx_model::{Align, LineRule, LineSpacing, ListRef, ParagraphProps, RunProps, VertAlign};
+
+use crate::xml::Element;
+
+/// Spacing Word uses for `beforeAutospacing` and `afterAutospacing`.
+const AUTO_SPACING: u32 = 280;
+
+#[derive(Default)]
+pub struct ThemeFonts {
+    major: Option<String>,
+    minor: Option<String>,
+}
+
+impl ThemeFonts {
+    pub fn read(theme: Option<&Element>) -> Self {
+        let scheme = theme
+            .and_then(|t| t.child("a:themeElements"))
+            .and_then(|e| e.child("a:fontScheme"));
+        let latin = |name: &str| {
+            scheme?
+                .child(name)?
+                .child("a:latin")?
+                .attr("typeface")
+                .filter(|f| !f.is_empty())
+                .map(str::to_string)
+        };
+        ThemeFonts {
+            major: latin("a:majorFont"),
+            minor: latin("a:minorFont"),
+        }
+    }
+
+    fn resolve(&self, name: &str) -> Option<String> {
+        if name.starts_with("major") {
+            self.major.clone()
+        } else {
+            self.minor.clone()
+        }
+    }
+}
+
+/// Reads an integer, tolerating the decimals some producers write.
+pub fn int(value: Option<&str>) -> Option<i32> {
+    let value = value?;
+    value
+        .parse()
+        .ok()
+        .or_else(|| value.parse::<f64>().ok().map(|f| f.round() as i32))
+}
+
+fn positive(value: Option<&str>) -> Option<u32> {
+    int(value).and_then(|v| u32::try_from(v).ok())
+}
+
+/// OOXML on/off value: a missing `w:val` means on.
+pub fn is_on(value: Option<&str>) -> bool {
+    !matches!(value, Some("0" | "false" | "off" | "none"))
+}
+
+pub fn read_paragraph_props(ppr: Option<&Element>) -> ParagraphProps {
+    let mut props = ParagraphProps::default();
+    for e in ppr.into_iter().flat_map(Element::elements) {
+        match e.name.as_str() {
+            "w:pStyle" => props.style = e.val().map(str::to_string),
+            "w:jc" => match e.val() {
+                Some("left" | "start") => props.align = Some(Align::Left),
+                Some("center") => props.align = Some(Align::Center),
+                Some("right" | "end") => props.align = Some(Align::Right),
+                Some("both") => props.align = Some(Align::Justify),
+                _ => props.extra.push(e.to_xml()),
+            },
+            "w:ind" => {
+                props.indent_left = int(e.attr("w:left").or(e.attr("w:start")));
+                props.indent_right = int(e.attr("w:right").or(e.attr("w:end")));
+                props.indent_first = int(e.attr("w:hanging"))
+                    .map(|h| -h)
+                    .or(int(e.attr("w:firstLine")));
+            }
+            "w:spacing" => read_spacing(e, &mut props),
+            "w:numPr" => {
+                props.list = positive(e.child_val("w:numId")).map(|num_id| ListRef {
+                    num_id,
+                    level: positive(e.child_val("w:ilvl")).unwrap_or(0).min(8),
+                });
+                if props.list.is_none() {
+                    props.extra.push(e.to_xml());
+                }
+            }
+            // Returned separately by the body reader.
+            "w:sectPr" => {}
+            _ => props.extra.push(e.to_xml()),
+        }
+    }
+    props
+}
+
+fn read_spacing(e: &Element, props: &mut ParagraphProps) {
+    let auto = |name: &str| {
+        e.attr(name)
+            .filter(|v| is_on(Some(v)))
+            .map(|_| AUTO_SPACING)
+    };
+    props.space_before = auto("w:beforeAutospacing").or(positive(e.attr("w:before")));
+    props.space_after = auto("w:afterAutospacing").or(positive(e.attr("w:after")));
+    props.line = positive(e.attr("w:line"))
+        .filter(|v| *v > 0)
+        .map(|value| LineSpacing {
+            value,
+            rule: match e.attr("w:lineRule") {
+                Some("exact") => LineRule::Exact,
+                Some("atLeast") => LineRule::AtLeast,
+                _ => LineRule::Auto,
+            },
+        });
+}
+
+pub fn read_run_props(rpr: Option<&Element>, fonts: &ThemeFonts) -> RunProps {
+    let mut props = RunProps::default();
+    let Some(rpr) = rpr else { return props };
+    for e in rpr.elements() {
+        let known = match e.name.as_str() {
+            "w:rStyle" => set(&mut props.style, e.val().map(str::to_string)),
+            "w:b" => set(&mut props.bold, Some(is_on(e.val()))),
+            "w:i" => set(&mut props.italic, Some(is_on(e.val()))),
+            "w:strike" => set(&mut props.strike, Some(is_on(e.val()))),
+            "w:u" => set(&mut props.underline, e.val().map(str::to_string)),
+            "w:vertAlign" => {
+                let value = match e.val() {
+                    Some("superscript") => Some(VertAlign::Super),
+                    Some("subscript") => Some(VertAlign::Sub),
+                    _ => None,
+                };
+                set(&mut props.vert_align, value)
+            }
+            "w:rFonts" => {
+                let font = e
+                    .attr("w:asciiTheme")
+                    .and_then(|t| fonts.resolve(t))
+                    .or_else(|| e.attr("w:ascii").map(str::to_string));
+                set(&mut props.font, font)
+            }
+            "w:sz" => set(&mut props.size, positive(e.val()).filter(|v| *v > 0)),
+            "w:color" => {
+                let hex = e
+                    .val()
+                    .filter(|v| v.len() == 6 && v.bytes().all(|b| b.is_ascii_hexdigit()))
+                    .map(str::to_ascii_uppercase);
+                set(&mut props.color, hex)
+            }
+            "w:highlight" => {
+                let name = e.val().filter(|v| *v != "none").map(str::to_string);
+                set(&mut props.highlight, name)
+            }
+            // Complex script twins are written again from the main value.
+            "w:bCs" => rpr.child("w:b").is_some(),
+            "w:iCs" => rpr.child("w:i").is_some(),
+            "w:szCs" => rpr.child("w:sz").is_some(),
+            _ => false,
+        };
+        if !known {
+            props.extra.push(e.to_xml());
+        }
+    }
+    props
+}
+
+/// Stores a value and reports whether there was one.
+fn set<T>(slot: &mut Option<T>, value: Option<T>) -> bool {
+    *slot = value;
+    slot.is_some()
+}

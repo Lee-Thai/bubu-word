@@ -1,0 +1,154 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Align {
+    Left,
+    Center,
+    Right,
+    Justify,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LineRule {
+    /// `value` is in 1/240 of a line.
+    Auto,
+    /// `value` is in twips.
+    Exact,
+    AtLeast,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct LineSpacing {
+    pub value: u32,
+    pub rule: LineRule,
+}
+
+/// Link to a numbering definition. `num_id` 0 means "no list", overriding the style.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ListRef {
+    pub num_id: u32,
+    pub level: u32,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ParagraphProps {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub align: Option<Align>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indent_left: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indent_right: Option<i32>,
+    /// First line indent. Negative values are a hanging indent.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub indent_first: Option<i32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub space_before: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub space_after: Option<u32>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub line: Option<LineSpacing>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub list: Option<ListRef>,
+    /// Raw `w:pPr` children the model does not understand.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum VertAlign {
+    Super,
+    Sub,
+}
+
+/// Character formatting. `Some(false)` switches off what a style switched on.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct RunProps {
+    /// Character style id.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub style: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bold: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub italic: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub strike: Option<bool>,
+    /// OOXML underline value, such as `single`, `double` or `none`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub underline: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vert_align: Option<VertAlign>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font: Option<String>,
+    /// Font size in half-points.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub size: Option<u32>,
+    /// Text color as `RRGGBB`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    /// OOXML highlight name, such as `yellow`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub highlight: Option<String>,
+    /// Raw `w:rPr` children the model does not understand.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum StyleKind {
+    Paragraph,
+    Character,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Style {
+    pub id: String,
+    /// Style name as stored, for example `heading 1`. Ids differ between Word languages.
+    pub name: String,
+    pub kind: StyleKind,
+    pub is_default: bool,
+    pub paragraph: ParagraphProps,
+    pub run: RunProps,
+}
+
+macro_rules! inherit {
+    ($self:ident, $base:ident, $($field:ident),+) => {
+        $(if $self.$field.is_none() { $self.$field = $base.$field.clone(); })+
+    };
+}
+
+impl ParagraphProps {
+    /// Fills unset values from `base`.
+    pub fn inherit(&mut self, base: &ParagraphProps) {
+        inherit!(
+            self,
+            base,
+            align,
+            indent_left,
+            indent_right,
+            indent_first,
+            space_before,
+            space_after,
+            line,
+            list
+        );
+    }
+}
+
+impl RunProps {
+    /// Fills unset values from `base`.
+    pub fn inherit(&mut self, base: &RunProps) {
+        inherit!(
+            self, base, bold, italic, strike, underline, vert_align, font, size, color, highlight
+        );
+    }
+}

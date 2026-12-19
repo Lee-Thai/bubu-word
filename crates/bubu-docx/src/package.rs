@@ -1,0 +1,190 @@
+//! Access to the parts of a .docx zip archive.
+
+use std::io::{Cursor, Read, Write};
+
+use zip::write::SimpleFileOptions;
+use zip::{ZipArchive, ZipWriter};
+
+use crate::xml::{self, Element, Node};
+use crate::DocxError;
+
+/// Upper bound for one XML part, so a zip bomb cannot exhaust memory.
+const MAX_PART_SIZE: u64 = 256 * 1024 * 1024;
+const REL_BASE: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const REL_NS: &str = "http://schemas.openxmlformats.org/package/2006/relationships";
+
+pub struct Package<'a> {
+    archive: ZipArchive<Cursor<&'a [u8]>>,
+    /// Parts to replace or add, in order.
+    changes: Vec<(String, String)>,
+}
+
+impl<'a> Package<'a> {
+    pub fn open(bytes: &'a [u8]) -> Result<Self, DocxError> {
+        Ok(Package {
+            archive: ZipArchive::new(Cursor::new(bytes))?,
+            changes: Vec::new(),
+        })
+    }
+
+    pub fn part(&mut self, name: &str) -> Result<Option<Element>, DocxError> {
+        if let Some((_, content)) = self.changes.iter().find(|(n, _)| n == name) {
+            return xml::parse(content).map(Some);
+        }
+        let file = match self.archive.by_name(name) {
+            Ok(f) => f,
+            Err(zip::result::ZipError::FileNotFound) => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let mut content = String::new();
+        file.take(MAX_PART_SIZE + 1).read_to_string(&mut content)?;
+        if content.len() as u64 > MAX_PART_SIZE {
+            return Err(DocxError::TooLarge);
+        }
+        xml::parse(&content).map(Some)
+    }
+
+    pub fn set_part(&mut self, name: &str, root: &Element) {
+        let content = format!(
+            "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n{}",
+            root.to_xml()
+        );
+        self.changes.retain(|(n, _)| n != name);
+        self.changes.push((name.to_string(), content));
+    }
+
+    /// Path of the main document part. Usually, but not always, `word/document.xml`.
+    pub fn document_path(&mut self) -> Result<String, DocxError> {
+        let target = self.part("_rels/.rels")?.and_then(|rels| {
+            let rel = find_relationship(&rels, "officeDocument")?;
+            Some(resolve("", rel.attr("Target")?))
+        });
+        Ok(target.unwrap_or_else(|| "word/document.xml".to_string()))
+    }
+
+    /// Path of a part the main document refers to, such as `styles`.
+    pub fn related_path(
+        &mut self,
+        document: &str,
+        kind: &str,
+    ) -> Result<Option<String>, DocxError> {
+        let rels = self.part(&rels_path(document))?;
+        Ok(rels.and_then(|rels| {
+            let rel = find_relationship(&rels, kind)?;
+            Some(resolve(folder(document), rel.attr("Target")?))
+        }))
+    }
+
+    /// Registers a new XML part next to the main document and returns its path.
+    pub fn add_related_part(&mut self, document: &str, kind: &str) -> Result<String, DocxError> {
+        let path = resolve(folder(document), &format!("{kind}.xml"));
+        let rels_name = rels_path(document);
+        let mut rels = self.part(&rels_name)?.unwrap_or_else(|| Element {
+            name: "Relationships".into(),
+            attrs: vec![("xmlns".into(), REL_NS.into())],
+            children: vec![],
+        });
+        let mut n = rels.children.len() + 1;
+        while rels
+            .elements()
+            .any(|r| r.attr("Id") == Some(&format!("rIdBubu{n}")))
+        {
+            n += 1;
+        }
+        rels.children.push(element(
+            "Relationship",
+            &[
+                ("Id", &format!("rIdBubu{n}")),
+                ("Type", &format!("{REL_BASE}/{kind}")),
+                ("Target", &format!("{kind}.xml")),
+            ],
+        ));
+        self.set_part(&rels_name, &rels);
+
+        let mut types = self
+            .part("[Content_Types].xml")?
+            .ok_or(DocxError::MissingDocumentPart)?;
+        types.children.push(element(
+            "Override",
+            &[
+                ("PartName", &format!("/{path}")),
+                (
+                    "ContentType",
+                    &format!(
+                        "application/vnd.openxmlformats-officedocument.wordprocessingml.{kind}+xml"
+                    ),
+                ),
+            ],
+        ));
+        self.set_part("[Content_Types].xml", &types);
+        Ok(path)
+    }
+
+    /// Writes a new archive. Unchanged parts are copied byte for byte.
+    pub fn finish(mut self) -> Result<Vec<u8>, DocxError> {
+        let mut out = ZipWriter::new(Cursor::new(Vec::new()));
+        let options =
+            SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+        for i in 0..self.archive.len() {
+            let file = self.archive.by_index_raw(i)?;
+            let name = file.name().to_string();
+            match self.changes.iter().position(|(n, _)| *n == name) {
+                Some(at) => {
+                    let (_, content) = self.changes.remove(at);
+                    out.start_file(name, options)?;
+                    out.write_all(content.as_bytes())?;
+                }
+                None => out.raw_copy_file(file)?,
+            }
+        }
+        for (name, content) in self.changes {
+            out.start_file(name, options)?;
+            out.write_all(content.as_bytes())?;
+        }
+        Ok(out.finish()?.into_inner())
+    }
+}
+
+fn element(name: &str, attrs: &[(&str, &str)]) -> Node {
+    Node::Element(Element {
+        name: name.into(),
+        attrs: attrs
+            .iter()
+            .map(|(k, v)| (k.to_string(), v.to_string()))
+            .collect(),
+        children: vec![],
+    })
+}
+
+fn find_relationship<'e>(rels: &'e Element, kind: &str) -> Option<&'e Element> {
+    let suffix = format!("/{kind}");
+    rels.elements()
+        .find(|r| r.attr("Type").is_some_and(|t| t.ends_with(&suffix)))
+}
+
+fn folder(path: &str) -> &str {
+    path.rsplit_once('/').map_or("", |(dir, _)| dir)
+}
+
+fn rels_path(document: &str) -> String {
+    let file = document.rsplit('/').next().unwrap_or(document);
+    resolve(folder(document), &format!("_rels/{file}.rels"))
+}
+
+/// Resolves a relationship target against the folder of its source part.
+fn resolve(base: &str, target: &str) -> String {
+    if let Some(absolute) = target.strip_prefix('/') {
+        return absolute.to_string();
+    }
+    let mut parts: Vec<&str> = base.split('/').filter(|p| !p.is_empty()).collect();
+    for segment in target.split('/') {
+        match segment {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            s => parts.push(s),
+        }
+    }
+    parts.join("/")
+}

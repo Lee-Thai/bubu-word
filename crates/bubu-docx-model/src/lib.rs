@@ -1,63 +1,115 @@
-//! Intermediate document model: paragraphs and runs with basic character formatting.
+//! Intermediate document model shared by the .docx reader, writer and the editor.
 //!
-//! This crate has no dependency on Tauri or on any file format.
+//! Units follow OOXML: lengths are twips (1/20 pt) and font sizes are half-points.
+//! Anything the editor cannot edit yet is carried as raw XML in `Opaque` values or in
+//! `extra` lists, so saving a document never drops it.
+
+mod numbering;
+mod props;
+mod text;
 
 use serde::{Deserialize, Serialize};
 
-/// A whole document: an ordered list of blocks.
+pub use numbering::{NumberingDef, NumberingLevel};
+pub use props::{
+    Align, LineRule, LineSpacing, ListRef, ParagraphProps, RunProps, Style, StyleKind, VertAlign,
+};
+
+/// A whole document.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
 pub struct Document {
     pub blocks: Vec<Block>,
+    /// Styles with their inheritance already resolved, for display.
+    pub styles: Vec<Style>,
+    pub numbering: Vec<NumberingDef>,
+    pub page: PageSetup,
 }
 
-/// A top-level block. Tables and images arrive in later phases.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "snake_case")]
+#[serde(tag = "type", rename_all = "camelCase")]
 pub enum Block {
     Paragraph(Paragraph),
+    Opaque(OpaqueBlock),
 }
 
-/// A paragraph made of consecutive runs of text.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Paragraph {
-    pub runs: Vec<Run>,
+    pub props: ParagraphProps,
+    pub content: Vec<Inline>,
 }
 
-/// A run of text sharing the same character formatting.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Inline {
+    Text(Run),
+    Opaque(OpaqueInline),
+}
+
+/// Text sharing the same character formatting. `\t` is a tab, `\n` a line break.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Run {
     pub text: String,
-    pub bold: bool,
-    pub italic: bool,
-    pub underline: bool,
+    pub props: RunProps,
 }
 
-impl Document {
-    /// Number of paragraphs. Safe to print when debugging (no content).
-    pub fn paragraph_count(&self) -> usize {
-        self.blocks.len()
-    }
+/// What an opaque value stands for, so the editor can show a fitting placeholder.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OpaqueKind {
+    Table,
+    Image,
+    Link,
+    Note,
+    PageBreak,
+    /// Section properties that end at the preceding paragraph.
+    Section,
+    /// Invisible content: bookmarks, field codes, comment anchors.
+    Marker,
+    Other,
 }
 
-impl Paragraph {
-    /// Concatenated text of all runs.
-    pub fn plain_text(&self) -> String {
-        self.runs.iter().map(|r| r.text.as_str()).collect()
-    }
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpaqueBlock {
+    pub kind: OpaqueKind,
+    pub xml: String,
+    /// Read-only text, as rows of cells.
+    #[serde(default)]
+    pub preview: Vec<Vec<String>>,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct OpaqueInline {
+    pub kind: OpaqueKind,
+    pub xml: String,
+    #[serde(default)]
+    pub text: String,
+}
 
-    #[test]
-    fn plain_text_joins_runs() {
-        let p = Paragraph {
-            runs: vec![
-                Run { text: "Xin ".into(), ..Run::default() },
-                Run { text: "chào".into(), bold: true, ..Run::default() },
-            ],
-        };
-        assert_eq!(p.plain_text(), "Xin chào");
+/// Page size and margins in twips.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PageSetup {
+    pub width: u32,
+    pub height: u32,
+    pub margin_top: u32,
+    pub margin_right: u32,
+    pub margin_bottom: u32,
+    pub margin_left: u32,
+}
+
+impl Default for PageSetup {
+    /// A4 portrait with 2.54 cm margins.
+    fn default() -> Self {
+        PageSetup {
+            width: 11906,
+            height: 16838,
+            margin_top: 1440,
+            margin_right: 1440,
+            margin_bottom: 1440,
+            margin_left: 1440,
+        }
     }
 }
