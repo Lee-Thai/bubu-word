@@ -1,29 +1,32 @@
+import { useState } from "react";
 import type { Editor } from "@tiptap/react";
 import type { CurrentFormat } from "../../shared/document/currentFormat";
 import { vi } from "../../shared/i18n/vi";
 import { Popover } from "../../shared/ui/Popover";
 import { FontPicker } from "./FontPicker";
+import { ColorPicker } from "./ColorPicker";
 import { HIGHLIGHTS, TEXT_COLORS } from "./palette";
 import { RibbonButton, RibbonGroup } from "./RibbonButton";
 
 interface PaletteProps {
   clearLabel: string;
-  colors: { value: string; css: string }[];
+  colors: { value: string; css: string; label: string }[];
+  columns: number;
   onPick: (value: string | null) => void;
 }
 
-function Palette({ clearLabel, colors, onPick }: PaletteProps) {
+function Palette({ clearLabel, colors, columns, onPick }: PaletteProps) {
   return (
-    <div className="palette">
+    <div className="palette" style={{ gridTemplateColumns: `repeat(${columns}, auto)` }}>
       <RibbonButton
         label={clearLabel}
         className="palette-clear"
         onClick={() => onPick(null)}
       />
-      {colors.map(({ value, css }) => (
+      {colors.map(({ value, css, label }) => (
         <RibbonButton
           key={value}
-          label={value}
+          label={label}
           className="palette-color"
           onClick={() => onPick(value)}
         >
@@ -31,6 +34,29 @@ function Palette({ clearLabel, colors, onPick }: PaletteProps) {
         </RibbonButton>
       ))}
     </div>
+  );
+}
+
+function ColorMenu({ color, onPick }: { color: string | null; onPick: PaletteProps["onPick"] }) {
+  const [custom, setCustom] = useState(false);
+  return (
+    <>
+      <Palette
+        clearLabel={vi.ribbon.automatic}
+        columns={10}
+        colors={TEXT_COLORS.map((c) => ({ value: c, css: `#${c}`, label: `#${c}` }))}
+        onPick={onPick}
+      />
+      {custom ? (
+        <ColorPicker initial={color ?? "DC2626"} onPick={onPick} />
+      ) : (
+        <RibbonButton
+          label={vi.ribbon.moreColors}
+          className="palette-clear"
+          onClick={() => setCustom(true)}
+        />
+      )}
+    </>
   );
 }
 
@@ -97,9 +123,8 @@ export function FontGroup({ editor, format }: { editor: Editor; format: CurrentF
             }
           >
             {(close) => (
-              <Palette
-                clearLabel={t.automatic}
-                colors={TEXT_COLORS.map((c) => ({ value: c, css: `#${c}` }))}
+              <ColorMenu
+                color={format.color}
                 onPick={(color) => {
                   chain().setRunStyle({ color }).run();
                   close();
@@ -115,7 +140,12 @@ export function FontGroup({ editor, format }: { editor: Editor; format: CurrentF
             {(close) => (
               <Palette
                 clearLabel={t.noHighlight}
-                colors={HIGHLIGHTS.map((h) => ({ value: h, css: `var(--highlight-${h})` }))}
+                columns={5}
+                colors={HIGHLIGHTS.map((h) => ({
+                  value: h,
+                  css: `var(--highlight-${h})`,
+                  label: t.highlights[h],
+                }))}
                 onPick={(highlight) => {
                   chain().setRunStyle({ highlight }).run();
                   close();
