@@ -1,4 +1,5 @@
 import { Editor } from "@tiptap/react";
+import { onTestFinished } from "vitest";
 import type { DocxBlock, DocxDocument, DocxStyle } from "../../ipc/types";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { contentToBlocks } from "./contentToDocx";
@@ -36,7 +37,7 @@ export const textBlock = (text: string): DocxBlock => ({
   content: text ? [{ type: "text", text, props: {} }] : [],
 });
 
-/** An editor without a window, for tests. */
+/** An editor without a window, for the running test. */
 export function openInEditor(doc: DocxDocument) {
   useDocumentInfo.getState().load(doc);
   const editor = new Editor({
@@ -49,5 +50,7 @@ export function openInEditor(doc: DocxDocument) {
       throw error;
     },
   });
+  // ProseMirror reads the DOM again a moment after a change, when jsdom may be gone.
+  onTestFinished(() => editor.destroy());
   return { editor, blocks: () => contentToBlocks(editor.getJSON()) };
 }

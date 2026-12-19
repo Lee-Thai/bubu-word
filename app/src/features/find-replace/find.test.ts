@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, onTestFinished } from "vitest";
 import { Editor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { findMatches } from "./findMatches";
@@ -8,7 +8,10 @@ import { replaceAll, replaceCurrent, search, searchKey, searchPlugin, step } fro
 let editor: Editor;
 const open = (html: string) => {
   Element.prototype.scrollIntoView = () => {};
-  editor = new Editor({ extensions: [StarterKit], content: html });
+  const opened = new Editor({ extensions: [StarterKit], content: html });
+  // ProseMirror reads the DOM again a moment after a change, when jsdom may be gone.
+  onTestFinished(() => opened.destroy());
+  editor = opened;
   editor.registerPlugin(searchPlugin());
 };
 const found = (query: string, matchCase = false) =>
