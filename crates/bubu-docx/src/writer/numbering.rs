@@ -39,7 +39,7 @@ pub fn add_new_lists(
             attrs: vec![("xmlns:w".into(), W_NS.into())],
             children: vec![],
         });
-    let mut next_abstract = root
+    let first_abstract = root
         .elements()
         .filter_map(|e| e.attr("w:abstractNumId")?.parse::<u32>().ok())
         .max()
@@ -47,13 +47,12 @@ pub fn add_new_lists(
 
     let mut definitions = String::new();
     let mut lists = String::new();
-    for list in new {
+    for (next_abstract, list) in (first_abstract..).zip(new) {
         definitions.push_str(&abstract_xml(next_abstract, list));
         lists.push_str(&format!(
             "<w:num w:numId=\"{}\"><w:abstractNumId w:val=\"{next_abstract}\"/></w:num>",
             list.num_id
         ));
-        next_abstract += 1;
     }
     // The schema wants every abstractNum before the first num, and cleanup data last.
     let is_element = |n: &Node, names: &[&str]| matches!(n, Node::Element(e) if names.contains(&e.name.as_str()));
