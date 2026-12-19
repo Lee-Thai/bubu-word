@@ -5,6 +5,7 @@ import { DocumentDialogs } from "../features/document/DocumentDialogs";
 import { useDocumentStore } from "../features/document/documentStore";
 import { TitleBar } from "../features/document/TitleBar";
 import { DocumentEditor } from "../features/editor/DocumentEditor";
+import { FindPanel } from "../features/find-replace/FindPanel";
 import { MenuBar, type MenuEntry } from "../features/menu/MenuBar";
 import { Ribbon } from "../features/ribbon/Ribbon";
 import { paste } from "../features/ribbon/ClipboardGroup";
@@ -37,6 +38,10 @@ const SHORTCUTS: Shortcuts = {
   s: documentActions.save,
   "shift+s": documentActions.saveAs,
   q: documentActions.quit,
+  f: () => useUi.getState().setFindPanel("find"),
+  // macOS keeps Cmd+H for hiding the app.
+  h: () => useUi.getState().setFindPanel("replace"),
+  "shift+h": () => useUi.getState().setFindPanel("replace"),
   "shift+v": () => {
     const { editor } = useEditorBridge.getState();
     if (editor) paste(editor, true);
@@ -66,16 +71,19 @@ export function App() {
       <MenuBar file={FILE_MENU} help={[]} />
       <Ribbon />
       <Ruler canvas={canvas} />
-      <main className="app-canvas" ref={canvas}>
-        {document && (
-          <DocumentEditor
-            key={token}
-            document={document}
-            zoom={zoom}
-            onChange={useDocumentStatus.getState().markChanged}
-          />
-        )}
-      </main>
+      <div className="app-workspace">
+        <main className="app-canvas" ref={canvas}>
+          {document && (
+            <DocumentEditor
+              key={token}
+              document={document}
+              zoom={zoom}
+              onChange={useDocumentStatus.getState().markChanged}
+            />
+          )}
+        </main>
+        <FindPanel />
+      </div>
       <StatusBar />
       <DocumentDialogs />
     </div>

@@ -1,5 +1,6 @@
 import { vi } from "../../shared/i18n/vi";
 import { useEditorBridge } from "../../shared/state/editorBridge";
+import { useUi } from "../../shared/state/ui";
 import { ClipboardGroup } from "./ClipboardGroup";
 import { FontGroup } from "./FontGroup";
 import { ParagraphGroup } from "./ParagraphGroup";
@@ -12,6 +13,7 @@ import "./ribbon.css";
 export function Ribbon() {
   const editor = useEditorBridge((s) => s.editor);
   const format = useFormat(editor);
+  const setFindPanel = useUi((s) => s.setFindPanel);
   if (!editor || !format) return <div className="ribbon" />;
   const chain = () => editor.chain().focus();
   return (
@@ -31,8 +33,19 @@ export function Ribbon() {
             </RibbonButton>
             <RibbonButton
               label={vi.ribbon.selectAll}
-              className="ribbon-outlined"
               onClick={() => chain().selectAll().run()}
+            />
+          </div>
+          <div className="ribbon-row">
+            <RibbonButton
+              label={vi.find.find}
+              className="ribbon-outlined"
+              onClick={() => setFindPanel("find")}
+            />
+            <RibbonButton
+              label={vi.find.replace}
+              className="ribbon-outlined"
+              onClick={() => setFindPanel("replace")}
             />
           </div>
         </div>

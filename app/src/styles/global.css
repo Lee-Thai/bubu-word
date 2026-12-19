@@ -31,9 +31,15 @@ select {
   height: 100%;
 }
 
-.app-canvas {
+.app-workspace {
+  position: relative;
   flex: 1;
   min-height: 0;
+}
+
+.app-canvas {
+  box-sizing: border-box;
+  height: 100%;
   display: flex;
   overflow: auto;
   padding: var(--space-6);
