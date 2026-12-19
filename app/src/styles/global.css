@@ -41,6 +41,8 @@ select {
   box-sizing: border-box;
   height: 100%;
   display: flex;
+  /* Stretching would cut the page off at the height of the window. */
+  align-items: flex-start;
   overflow: auto;
   padding: var(--space-6);
   background: var(--color-neutral-200);
