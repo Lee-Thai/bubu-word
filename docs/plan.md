@@ -33,10 +33,12 @@ bubu-word/
 ├─ crates/
 │  ├─ bubu-docx-model/           # mô hình trung gian: đoạn, run, bảng, ảnh, style
 │  ├─ bubu-docx/                 # reader + writer .docx (không phụ thuộc Tauri)
+│  ├─ bubu-storage/              # ghi file an toàn, bản khôi phục
+│  ├─ bubu-cli/                  # lệnh roundtrip để kiểm đọc và ghi
 │  └─ bubu-layout/               # phân trang (Phase 3)
 ├─ app/
 │  ├─ src-tauri/                 # Tauri: commands mỏng, gọi crates
-│  │  └─ src/{commands,fs,fonts,updater,error.rs}
+│  │  └─ src/{commands/,printing/,session.rs,menu.rs,error.rs}
 │  └─ src/
 │     ├─ app/                    # bootstrap, providers, layout gốc
 │     ├─ features/
