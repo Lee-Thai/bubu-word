@@ -46,7 +46,11 @@ export const testDocument = (blocks: DocxBlock[]): DocxDocument => ({
   page: {
     width: 11906, height: 16838,
     marginTop: 1440, marginRight: 1440, marginBottom: 1440, marginLeft: 1440,
+    gutter: 0, headerDistance: 708, footerDistance: 708, titlePage: false,
+    numberFormat: "decimal",
   },
+  headers: [],
+  evenAndOdd: false,
   tablesOutdented: false,
   spacingAdded: false,
 });

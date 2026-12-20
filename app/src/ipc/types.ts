@@ -95,10 +95,21 @@ export interface DocxLink {
   extra?: [string, string][];
 }
 
+/** A page number or the number of pages. */
+export interface DocxField {
+  type: "field";
+  /** The field code, such as ` PAGE `. */
+  code: string;
+  /** What Word showed last. */
+  text: string;
+  props: RunProps;
+}
+
 /** In text, `\n` is a line break and `\f` a page break. */
 export type DocxInline =
   | { type: "text"; text: string; props: RunProps; link?: DocxLink }
   | DocxImage
+  | DocxField
   | { type: "opaque"; kind: OpaqueKind; xml: string; text: string };
 
 export interface DocxParagraph {
@@ -210,6 +221,27 @@ export interface PageSetup {
   marginRight: number;
   marginBottom: number;
   marginLeft: number;
+  /** Room for the binding, next to the left margin. */
+  gutter: number;
+  /** From the edge of the paper. */
+  headerDistance: number;
+  footerDistance: number;
+  /** The first page has a header and footer of its own. */
+  titlePage: boolean;
+  /** Number of the first page, unless it is 1. */
+  numberStart?: number;
+  numberFormat: NumberFormat;
+}
+
+export type NumberFormat = "decimal" | "lowerRoman" | "upperRoman" | "lowerLetter" | "upperLetter";
+
+export type Region = "header" | "footer";
+export type Pages = "default" | "first" | "even";
+
+export interface HeaderFooter {
+  region: Region;
+  pages: Pages;
+  blocks: DocxBlock[];
 }
 
 export interface DocxDocument {
@@ -218,6 +250,9 @@ export interface DocxDocument {
   tableStyles: TableStyle[];
   numbering: NumberingDef[];
   page: PageSetup;
+  headers: HeaderFooter[];
+  /** Even pages have a header and footer of their own. */
+  evenAndOdd: boolean;
   /** Older files line up table text with the body text, so borders stand in the margin. */
   tablesOutdented: boolean;
   /** Adds the spacing of two paragraphs. Otherwise the larger one counts. */

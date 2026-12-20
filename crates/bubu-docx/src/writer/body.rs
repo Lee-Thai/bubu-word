@@ -1,4 +1,4 @@
-use bubu_docx_model::{Block, Inline, OpaqueKind, Paragraph, Run, PAGE_BREAK};
+use bubu_docx_model::{Block, Field, Inline, OpaqueKind, Paragraph, Run, RunProps, PAGE_BREAK};
 
 use super::props::{paragraph_props, run_props};
 use super::table::write_table;
@@ -15,15 +15,16 @@ pub fn write_blocks(blocks: &[Block], parts: &mut Parts) -> String {
                 let section = match blocks.peek() {
                     Some(Block::Opaque(o)) if o.kind == OpaqueKind::Section => {
                         blocks.next();
-                        Some(o.xml.as_str())
+                        Some(parts.sections.update(&o.xml))
                     }
                     _ => None,
                 };
-                write_paragraph(p, section, parts, &mut out);
+                write_paragraph(p, section.as_deref(), parts, &mut out);
             }
             Block::Table(table) => write_table(table, parts, &mut out),
             Block::Opaque(o) if o.kind == OpaqueKind::Section => {
-                write_paragraph(&Paragraph::default(), Some(&o.xml), parts, &mut out);
+                let section = parts.sections.update(&o.xml);
+                write_paragraph(&Paragraph::default(), Some(&section), parts, &mut out);
             }
             Block::Opaque(o) => out.push_str(&o.xml),
         }
@@ -57,6 +58,7 @@ fn write_paragraph(p: &Paragraph, section: Option<&str>, parts: &mut Parts, out:
         match inline {
             Inline::Text(run) => write_run(run, out),
             Inline::Image(image) => out.push_str(&parts.pictures.write(image)),
+            Inline::Field(field) => write_field(field, out),
             Inline::Opaque(o) => out.push_str(&o.xml),
         }
     }
@@ -66,17 +68,38 @@ fn write_paragraph(p: &Paragraph, section: Option<&str>, parts: &mut Parts, out:
     out.push_str("</w:p>");
 }
 
-fn write_run(run: &Run, out: &mut String) {
-    if run.text.is_empty() {
-        return;
-    }
+fn open_run(props: &RunProps, out: &mut String) {
     out.push_str("<w:r>");
-    let props = run_props(&run.props);
+    let props = run_props(props);
     if !props.is_empty() {
         out.push_str("<w:rPr>");
         out.push_str(&props);
         out.push_str("</w:rPr>");
     }
+}
+
+fn write_field(field: &Field, out: &mut String) {
+    let mut part = |xml: &str| {
+        open_run(&field.props, out);
+        out.push_str(xml);
+        out.push_str("</w:r>");
+    };
+    let text = |name: &str, text: &str| {
+        let text = escape_text(text);
+        format!("<w:{name} xml:space=\"preserve\">{text}</w:{name}>")
+    };
+    part(r#"<w:fldChar w:fldCharType="begin"/>"#);
+    part(&text("instrText", &field.code));
+    part(r#"<w:fldChar w:fldCharType="separate"/>"#);
+    part(&text("t", &field.text));
+    part(r#"<w:fldChar w:fldCharType="end"/>"#);
+}
+
+fn write_run(run: &Run, out: &mut String) {
+    if run.text.is_empty() {
+        return;
+    }
+    open_run(&run.props, out);
     let mut text = String::new();
     for c in run.text.chars() {
         match c {

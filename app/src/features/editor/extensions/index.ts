@@ -5,10 +5,12 @@ import { PageBreak } from "./inserts";
 import { Link } from "./link";
 import { Lists } from "./lists";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
+import { PagedDocument, PageField } from "./page";
 import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
 import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
+import { RegionKeys } from "./region";
 import { DocUnderline, RunStyle } from "./runStyle";
 import { SharedSpacing } from "./spacing";
 
@@ -19,6 +21,7 @@ export const documentExtensions = [
     bulletList: false,
     code: false,
     codeBlock: false,
+    document: false,
     heading: false,
     horizontalRule: false,
     link: false,
@@ -30,6 +33,8 @@ export const documentExtensions = [
     underline: false,
   }),
   FocusOnClick,
+  PagedDocument,
+  PageField,
   DocParagraph,
   DocUnderline,
   RunStyle,
@@ -43,4 +48,14 @@ export const documentExtensions = [
   ImageNode,
   OpaqueBlock,
   OpaqueInline,
+];
+
+/** The same for a header or footer. Raw XML can only be pasted where it was copied. */
+export const regionExtensions = (scope: string) => [
+  ...documentExtensions.map((extension) =>
+    extension === OpaqueBlock || extension === OpaqueInline
+      ? extension.configure({ scope })
+      : extension,
+  ),
+  RegionKeys,
 ];

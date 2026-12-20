@@ -1,6 +1,6 @@
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-use bubu_docx_model::{Document, Image, Inline};
+use bubu_docx_model::{visit_paragraphs, Block, Image, Inline};
 
 use crate::image_file::ImageFormat;
 use crate::package::Package;
@@ -20,12 +20,12 @@ pub struct Pictures {
 }
 
 impl Pictures {
-    /// Adds the pictures that `doc` uses and the package does not have yet.
+    /// Adds the pictures that `blocks` use and the part at `path` does not know yet.
     pub fn new(
         package: &mut Package,
         path: &str,
         root: &Element,
-        doc: &Document,
+        blocks: &[Block],
         images: &Images,
     ) -> Result<Self, DocxError> {
         let known = package.images(path)?;
@@ -33,7 +33,7 @@ impl Pictures {
             known.into_iter().map(|(id, image)| (image, id)).collect();
 
         let mut wanted = BTreeSet::new();
-        doc.visit_paragraphs(&mut |p| {
+        visit_paragraphs(blocks, &mut |p| {
             for inline in &p.content {
                 if let Inline::Image(image) = inline {
                     wanted.insert(image.id.as_str());
@@ -42,6 +42,13 @@ impl Pictures {
         });
         for id in wanted {
             if relationships.contains_key(id) {
+                continue;
+            }
+            // Copied from the text into a header, or the other way around.
+            let head = package.bytes(id, 16)?.unwrap_or_default();
+            if ImageFormat::detect(&head).is_some() || package.is_added(id) {
+                let relationship = package.add_relationship(path, "image", id)?;
+                relationships.insert(id.to_string(), relationship);
                 continue;
             }
             // Never save a document that lost a picture.
@@ -75,6 +82,11 @@ impl Pictures {
         let mut changed = false;
         if (old.width, old.height, old.crop) != (image.width, image.height, image.crop) {
             picture::update(&mut run, image)?;
+            changed = true;
+        }
+        let relationship = &self.relationships[&image.id];
+        if old.relationship != *relationship {
+            picture::set_relationship(&mut run, relationship)?;
             changed = true;
         }
         // A copied picture needs a number of its own.

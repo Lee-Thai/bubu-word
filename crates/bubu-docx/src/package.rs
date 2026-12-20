@@ -73,6 +73,11 @@ impl<'a> Package<'a> {
         self.archive.index_for_name(name).is_some()
     }
 
+    /// Whether the part came in with a change.
+    pub fn is_added(&self, name: &str) -> bool {
+        self.changes.iter().any(|(n, _)| n == name)
+    }
+
     /// Path of the main document part. Usually, but not always, `word/document.xml`.
     pub fn document_path(&mut self) -> Result<String, DocxError> {
         let target = self.part("_rels/.rels")?.and_then(|rels| {
@@ -98,7 +103,18 @@ impl<'a> Package<'a> {
     /// Registers a new XML part next to the main document and returns its path.
     pub fn add_related_part(&mut self, document: &str, kind: &str) -> Result<String, DocxError> {
         let path = resolve(folder(document), &format!("{kind}.xml"));
-        self.add_relationship(document, kind, &path)?;
+        self.add_part(document, kind, &path)?;
+        Ok(path)
+    }
+
+    /// Registers a new XML part and returns the id of its relationship.
+    pub fn add_part(
+        &mut self,
+        document: &str,
+        kind: &str,
+        path: &str,
+    ) -> Result<String, DocxError> {
+        let id = self.add_relationship(document, kind, path)?;
 
         let mut types = self
             .part("[Content_Types].xml")?
@@ -116,11 +132,31 @@ impl<'a> Package<'a> {
             ],
         ));
         self.set_part("[Content_Types].xml", &types);
-        Ok(path)
+        Ok(id)
+    }
+
+    /// A path next to the main document that is still free, such as `word/header3.xml`.
+    pub fn free_path(&self, document: &str, kind: &str) -> String {
+        (1..)
+            .map(|n| resolve(folder(document), &format!("{kind}{n}.xml")))
+            .find(|path| !self.contains(path) && !self.is_added(path))
+            .expect("there are more numbers than files")
+    }
+
+    /// Path of the part a relationship of the main document leads to.
+    pub fn target(&mut self, document: &str, id: &str) -> Result<Option<String>, DocxError> {
+        let rels = self.part(&rels_path(document))?;
+        Ok(rels.and_then(|rels| {
+            let rel = rels.elements().find(|r| r.attr("Id") == Some(id))?;
+            if rel.attr("TargetMode") == Some("External") {
+                return None;
+            }
+            Some(resolve(folder(document), rel.attr("Target")?))
+        }))
     }
 
     /// Adds a relationship to a part of the package and returns its id.
-    fn add_relationship(
+    pub fn add_relationship(
         &mut self,
         document: &str,
         kind: &str,

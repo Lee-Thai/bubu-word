@@ -1,21 +1,43 @@
 import type { Editor } from "@tiptap/react";
 import { create } from "zustand";
-import type { DocxDocument } from "../../ipc/types";
+import type { DocxDocument, PageSetup } from "../../ipc/types";
+
+/** Sheets with only the headers and footers, to be printed over the text. */
+export interface HeaderSheets {
+  page: PageSetup;
+  remove: () => void;
+}
+
+interface Connection {
+  /** Reads the current document out of the editor, ready for Rust. */
+  readDocument: () => DocxDocument;
+  /** Lays out headers for that many pages. Returns null when the document has none. */
+  layOutHeaders: (count: number) => Promise<HeaderSheets | null>;
+}
 
 interface EditorBridge {
+  /** Where the cursor is: the text, or the header or footer that is being edited. */
   editor: Editor | null;
-  /** Reads the current document out of the editor, ready for Rust. */
-  readDocument: (() => DocxDocument) | null;
-  connect: (editor: Editor, readDocument: () => DocxDocument) => void;
-  disconnect: (editor: Editor) => void;
+  /** The text of the document. */
+  body: Editor | null;
+  readDocument: Connection["readDocument"] | null;
+  layOutHeaders: Connection["layOutHeaders"] | null;
+  connect: (body: Editor, connection: Connection) => void;
+  disconnect: (body: Editor) => void;
+  /** Points the tools to another editor. Null goes back to the text. */
+  use: (editor: Editor | null) => void;
 }
 
 /** Lets other features reach the editor without importing the editor feature. */
 export const useEditorBridge = create<EditorBridge>((set, get) => ({
   editor: null,
+  body: null,
   readDocument: null,
-  connect: (editor, readDocument) => set({ editor, readDocument }),
-  disconnect: (editor) => {
-    if (get().editor === editor) set({ editor: null, readDocument: null });
+  layOutHeaders: null,
+  connect: (body, connection) => set({ editor: body, body, ...connection }),
+  disconnect: (body) => {
+    if (get().body !== body) return;
+    set({ editor: null, body: null, readDocument: null, layOutHeaders: null });
   },
+  use: (editor) => set({ editor: editor ?? get().body }),
 }));

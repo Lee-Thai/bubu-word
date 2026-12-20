@@ -23,6 +23,7 @@ import { vi } from "../shared/i18n/vi";
 import { useDocumentInfo } from "../shared/state/documentInfo";
 import { useDocumentStatus } from "../shared/state/documentStatus";
 import { useEditorBridge } from "../shared/state/editorBridge";
+import { useRegion } from "../shared/state/region";
 import { useUi } from "../shared/state/ui";
 import { shortcut } from "../shared/ui/platform";
 import { useShortcuts, type Shortcuts } from "./useShortcuts";
@@ -72,6 +73,7 @@ export function App() {
   const zoom = useUi((s) => s.zoom);
   const editor = useEditorBridge((s) => s.editor);
   const inTable = useEditorValue(editor, isInTable) ?? false;
+  const inRegion = useRegion((s) => s.active !== null);
   const inImage = useEditorValue(editor, isImageSelected) ?? false;
   const canvas = useRef<HTMLElement>(null);
   useShortcuts(SHORTCUTS);
@@ -89,7 +91,7 @@ export function App() {
   return (
     <div className="app-shell">
       <TitleBar />
-      <MenuBar file={FILE_MENU} help={HELP_MENU} inTable={inTable} inImage={inImage} />
+      <MenuBar file={FILE_MENU} help={HELP_MENU} inTable={inTable} inImage={inImage} inRegion={inRegion} />
       <Ribbon />
       <Ruler canvas={canvas} />
       <div className="app-workspace">

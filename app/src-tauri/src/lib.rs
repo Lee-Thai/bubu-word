@@ -22,9 +22,11 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Session::default())
         .manage(update::PendingUpdate::default())
+        .manage(print::PendingPrint::default())
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("recovery");
             app.manage(Recovery::new(folder));
+            printing::remove_waiting_file(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -50,7 +52,8 @@ pub fn run() {
             image::read_clipboard_image,
             image::read_clipboard_rtf_images,
             print::print_document,
-            print::export_pdf,
+            print::start_pdf,
+            print::finish_pdf,
             recovery::autosave,
             recovery::clear_autosave,
             recovery::find_recovery,

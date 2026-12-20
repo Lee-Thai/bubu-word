@@ -3,21 +3,26 @@ import { tableFormat } from "../../shared/document/tables";
 import { vi } from "../../shared/i18n/vi";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { useEditorValue } from "../../shared/state/useEditorValue";
+import { useRegion } from "../../shared/state/region";
 import { useUi } from "../../shared/state/ui";
 import { HomeTab } from "./HomeTab";
 import { ImageTab } from "./ImageTab";
 import { InsertTab } from "./InsertTab";
+import { LayoutTab } from "./LayoutTab";
+import { RegionTab } from "./RegionTab";
 import { TableTab } from "./TableTab";
 import { useFormat } from "./useFormat";
 import "./ribbon.css";
 import "./table-tools.css";
 import "./image-tools.css";
 import "./insert-tools.css";
+import "./layout-tools.css";
 
 /** The tools of the open tab. Further tabs arrive with their features. */
 export function Ribbon() {
   const editor = useEditorBridge((s) => s.editor);
   const tab = useUi((s) => s.tab);
+  const region = useRegion((s) => s.active);
   const format = useFormat(editor);
   const table = useEditorValue(editor, tableFormat);
   const image = useEditorValue(editor, imageFormat);
@@ -30,6 +35,10 @@ export function Ribbon() {
         <TableTab editor={editor} table={table} align={format.align} />
       ) : tab === "image" && image ? (
         <ImageTab editor={editor} image={image} align={format.align} />
+      ) : tab === "layout" ? (
+        <LayoutTab />
+      ) : tab === "region" && region ? (
+        <RegionTab editor={editor} active={region} />
       ) : (
         <HomeTab editor={editor} format={format} />
       )}

@@ -33,8 +33,9 @@ export const fileDropPlugin = () =>
       const caret = document.createElement("div");
       caret.className = "drop-caret";
 
+      // The text and its headers all listen, but only one of them can be edited.
       const over = (event: DragEvent) => {
-        if (!hasFiles(event)) return;
+        if (!hasFiles(event) || !view.editable) return;
         event.preventDefault();
         event.stopPropagation();
         const pos = dropPosition(view, event);
@@ -50,7 +51,7 @@ export const fileDropPlugin = () =>
       };
       const drop = (event: DragEvent) => {
         caret.remove();
-        if (!hasFiles(event)) return;
+        if (!hasFiles(event) || !view.editable) return;
         event.preventDefault();
         event.stopPropagation();
         const pos = dropPosition(view, event);

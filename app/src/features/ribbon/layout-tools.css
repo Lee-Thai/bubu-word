@@ -1,0 +1,68 @@
+.layout-menu {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 240px;
+}
+
+.layout-menu h2 {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+}
+
+.ribbon-button.layout-option {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: auto;
+  padding: var(--space-1) var(--space-2);
+  text-align: left;
+}
+
+.layout-option span {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.layout-row-label {
+  width: 80px;
+}
+
+.layout-check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  white-space: nowrap;
+}
+
+.layout-menu > .size-field {
+  padding: 0 var(--space-2);
+}
+
+.margin-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border-top: 1px solid var(--color-neutral-200);
+}
+
+.margin-form h2,
+.margin-form p,
+.margin-form .button {
+  grid-column: 1 / -1;
+}
+
+.margin-form h2 {
+  margin: 0;
+}
+
+.margin-form p {
+  max-width: 280px;
+  margin: 0;
+  color: var(--color-danger);
+}

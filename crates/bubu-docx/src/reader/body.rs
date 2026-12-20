@@ -5,6 +5,7 @@ use bubu_docx_model::{
     PAGE_BREAK,
 };
 
+use super::field::{read_complex, read_simple};
 use super::props::{read_paragraph_props, read_run_props};
 use super::table::read_table;
 use super::Context;
@@ -75,14 +76,31 @@ pub fn is_marker(name: &str) -> bool {
 
 fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
     let mut content = Vec::new();
-    for e in p.elements() {
+    let mut skip = 0;
+    for (index, node) in p.children.iter().enumerate() {
+        let Node::Element(e) = node else { continue };
+        if index < skip {
+            continue;
+        }
         match e.name.as_str() {
             "w:pPr" | "w:proofErr" => {}
-            "w:r" => read_run(e, context, &mut content),
+            "w:r" => match read_complex(&p.children[index..], context.fonts) {
+                Some((field, length)) => {
+                    content.push(Inline::Field(field));
+                    skip = index + length;
+                }
+                None => read_run(e, context, &mut content),
+            },
             name => {
                 if name == "w:hyperlink" {
                     if let Some(runs) = read_link(e, context) {
                         runs.into_iter().for_each(|run| push_run(&mut content, run));
+                        continue;
+                    }
+                }
+                if name == "w:fldSimple" {
+                    if let Some(field) = read_simple(e, context.fonts) {
+                        content.push(Inline::Field(field));
                         continue;
                     }
                 }
@@ -104,7 +122,7 @@ fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
         }
     }
     Paragraph {
-        props: read_paragraph_props(p.child("w:pPr"), &context.fonts),
+        props: read_paragraph_props(p.child("w:pPr"), context.fonts),
         content,
     }
 }
@@ -152,7 +170,7 @@ fn read_link(e: &Element, context: &Context) -> Option<Vec<Run>> {
 /// Reads a run. Children the editor cannot handle become opaque runs of their own.
 fn read_run(r: &Element, context: &Context, out: &mut Vec<Inline>) {
     let rpr = r.child("w:rPr");
-    let props = read_run_props(rpr, &context.fonts);
+    let props = read_run_props(rpr, context.fonts);
     for e in r.elements() {
         let line_break = matches!(e.attr("w:type"), None | Some("textWrapping"));
         match e.name.as_str() {
@@ -237,7 +255,7 @@ fn push_run(out: &mut Vec<Inline>, run: Run) {
     }
 }
 
-fn text_of(e: &Element) -> String {
+pub fn text_of(e: &Element) -> String {
     e.children
         .iter()
         .filter_map(|n| match n {

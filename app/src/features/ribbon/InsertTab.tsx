@@ -1,8 +1,8 @@
 import type { Editor } from "@tiptap/react";
 import type { EditorState } from "@tiptap/pm/state";
-import { isInTable } from "@tiptap/pm/tables";
 import { pickImage } from "../../ipc/image";
 import { linkTarget } from "../../shared/document/links";
+import { canBreakPage } from "../../shared/document/selection";
 import { vi } from "../../shared/i18n/vi";
 import { showError } from "../../shared/state/errorDialog";
 import { useUi } from "../../shared/state/ui";
@@ -19,7 +19,7 @@ import { TablePicker } from "./TablePicker";
 
 const insertable = (state: EditorState) => ({
   link: linkTarget(state) !== null,
-  pageBreak: !isInTable(state),
+  pageBreak: canBreakPage(state),
 });
 
 async function insertImage(editor: Editor) {

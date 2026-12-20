@@ -23,8 +23,10 @@ pub fn add_missing_styles(
     let mut used_by_text: BTreeSet<&str> = BTreeSet::new();
     doc.visit_paragraphs(&mut |p| {
         for inline in &p.content {
-            if let Inline::Text(run) = inline {
-                used_by_text.extend(run.props.style.as_deref());
+            match inline {
+                Inline::Text(run) => used_by_text.extend(run.props.style.as_deref()),
+                Inline::Field(field) => used_by_text.extend(field.props.style.as_deref()),
+                _ => {}
             }
         }
     });

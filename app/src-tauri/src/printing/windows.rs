@@ -16,6 +16,22 @@ pub fn show_print_dialog(window: &WebviewWindow, _page: PageSetup) -> tauri::Res
     window.print()
 }
 
+/// Opens a finished PDF in the app for it, Edge unless the user chose another. WebView2 can
+/// only print what it shows.
+pub fn print_pdf(
+    _window: &WebviewWindow,
+    _page: PageSetup,
+    pdf: Vec<u8>,
+    draft: &Path,
+) -> tauri::Result<()> {
+    std::fs::write(draft, pdf)?;
+    if crate::commands::system::open_with_system(&HSTRING::from(draft)) {
+        Ok(())
+    } else {
+        Err(std::io::Error::other("no app opens PDF files").into())
+    }
+}
+
 /// Writes a PDF and reports on `done` whether that worked.
 pub fn write_pdf(
     window: &WebviewWindow,

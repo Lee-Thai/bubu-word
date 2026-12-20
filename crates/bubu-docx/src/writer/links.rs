@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use bubu_docx_model::{Document, Inline, Link};
+use bubu_docx_model::{visit_paragraphs, Block, Inline, Link};
 
 use crate::package::Package;
 use crate::xml::escape_attr;
@@ -12,13 +12,13 @@ const R_NS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relati
 pub struct Links(HashMap<String, String>);
 
 impl Links {
-    /// Adds the addresses that `doc` links to and the package does not know yet.
-    pub fn new(package: &mut Package, path: &str, doc: &Document) -> Result<Self, DocxError> {
+    /// Adds the addresses that `blocks` link to and the part at `path` does not know yet.
+    pub fn new(package: &mut Package, path: &str, blocks: &[Block]) -> Result<Self, DocxError> {
         let known = package.links(path)?;
         let mut ids: HashMap<String, String> =
             known.into_iter().map(|(id, url)| (url, id)).collect();
         let mut wanted = Vec::new();
-        doc.visit_paragraphs(&mut |p| {
+        visit_paragraphs(blocks, &mut |p| {
             for inline in &p.content {
                 if let Inline::Text(run) = inline {
                     wanted.extend(run.link.as_ref().and_then(|l| l.url.as_deref()));

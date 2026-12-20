@@ -2,6 +2,7 @@ import { create } from "zustand";
 import type {
   DocxDocument,
   DocxStyle,
+  HeaderFooter,
   NumberingDef,
   PageSetup,
   TableStyle,
@@ -13,7 +14,10 @@ interface DocumentInfo {
   styles: DocxStyle[];
   tableStyles: TableStyle[];
   numbering: NumberingDef[];
+  /** Page and headers belong to the editor content, which keeps them up to date here. */
   page: PageSetup | null;
+  headers: HeaderFooter[];
+  evenAndOdd: boolean;
   tablesOutdented: boolean;
   spacingAdded: boolean;
   load: (doc: DocxDocument) => void;
@@ -27,18 +31,11 @@ export const useDocumentInfo = create<DocumentInfo>((set, get) => ({
   tableStyles: [],
   numbering: [],
   page: null,
+  headers: [],
+  evenAndOdd: false,
   tablesOutdented: false,
   spacingAdded: false,
-  load: ({ styles, tableStyles, numbering, page, tablesOutdented, spacingAdded }) =>
-    set({
-      token: crypto.randomUUID(),
-      styles,
-      tableStyles,
-      numbering,
-      page,
-      tablesOutdented,
-      spacingAdded,
-    }),
+  load: ({ blocks: _, ...info }) => set({ token: crypto.randomUUID(), ...info }),
   addNumbering: (def) => {
     const { numbering } = get();
     const numId = Math.max(0, ...numbering.map((n) => n.numId)) + 1;

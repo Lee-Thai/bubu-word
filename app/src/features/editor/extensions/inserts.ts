@@ -1,7 +1,7 @@
 import { Node } from "@tiptap/core";
 import type { Node as PmNode, ResolvedPos } from "@tiptap/pm/model";
 import { AllSelection, TextSelection, type Transaction } from "@tiptap/pm/state";
-import { isInTable } from "@tiptap/pm/tables";
+import { canBreakPage } from "../../../shared/document/selection";
 import { vi } from "../../../shared/i18n/vi";
 import { FRESH, isHeading, LINE } from "./paragraph";
 
@@ -9,7 +9,7 @@ declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     inserts: {
       insertCharacter: (text: string) => ReturnType;
-      /** Not in tables, where Word cannot break a page inside a cell either. */
+      /** Not in tables and headers, where Word cannot break a page either. */
       insertPageBreak: () => ReturnType;
       insertHorizontalLine: () => ReturnType;
     };
@@ -80,7 +80,7 @@ export const PageBreak = Node.create({
       insertPageBreak:
         () =>
         ({ tr, state, dispatch }) => {
-          if (isInTable(state)) return false;
+          if (!canBreakPage(state)) return false;
           if (!dispatch) return true;
           const $at = collapse(tr, "start");
           const { pos } = $at;

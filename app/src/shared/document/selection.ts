@@ -1,5 +1,6 @@
 import type { Node } from "@tiptap/pm/model";
-import type { Selection } from "@tiptap/pm/state";
+import type { EditorState, Selection } from "@tiptap/pm/state";
+import { isInTable } from "@tiptap/pm/tables";
 
 export interface Range {
   from: number;
@@ -20,3 +21,7 @@ export function selectedNodes(
     doc.nodesBetween(range.from, range.to, (node, pos) => visit(node, pos, range));
   }
 }
+
+/** Only the text of the document has pages, not a header or a table in it. */
+export const canBreakPage = (state: EditorState) =>
+  state.doc.attrs.page !== null && !isInTable(state);

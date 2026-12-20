@@ -20,7 +20,9 @@ const doc = (text: string): DocxDocument => ({
   ],
   styles: [],
   tableStyles: [], tablesOutdented: false, spacingAdded: false, numbering: [],
-  page: { width: 1, height: 1, marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 },
+  page: { width: 1, height: 1, marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
+    gutter: 0, headerDistance: 0, footerDistance: 0, titlePage: false, numberFormat: "decimal" },
+  headers: [], evenAndOdd: false,
 });
 
 const replies: Record<string, unknown> = {};

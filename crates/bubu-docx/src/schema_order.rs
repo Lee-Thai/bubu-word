@@ -129,6 +129,31 @@ pub const CELL: &[&str] = &[
     "tcPrChange",
 ];
 
+pub const SECTION: &[&str] = &[
+    "headerReference",
+    "footerReference",
+    "footnotePr",
+    "endnotePr",
+    "type",
+    "pgSz",
+    "pgMar",
+    "paperSrc",
+    "pgBorders",
+    "lnNumType",
+    "pgNumType",
+    "cols",
+    "formProt",
+    "vAlign",
+    "noEndnote",
+    "titlePg",
+    "textDirection",
+    "bidi",
+    "rtlGutter",
+    "docGrid",
+    "printerSettings",
+    "sectPrChange",
+];
+
 /// Merges known properties with preserved raw ones. Known ones win over raw duplicates.
 pub fn merge(order: &[&str], known: Vec<(&str, String)>, extra: &[String]) -> String {
     let rank = |name: &str| order.iter().position(|n| *n == name).unwrap_or(order.len());

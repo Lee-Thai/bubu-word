@@ -105,6 +105,19 @@ pub fn update(run: &mut Element, image: &Image) -> Option<()> {
     Some(())
 }
 
+/// Points to the picture from another part of the package.
+pub fn set_relationship(run: &mut Element, id: &str) -> Option<()> {
+    run.child_mut("w:drawing")?
+        .child_mut("wp:inline")?
+        .child_mut("a:graphic")?
+        .child_mut("a:graphicData")?
+        .child_mut("pic:pic")?
+        .child_mut("pic:blipFill")?
+        .child_mut("a:blip")?
+        .set_attr("r:embed", id.to_string());
+    Some(())
+}
+
 /// Number Word uses to tell drawings apart.
 pub fn set_number(run: &mut Element, number: u32) -> Option<()> {
     run.child_mut("w:drawing")?

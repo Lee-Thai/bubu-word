@@ -46,7 +46,14 @@ fn roundtrip(path: &str) -> Result<bool, DocxError> {
 
 fn counts(doc: &Document) -> BTreeMap<String, usize> {
     let mut out = BTreeMap::new();
-    count_blocks(&doc.blocks, &mut |name| *out.entry(name).or_insert(0) += 1);
+    let mut add = |name| *out.entry(name).or_insert(0) += 1;
+    count_blocks(&doc.blocks, &mut add);
+    for header in &doc.headers {
+        add(format!("{:?} {:?}", header.region, header.pages));
+        count_blocks(&header.blocks, &mut |name| {
+            add(format!("{name} in headers"))
+        });
+    }
     out
 }
 
@@ -59,6 +66,7 @@ fn count_blocks(blocks: &[Block], add: &mut dyn FnMut(String)) {
                     match inline {
                         Inline::Text(_) => add("runs".into()),
                         Inline::Image(_) => add("images".into()),
+                        Inline::Field(_) => add("page numbers".into()),
                         Inline::Opaque(o) => add(format!("kept inline {:?}", o.kind)),
                     }
                 }

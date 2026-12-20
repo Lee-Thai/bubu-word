@@ -1,13 +1,15 @@
 //! Turns a .docx package into the document model.
 
 mod body;
+mod field;
+pub mod headers;
 mod numbering;
 mod props;
 mod styles;
 mod table;
 mod table_styles;
 
-use bubu_docx_model::{Document, PageSetup};
+use bubu_docx_model::Document;
 
 use crate::image_file::ImageFormat;
 use crate::package::Package;
@@ -18,8 +20,8 @@ use crate::DocxError;
 const MAX_IMAGE_SIZE: u64 = 256 * 1024 * 1024;
 
 /// What the readers of the body need to know about the rest of the package.
-pub struct Context {
-    pub fonts: props::ThemeFonts,
+pub struct Context<'a> {
+    pub fonts: &'a props::ThemeFonts,
     /// Pictures the editor can show, as (relationship id, path).
     pub images: Vec<(String, String)>,
     /// Addresses of links, as (relationship id, url).
@@ -39,22 +41,47 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
     let numbering_part = related(&mut package, &path, "numbering")?;
     let settings = related(&mut package, &path, "settings")?;
 
-    let context = Context {
-        images: shown_images(&mut package, &path)?,
-        links: package.links(&path)?,
-        fonts,
-    };
-    let fonts = &context.fonts;
+    let headers = headers::read_headers(&mut package, &path, body, &fonts)?;
+    let context = part_context(&mut package, &path, &fonts)?;
 
     Ok(Document {
         blocks: body::read_blocks(body, &context),
-        styles: styles::read_styles(styles_part.as_ref(), fonts),
-        table_styles: table_styles::read_table_styles(styles_part.as_ref(), fonts),
+        styles: styles::read_styles(styles_part.as_ref(), &fonts),
+        table_styles: table_styles::read_table_styles(styles_part.as_ref(), &fonts),
         numbering: numbering::read_numbering(numbering_part.as_ref()),
-        page: body.child("w:sectPr").map(read_page).unwrap_or_default(),
+        page: headers::read_page(body),
+        headers: headers.into_iter().map(|h| h.content).collect(),
+        even_and_odd: settings
+            .as_ref()
+            .and_then(|s| s.child("w:evenAndOddHeaders"))
+            .is_some_and(|e| props::is_on(e.val())),
         tables_outdented: table::tables_outdented(settings.as_ref()),
         spacing_added: props::spacing_added(settings.as_ref()),
     })
+}
+
+/// Every part has pictures and links of its own.
+fn part_context<'a>(
+    package: &mut Package,
+    path: &str,
+    fonts: &'a props::ThemeFonts,
+) -> Result<Context<'a>, DocxError> {
+    Ok(Context {
+        images: shown_images(package, path)?,
+        links: package.links(path)?,
+        fonts,
+    })
+}
+
+/// What the writer compares with, to leave unchanged headers alone.
+pub fn stored_headers(
+    package: &mut Package,
+    document: &str,
+    body: &Element,
+) -> Result<Vec<headers::Stored>, DocxError> {
+    let theme = related(package, document, "theme")?;
+    let fonts = props::ThemeFonts::read(theme.as_ref());
+    headers::read_headers(package, document, body, &fonts)
 }
 
 /// Metafiles and other formats webviews cannot draw are left out.
@@ -83,25 +110,5 @@ fn related(
     match package.related_path(document, kind)? {
         Some(path) => package.part(&path),
         None => Ok(None),
-    }
-}
-
-fn read_page(section: &Element) -> PageSetup {
-    let default = PageSetup::default();
-    let get = |element: &str, attr: &str, fallback: u32| {
-        section
-            .child(element)
-            .and_then(|e| props::int(e.attr(attr)))
-            // A negative margin only tells Word how headers overlap the text.
-            .map(i32::unsigned_abs)
-            .unwrap_or(fallback)
-    };
-    PageSetup {
-        width: get("w:pgSz", "w:w", default.width).max(1440),
-        height: get("w:pgSz", "w:h", default.height).max(1440),
-        margin_top: get("w:pgMar", "w:top", default.margin_top),
-        margin_right: get("w:pgMar", "w:right", default.margin_right),
-        margin_bottom: get("w:pgMar", "w:bottom", default.margin_bottom),
-        margin_left: get("w:pgMar", "w:left", default.margin_left),
     }
 }

@@ -61,19 +61,15 @@ fn show_link(url: &str) -> bool {
 
 #[cfg(windows)]
 fn show_link(url: &str) -> bool {
-    use windows::core::{w, HSTRING};
+    open_with_system(&windows::core::HSTRING::from(url))
+}
+
+#[cfg(windows)]
+pub fn open_with_system(target: &windows::core::HSTRING) -> bool {
+    use windows::core::w;
     use windows::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
     // SAFETY: all strings live until the call returns.
-    let result = unsafe {
-        ShellExecuteW(
-            None,
-            w!("open"),
-            &HSTRING::from(url),
-            None,
-            None,
-            SW_SHOWNORMAL,
-        )
-    };
+    let result = unsafe { ShellExecuteW(None, w!("open"), target, None, None, SW_SHOWNORMAL) };
     // Values up to 32 are errors.
     result.0 as usize > 32
 }

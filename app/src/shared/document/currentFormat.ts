@@ -36,7 +36,8 @@ function marksAtSelection(state: EditorState): readonly Mark[] {
   if (empty) return state.storedMarks ?? $from.marks();
   let marks: readonly Mark[] | null = null;
   selectedNodes(state.doc, state.selection, (node) => {
-    if (marks === null && node.isText) marks = node.marks;
+    const shows = node.isText || node.type.name === "pageField";
+    if (marks === null && shows) marks = node.marks;
     return marks === null;
   });
   return marks ?? $from.marks();

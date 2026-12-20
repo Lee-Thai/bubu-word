@@ -1,0 +1,116 @@
+.page-field::before {
+  content: attr(data-text);
+}
+
+.region .page-field[data-kind="page"]::before,
+.header-sheet .page-field[data-kind="page"]::before {
+  content: var(--page-number);
+}
+
+.region .page-field[data-kind="pages"]::before,
+.header-sheet .page-field[data-kind="pages"]::before {
+  content: var(--page-count);
+}
+
+.region {
+  position: absolute;
+  /* Scrolling to it shows the margin around it as well. */
+  scroll-margin: calc(4 * var(--space-6)) 0;
+  opacity: 0.55;
+}
+
+.region[data-hidden] {
+  visibility: hidden;
+}
+
+.region[data-active] {
+  z-index: 1;
+  opacity: 1;
+}
+
+/* The text waits in the background, as in Word. */
+.page[data-region] > .page-text {
+  opacity: 0.45;
+}
+
+.page[data-region] > .page-text .doc-content,
+.page[data-region] > .page-text .doc-content * {
+  cursor: default;
+}
+
+.region-edge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--color-primary);
+  pointer-events: none;
+}
+
+.region-edge.header {
+  top: var(--edge-top);
+}
+
+.region-edge.footer {
+  bottom: var(--edge-bottom);
+}
+
+.region-edge span {
+  position: absolute;
+  left: var(--space-4);
+  padding: 2px var(--space-2);
+  background: var(--color-primary-soft);
+  color: var(--color-primary-on-soft);
+  font: var(--font-size-xs) sans-serif;
+}
+
+.region-edge.header span {
+  top: 0;
+  border-radius: 0 0 var(--radius-sm) var(--radius-sm);
+}
+
+.region-edge.footer span {
+  bottom: 1px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+}
+
+.header-sheets {
+  display: none;
+}
+
+@media print {
+  .regions {
+    display: none;
+  }
+
+  .page > .page-text {
+    opacity: 1 !important;
+  }
+
+  :root[data-printing="headers"] #root {
+    display: none;
+  }
+
+  .header-sheets {
+    display: block;
+  }
+
+  .header-sheet {
+    position: relative;
+    overflow: hidden;
+    break-after: page;
+    break-inside: avoid;
+    color: var(--color-doc-text);
+  }
+
+  .header-sheet:last-child {
+    break-after: auto;
+  }
+
+  .header-sheet > div {
+    position: absolute;
+  }
+
+  .header-sheet .page-break {
+    display: none;
+  }
+}

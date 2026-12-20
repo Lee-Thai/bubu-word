@@ -35,7 +35,7 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
 
   if (!page) return <div className="ruler" />;
   const width = twipsToPx(page.width) * zoom;
-  const left = twipsToPx(page.marginLeft) * zoom;
+  const left = twipsToPx(page.marginLeft + page.gutter) * zoom;
   const right = twipsToPx(page.marginRight) * zoom;
   const unit = CM * zoom;
   const marks = [];

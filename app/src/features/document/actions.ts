@@ -5,7 +5,7 @@ import {
   saveDocument,
   type OpenedDocument,
 } from "../../ipc/document";
-import { exportPdf, printDocument } from "../../ipc/print";
+import { finishPdf, printDocument, startPdf } from "../../ipc/print";
 import { discardRecovery, findRecovery, restoreRecovery } from "../../ipc/recovery";
 import { quit } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
@@ -13,6 +13,8 @@ import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useDocumentStatus } from "../../shared/state/documentStatus";
 import { showError } from "../../shared/state/errorDialog";
 import { useEditorBridge } from "../../shared/state/editorBridge";
+import { effectivePage, usePageRoom } from "../../shared/state/pageRoom";
+import { leaveRegion } from "../../shared/state/region";
 import { cancelAutosave, dropRecoveryCopy, enqueue } from "./autosave";
 import { useDocumentStore, type UnsavedAnswer } from "./documentStore";
 import { suggestName } from "./suggestName";
@@ -68,6 +70,26 @@ async function resolveUnsaved(): Promise<boolean> {
   return answer === "discard";
 }
 
+/** Writes a PDF, or goes to the printer when there is no name for a file. */
+async function print(suggestedName: string | null) {
+  const { page: setup } = useDocumentInfo.getState();
+  const { layOutHeaders } = useEditorBridge.getState();
+  if (!setup || !layOutHeaders) return;
+  const { header, footer } = usePageRoom.getState();
+  const page = effectivePage(setup, header, footer);
+  if (suggestedName === null && useDocumentInfo.getState().headers.length === 0) {
+    return printDocument(page);
+  }
+  const count = await startPdf({ page, suggestedName });
+  if (count === null) return;
+  const sheets = await layOutHeaders(count);
+  try {
+    await finishPdf({ page, headers: sheets?.page ?? null });
+  } finally {
+    sheets?.remove();
+  }
+}
+
 export const documentActions = {
   create: () =>
     exclusive(async () => {
@@ -98,8 +120,8 @@ export const documentActions = {
 
   print: () =>
     exclusive(async () => {
-      const { page } = useDocumentInfo.getState();
-      if (page) await printDocument(page);
+      leaveRegion();
+      await print(null);
     }, vi.document.printFailed),
 
   exportPdf: () =>
@@ -107,10 +129,8 @@ export const documentActions = {
       const document = useEditorBridge.getState().readDocument?.();
       if (!document) return;
       const { name } = useDocumentStatus.getState();
-      await exportPdf({
-        page: document.page,
-        suggestedName: name ?? suggestName(document),
-      });
+      leaveRegion();
+      await print(name ?? suggestName(document));
     }, vi.document.pdfFailed),
 
   quit: () =>

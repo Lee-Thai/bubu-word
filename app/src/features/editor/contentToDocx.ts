@@ -37,6 +37,12 @@ function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
       lastKey = "";
       continue;
     }
+    if (node.type === "pageField") {
+      const { code, text } = node.attrs as { code: string; text: string };
+      out.push({ type: "field", code, text, props: runProps(node.marks) });
+      lastKey = "";
+      continue;
+    }
     const text = BREAKS[node.type ?? ""] ?? node.text ?? "";
     const props = runProps(node.marks);
     const link = linkOf(node.marks);

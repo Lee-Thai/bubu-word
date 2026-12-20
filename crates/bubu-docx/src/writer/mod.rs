@@ -1,10 +1,12 @@
 //! Writes the document model into an existing .docx package.
 
 mod body;
+mod headers;
 mod images;
 mod links;
 mod numbering;
 mod props;
+mod sections;
 mod styles;
 mod table;
 
@@ -13,6 +15,8 @@ use bubu_docx_model::Document;
 pub use images::Images;
 
 use crate::package::Package;
+use crate::reader::headers::read_page;
+use crate::reader::stored_headers;
 use crate::xml::{Element, Node};
 use crate::DocxError;
 
@@ -20,12 +24,13 @@ use crate::DocxError;
 struct Parts {
     pictures: images::Pictures,
     links: links::Links,
+    sections: sections::Sections,
 }
 
 /// Writes `doc` into a copy of `base`, the package the document was opened from.
 ///
-/// Only the body, and any new styles or lists, are replaced. Headers, images, settings
-/// and everything else in the package are copied unchanged.
+/// Only the body, changed headers and any new styles or lists are replaced. Images,
+/// settings and everything else in the package are copied unchanged.
 pub fn write_docx_bytes(doc: &Document, base: &[u8]) -> Result<Vec<u8>, DocxError> {
     write_docx_with_images(doc, base, &Images::new())
 }
@@ -39,9 +44,19 @@ pub fn write_docx_with_images(
     let mut package = Package::open(base)?;
     let path = package.document_path()?;
     let mut root = package.part(&path)?.ok_or(DocxError::MissingDocumentPart)?;
+    let body = root.child("w:body").ok_or(DocxError::MissingDocumentPart)?;
+    let old_page = read_page(body);
+    let stored = stored_headers(&mut package, &path, body)?;
+    let references = headers::write_headers(&mut package, &path, &root, doc, &stored, images)?;
+    for header in &stored {
+        if let Some(part) = package.part(&header.path)? {
+            headers::add_namespaces(&mut root, &part);
+        }
+    }
     let mut parts = Parts {
-        pictures: images::Pictures::new(&mut package, &path, &root, doc, images)?,
-        links: links::Links::new(&mut package, &path, doc)?,
+        pictures: images::Pictures::new(&mut package, &path, &root, &doc.blocks, images)?,
+        links: links::Links::new(&mut package, &path, &doc.blocks)?,
+        sections: sections::Sections::new(old_page, doc.page, references),
     };
     let body = root
         .children
@@ -54,7 +69,7 @@ pub fn write_docx_with_images(
 
     let last_section = body.child("w:sectPr").map(Element::to_xml);
     let mut xml = body::write_blocks(&doc.blocks, &mut parts);
-    xml.push_str(&last_section.unwrap_or_default());
+    xml.push_str(&parts.sections.last(last_section));
     body.children = vec![Node::Raw(xml)];
     package.set_part(&path, &root);
     // Raw XML came back from the editor: never save a file that cannot be opened again.

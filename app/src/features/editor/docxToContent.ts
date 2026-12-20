@@ -23,6 +23,10 @@ function inlineToNodes(inline: DocxInline): JSONContent[] {
     const { type, ...attrs } = inline;
     return [{ type, attrs }];
   }
+  if (inline.type === "field") {
+    const { code, text, props } = inline;
+    return [{ type: "pageField", attrs: { code, text }, marks: marksFor(props) }];
+  }
   const marks = marksOf(inline);
   return inline.text
     .split(/([\n\f])/)
@@ -62,11 +66,14 @@ function blockToNode(block: DocxBlock): JSONContent {
   };
 }
 
-/** Converts the document model from Rust into editor JSON. */
-export function docxToContent(doc: Pick<DocxDocument, "blocks">): JSONContent {
+/** Converts the document model from Rust, or the blocks of a header, into editor JSON. */
+export function docxToContent(
+  doc: Pick<DocxDocument, "blocks"> & Partial<Pick<DocxDocument, "page" | "headers">>,
+): JSONContent {
   const content = doc.blocks.map(blockToNode);
   return {
     type: "doc",
+    attrs: { page: doc.page ?? null, headers: doc.headers ?? null },
     content: content.length > 0 ? content : [{ type: "paragraph" }],
   };
 }

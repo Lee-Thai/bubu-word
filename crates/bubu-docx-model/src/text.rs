@@ -45,6 +45,7 @@ impl Paragraph {
             .map(|inline| match inline {
                 Inline::Text(run) => run.text.as_str(),
                 Inline::Image(_) => "",
+                Inline::Field(field) => field.text.as_str(),
                 Inline::Opaque(o) => o.text.as_str(),
             })
             .collect();
