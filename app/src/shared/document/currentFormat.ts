@@ -69,6 +69,16 @@ export function listLevel(list: ListRef) {
   return def?.levels[list.level];
 }
 
+/** What the styles alone give a text with these marks. */
+export function inheritedRun(styleId: string | null | undefined, marks: readonly Mark[]): RunProps {
+  const { styles } = useDocumentInfo.getState();
+  const id =
+    marks.find((m) => m.type.name === "runStyle")?.attrs.charStyle ??
+    marks.find((m) => m.type.name === "link")?.attrs.charStyle;
+  const charStyle = styles.find((s) => s.kind === "character" && s.id === id);
+  return { ...paragraphStyle(styles, styleId)?.run, ...charStyle?.run };
+}
+
 /** Formatting at the start of the selection, with styles taken into account. */
 export function currentFormat(state: EditorState): CurrentFormat {
   const { styles } = useDocumentInfo.getState();
@@ -77,9 +87,7 @@ export function currentFormat(state: EditorState): CurrentFormat {
   const marks = marksAtSelection(state);
   const run = marks.find((m) => m.type.name === "runStyle")?.attrs ?? {};
   const style = paragraphStyle(styles, attrs.style);
-  const charId = run.charStyle ?? marks.find((m) => m.type.name === "link")?.attrs.charStyle;
-  const charStyle = styles.find((s) => s.kind === "character" && s.id === charId);
-  const inherited: RunProps = { ...style?.run, ...charStyle?.run };
+  const inherited = inheritedRun(attrs.style, marks);
   const list = paragraph ? effectiveList(paragraph) : null;
   const toggled = (kind: Toggle) =>
     marks.some((m) => m.type.name === kind) ||
