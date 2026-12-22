@@ -53,8 +53,8 @@
     break-after: page;
   }
 
-  .doc-content td.selectedCell::after {
-    display: none;
+  .doc-content td.selectedCell {
+    background-image: none;
   }
 
   .doc-content .ProseMirror-selectednode {

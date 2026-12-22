@@ -8,6 +8,16 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
+test("no cell is positioned, as its background would cover the borders", () => {
+  const style = document.createElement("style");
+  style.textContent = css;
+  document.head.append(style);
+  document.body.innerHTML =
+    '<div class="doc-content"><table><tr><td></td><td class="selectedCell"></td></tr></table></div>';
+  const cells = [...document.querySelectorAll("td")].map((td) => getComputedStyle(td).position);
+  expect(cells).toEqual(["static", "static"]);
+});
+
 test("lines end at the last letter, with and without the focus", () => {
   // Like in the app, where TipTap adds its rules after ours.
   const ours = document.createElement("style");

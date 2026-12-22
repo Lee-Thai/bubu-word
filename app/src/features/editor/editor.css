@@ -214,17 +214,15 @@
 
 .doc-content td {
   box-sizing: border-box;
-  position: relative;
   vertical-align: top;
 }
 
-.doc-content td.selectedCell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--color-primary);
-  opacity: 0.2;
-  pointer-events: none;
+/*
+ * A layer on the background of the cell. Cells must not be positioned, not even for this:
+ * WebKit draws the background of a positioned cell over the borders.
+ */
+.doc-content td.selectedCell {
+  background-image: linear-gradient(var(--color-cell-selection), var(--color-cell-selection));
 }
 
 .doc-content.at-column-border,

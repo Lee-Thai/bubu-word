@@ -21,6 +21,7 @@ Nguồn: artifact Word Clone - Design (`design/Tokens.dc.html`). Copy các giá 
 | `--color-doc-text` | `#111827` | Chữ trong trang tài liệu |
 | `--color-highlight` | `#FEF08A` | Highlight mặc định |
 | `--color-danger` | `#DC2626` | Gạch chân màu đỏ (nút A) |
+| `--color-cell-selection` | `#2563EB`, 20% | Lớp phủ ô bảng đang chọn |
 | `--color-window-red` | `#FCA5A5` | Nút đóng cửa sổ |
 | `--color-window-yellow` | `#FDE68A` | Nút thu nhỏ |
 | `--color-window-green` | `#86EFAC` | Nút phóng to |
