@@ -5,6 +5,7 @@ import { expect, it, describe } from "vitest";
 import type { Border, DocxBlock, DocxTable } from "../../../ipc/types";
 import { openInEditor, testDocument, textBlock } from "../testing";
 import { moveBorder } from "./resize";
+import { inlineText } from "../../../shared/document/text";
 
 const PEN: Border = { style: "single", size: 8, color: "FF0000" };
 const NIL: Border = { style: "nil", size: 0 };
@@ -12,7 +13,7 @@ const NIL: Border = { style: "nil", size: 0 };
 const tableOf = (blocks: DocxBlock[]) => blocks.find((b) => b.type === "table") as DocxTable;
 
 function textOf(block: DocxBlock): string {
-  return block.type === "paragraph" ? block.content.map((c) => c.text).join("") : "";
+  return block.type === "paragraph" ? block.content.map(inlineText).join("") : "";
 }
 
 /** Cell texts, row by row. */
@@ -91,11 +92,18 @@ describe("inserting", () => {
   });
 
   it("nests a table inside a cell", () => {
-    const { editor, blocks } = open(ABC(), textBlock(""));
+    const outer = ABC();
+    outer.props.cellMargins = { left: 108, right: 108 };
+    const { editor, blocks } = open(outer, textBlock(""));
     put(editor, "c");
     editor.commands.insertTable(1, 2);
     const inner = tableOf(tableOf(blocks()).rows[0].cells[2].blocks);
     expect(inner.grid).toEqual([1392, 1392]);
+  });
+
+  it("shows no space beside the text when no style sets any, as Word", () => {
+    const { editor } = open(ABC(), textBlock(""));
+    expect(editor.view.dom.querySelector("td")!.style.padding).toMatch(/^0(px)?( 0(px)?)*$/);
   });
 });
 

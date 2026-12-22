@@ -45,7 +45,7 @@
 
 .table-picker-error {
   max-width: 200px;
-  margin: 0;
+  margin: 0 0 var(--space-1);
   color: var(--color-danger);
 }
 

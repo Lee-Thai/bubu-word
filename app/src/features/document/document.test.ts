@@ -9,6 +9,7 @@ import { useDocumentStatus } from "../../shared/state/documentStatus";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { documentActions } from "./actions";
 import { startAutosave } from "./autosave";
+import { useErrorDialog } from "../../shared/state/errorDialog";
 import { useDocumentStore } from "./documentStore";
 import { suggestName } from "./suggestName";
 
@@ -18,8 +19,10 @@ const doc = (text: string): DocxDocument => ({
     { type: "paragraph", props: {}, content: [{ type: "text", text, props: {} }] },
   ],
   styles: [],
-  tableStyles: [], tablesOutdented: false, numbering: [],
-  page: { width: 1, height: 1, marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0 },
+  tableStyles: [], tablesOutdented: false, defaultTab: 720, spacingAdded: false, numbering: [],
+  page: { width: 1, height: 1, marginTop: 0, marginRight: 0, marginBottom: 0, marginLeft: 0,
+    gutter: 0, headerDistance: 0, footerDistance: 0, titlePage: false, numberFormat: "decimal" },
+  headers: [], evenAndOdd: false,
 });
 
 const replies: Record<string, unknown> = {};
@@ -40,7 +43,8 @@ beforeEach(() => {
     save_document: { name: "Đã lưu" },
   });
   useEditorBridge.setState({ readDocument: () => doc("Hợp đồng") });
-  useDocumentStore.setState({ askUnsaved: null, error: null, recoverable: null });
+  useDocumentStore.setState({ askUnsaved: null, recoverable: null });
+  useErrorDialog.setState({ error: null });
   status().reset("Cũ");
 });
 
@@ -78,7 +82,7 @@ describe("unsaved changes", () => {
       expect(calls()).not.toContain("open_document");
       expect(status().dirty).toBe(true);
     }
-    expect(useDocumentStore.getState().error?.message).toMatch(/đầy/);
+    expect(useErrorDialog.getState().error?.message).toMatch(/đầy/);
   });
 });
 

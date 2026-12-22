@@ -1,4 +1,5 @@
 .page {
+  position: relative;
   box-sizing: border-box;
   flex: none;
   background: var(--color-surface);
@@ -17,10 +18,27 @@
 .doc-content,
 .doc-content:focus-visible {
   outline: none;
-  white-space: pre-wrap;
   overflow-wrap: break-word;
-  /* Default tab stops are 1.27 cm apart. */
+  /* Until `tabs/layout.ts` has placed them. */
   tab-size: 48px;
+  /* What fills a tab, drawn at the baseline. */
+  --dots: 0.28em 0.14em repeat-x radial-gradient(circle, currentColor 0.05em, transparent 0.065em);
+  --leader-dot: left bottom 0.16em / var(--dots);
+  --leader-middleDot: left bottom 0.42em / var(--dots);
+  --leader-hyphen: left bottom 0.42em / 0.36em 0.07em repeat-x
+    linear-gradient(90deg, currentColor 70%, transparent 70%);
+  --leader-underscore: left bottom 0.1em / 100% 0.06em no-repeat
+    linear-gradient(currentColor, currentColor);
+  --leader-heavy: left bottom 0.08em / 100% 0.11em no-repeat
+    linear-gradient(currentColor, currentColor);
+}
+
+/*
+ * Stronger than the rule of TipTap. With its `break-spaces`, the space at the end of a line
+ * takes room, and justified text does not reach the margin.
+ */
+.doc-content.doc-content {
+  white-space: pre-wrap;
 }
 
 .doc-content p {
@@ -72,6 +90,101 @@
   text-decoration-style: wavy;
 }
 
+/* Lines around a paragraph. The variables come from `bordersCss`. */
+.doc-content p::after {
+  content: var(--border-box, none);
+  position: absolute;
+  top: var(--before, var(--space-before, 0));
+  right: var(--border-out-right, 0);
+  bottom: var(--after, var(--space-after, 0));
+  left: var(--border-out-left, 0);
+  border-top: var(--border-top, none);
+  border-right: var(--border-right, none);
+  border-bottom: var(--border-bottom, none);
+  border-left: var(--border-left, none);
+  pointer-events: none;
+}
+
+/* Spacing that is left next to a neighbor. See `extensions/spacing.ts`. */
+.doc-content p.spacing-before {
+  padding-top: calc(var(--before) + var(--room-top, 0px)) !important;
+}
+
+.doc-content p.spacing-after {
+  padding-bottom: calc(var(--after) + var(--room-bottom, 0px)) !important;
+}
+
+/* The distance between text and lines is only wanted at the ends of a shared box. */
+.doc-content p.joins-next {
+  padding-bottom: calc(var(--after, var(--space-after, 0px)) + var(--between-room, 0px)) !important;
+}
+
+.doc-content p.joins-previous {
+  padding-top: var(--before, var(--space-before, 0)) !important;
+}
+
+.doc-content p.joins-next::after {
+  bottom: 0;
+  border-bottom: var(--border-between, none);
+}
+
+.doc-content p.joins-previous::after {
+  top: 0;
+  border-top: none;
+}
+
+/* Text after the break is on the next page, so it starts on a new line here. */
+.page-break {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-subtle);
+  font: var(--font-size-xs) sans-serif;
+  text-indent: 0;
+  cursor: default;
+}
+
+.page-break::before,
+.page-break::after {
+  content: "";
+  flex: 1;
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+/*
+ * Word keeps the end of the paragraph on the line of the break. The line the editor
+ * adds there would be an empty one on the next page.
+ */
+.page-break ~ img.ProseMirror-separator,
+.page-break ~ br.ProseMirror-trailingBreak {
+  /* The editor brings its own rule for the first one, with the same weight. */
+  display: none !important;
+}
+
+.doc-content a {
+  color: inherit;
+  text-decoration: inherit;
+  cursor: text;
+}
+
+/* A click on a line goes to its heading. */
+.toc a {
+  cursor: pointer;
+}
+
+/* Word stores the link style in these lines but does not show it. */
+.doc-content .toc a[data-char-style] {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+@media screen {
+  .toc:hover {
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+  }
+}
+
 /* Super- and subscript must not change the line height. */
 .doc-super,
 .doc-sub {
@@ -101,17 +214,15 @@
 
 .doc-content td {
   box-sizing: border-box;
-  position: relative;
   vertical-align: top;
 }
 
-.doc-content td.selectedCell::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--color-primary);
-  opacity: 0.2;
-  pointer-events: none;
+/*
+ * A layer on the background of the cell. Cells must not be positioned, not even for this:
+ * WebKit draws the background of a positioned cell over the borders.
+ */
+.doc-content td.selectedCell {
+  background-image: linear-gradient(var(--color-cell-selection), var(--color-cell-selection));
 }
 
 .doc-content.at-column-border,
@@ -182,4 +293,12 @@
 
 .doc-content .ProseMirror-selectednode {
   outline: 2px solid var(--color-primary);
+}
+
+/* While the format painter waits for text. The brush is the one of its button. */
+[data-painting] .doc-content[contenteditable="true"] {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 18 18' fill='white' stroke='black'%3E%3Cpath d='M3 2.5h10v4H3zM7.8 11.5h2.4v4H7.8z'/%3E%3Cpath fill='none' d='M13 4.5h2.5V9H9v2.5'/%3E%3C/svg%3E")
+      3 3,
+    copy;
 }

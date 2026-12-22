@@ -1,5 +1,6 @@
 use std::path::PathBuf;
 
+use bubu_docx::{write_docx_with_images, Images};
 use bubu_docx_model::Document;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
@@ -97,6 +98,7 @@ pub fn open_document(
     let file = OpenFile {
         base,
         path: Some(path),
+        images: Images::new(),
     };
     activate(&app, &session, file).map(Some)
 }
@@ -111,7 +113,7 @@ pub fn save_document(
     save_as: bool,
     suggested_name: String,
 ) -> CommandResult<Option<Saved>> {
-    let OpenFile { base, path } = session.file().clone();
+    let OpenFile { base, path, images } = session.file().clone();
     let path = match path {
         Some(path) if !save_as => path,
         current => {
@@ -122,7 +124,7 @@ pub fn save_document(
             }
         }
     };
-    let bytes = bubu_docx::write_docx_bytes(&document, &base)?;
+    let bytes = write_docx_with_images(&document, &base, &images)?;
     bubu_storage::write_atomic(&path, &bytes)?;
     let name = display_name(&path);
     set_title(&app, Some(&name));

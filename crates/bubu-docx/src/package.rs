@@ -16,7 +16,7 @@ const REL_NS: &str = "http://schemas.openxmlformats.org/package/2006/relationshi
 pub struct Package<'a> {
     archive: ZipArchive<Cursor<&'a [u8]>>,
     /// Parts to replace or add, in order.
-    changes: Vec<(String, String)>,
+    changes: Vec<(String, Vec<u8>)>,
 }
 
 impl<'a> Package<'a> {
@@ -29,7 +29,7 @@ impl<'a> Package<'a> {
 
     pub fn part(&mut self, name: &str) -> Result<Option<Element>, DocxError> {
         if let Some((_, content)) = self.changes.iter().find(|(n, _)| n == name) {
-            return xml::parse(content).map(Some);
+            return xml::parse(&String::from_utf8_lossy(content)).map(Some);
         }
         let file = match self.archive.by_name(name) {
             Ok(f) => f,
@@ -49,8 +49,33 @@ impl<'a> Package<'a> {
             "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>\n{}",
             root.to_xml()
         );
+        self.set_bytes(name, content.into_bytes());
+    }
+
+    pub fn set_bytes(&mut self, name: &str, content: Vec<u8>) {
         self.changes.retain(|(n, _)| n != name);
         self.changes.push((name.to_string(), content));
+    }
+
+    /// Content of any part, up to `limit` bytes.
+    pub fn bytes(&mut self, name: &str, limit: u64) -> Result<Option<Vec<u8>>, DocxError> {
+        let file = match self.archive.by_name(name) {
+            Ok(f) => f,
+            Err(zip::result::ZipError::FileNotFound) => return Ok(None),
+            Err(e) => return Err(e.into()),
+        };
+        let mut content = Vec::new();
+        file.take(limit).read_to_end(&mut content)?;
+        Ok(Some(content))
+    }
+
+    pub fn contains(&self, name: &str) -> bool {
+        self.archive.index_for_name(name).is_some()
+    }
+
+    /// Whether the part came in with a change.
+    pub fn is_added(&self, name: &str) -> bool {
+        self.changes.iter().any(|(n, _)| n == name)
     }
 
     /// Path of the main document part. Usually, but not always, `word/document.xml`.
@@ -78,28 +103,18 @@ impl<'a> Package<'a> {
     /// Registers a new XML part next to the main document and returns its path.
     pub fn add_related_part(&mut self, document: &str, kind: &str) -> Result<String, DocxError> {
         let path = resolve(folder(document), &format!("{kind}.xml"));
-        let rels_name = rels_path(document);
-        let mut rels = self.part(&rels_name)?.unwrap_or_else(|| Element {
-            name: "Relationships".into(),
-            attrs: vec![("xmlns".into(), REL_NS.into())],
-            children: vec![],
-        });
-        let mut n = rels.children.len() + 1;
-        while rels
-            .elements()
-            .any(|r| r.attr("Id") == Some(&format!("rIdBubu{n}")))
-        {
-            n += 1;
-        }
-        rels.children.push(element(
-            "Relationship",
-            &[
-                ("Id", &format!("rIdBubu{n}")),
-                ("Type", &format!("{REL_BASE}/{kind}")),
-                ("Target", &format!("{kind}.xml")),
-            ],
-        ));
-        self.set_part(&rels_name, &rels);
+        self.add_part(document, kind, &path)?;
+        Ok(path)
+    }
+
+    /// Registers a new XML part and returns the id of its relationship.
+    pub fn add_part(
+        &mut self,
+        document: &str,
+        kind: &str,
+        path: &str,
+    ) -> Result<String, DocxError> {
+        let id = self.add_relationship(document, kind, path)?;
 
         let mut types = self
             .part("[Content_Types].xml")?
@@ -117,7 +132,138 @@ impl<'a> Package<'a> {
             ],
         ));
         self.set_part("[Content_Types].xml", &types);
-        Ok(path)
+        Ok(id)
+    }
+
+    /// A path next to the main document that is still free, such as `word/header3.xml`.
+    pub fn free_path(&self, document: &str, kind: &str) -> String {
+        (1..)
+            .map(|n| resolve(folder(document), &format!("{kind}{n}.xml")))
+            .find(|path| !self.contains(path) && !self.is_added(path))
+            .expect("there are more numbers than files")
+    }
+
+    /// Path of the part a relationship of the main document leads to.
+    pub fn target(&mut self, document: &str, id: &str) -> Result<Option<String>, DocxError> {
+        let rels = self.part(&rels_path(document))?;
+        Ok(rels.and_then(|rels| {
+            let rel = rels.elements().find(|r| r.attr("Id") == Some(id))?;
+            if rel.attr("TargetMode") == Some("External") {
+                return None;
+            }
+            Some(resolve(folder(document), rel.attr("Target")?))
+        }))
+    }
+
+    /// Adds a relationship to a part of the package and returns its id.
+    pub fn add_relationship(
+        &mut self,
+        document: &str,
+        kind: &str,
+        path: &str,
+    ) -> Result<String, DocxError> {
+        // A path from the root of the package works from any folder.
+        let target = match path.strip_prefix(&format!("{}/", folder(document))) {
+            Some(relative) => relative.to_string(),
+            None => format!("/{path}"),
+        };
+        self.push_relationship(document, kind, &target, false)
+    }
+
+    /// Adds the address of a link and returns its id.
+    pub fn add_link(&mut self, document: &str, url: &str) -> Result<String, DocxError> {
+        self.push_relationship(document, "hyperlink", url, true)
+    }
+
+    fn push_relationship(
+        &mut self,
+        document: &str,
+        kind: &str,
+        target: &str,
+        external: bool,
+    ) -> Result<String, DocxError> {
+        let rels_name = rels_path(document);
+        let mut rels = self.part(&rels_name)?.unwrap_or_else(|| Element {
+            name: "Relationships".into(),
+            attrs: vec![("xmlns".into(), REL_NS.into())],
+            children: vec![],
+        });
+        let mut n = rels.children.len() + 1;
+        while rels
+            .elements()
+            .any(|r| r.attr("Id") == Some(&format!("rIdBubu{n}")))
+        {
+            n += 1;
+        }
+        let id = format!("rIdBubu{n}");
+        let kind = format!("{REL_BASE}/{kind}");
+        let mut attrs = vec![("Id", id.as_str()), ("Type", &kind), ("Target", target)];
+        if external {
+            attrs.push(("TargetMode", "External"));
+        }
+        rels.children.push(element("Relationship", &attrs));
+        self.set_part(&rels_name, &rels);
+        Ok(id)
+    }
+
+    /// Pictures the main document refers to, as (relationship id, path).
+    pub fn images(&mut self, document: &str) -> Result<Vec<(String, String)>, DocxError> {
+        let Some(rels) = self.part(&rels_path(document))? else {
+            return Ok(vec![]);
+        };
+        Ok(rels
+            .elements()
+            .filter(|r| r.attr("Type").is_some_and(|t| t.ends_with("/image")))
+            .filter(|r| r.attr("TargetMode") != Some("External"))
+            .filter_map(|r| {
+                let path = resolve(folder(document), r.attr("Target")?);
+                Some((r.attr("Id")?.to_string(), path))
+            })
+            .collect())
+    }
+
+    /// Addresses the main document links to, as (relationship id, url).
+    pub fn links(&mut self, document: &str) -> Result<Vec<(String, String)>, DocxError> {
+        let rels = self.part(&rels_path(document))?;
+        Ok(rels
+            .iter()
+            .flat_map(Element::elements)
+            .filter(|r| r.attr("Type").is_some_and(|t| t.ends_with("/hyperlink")))
+            .filter(|r| r.attr("TargetMode") == Some("External"))
+            .filter_map(|r| Some((r.attr("Id")?.to_string(), r.attr("Target")?.to_string())))
+            .collect())
+    }
+
+    /// Stores a picture, refers to it from the main document and returns the id.
+    pub fn add_image(
+        &mut self,
+        document: &str,
+        path: &str,
+        mime: &str,
+        content: Vec<u8>,
+    ) -> Result<String, DocxError> {
+        self.set_bytes(path, content);
+        let extension = path.rsplit('.').next().unwrap_or_default();
+        let mut types = self
+            .part("[Content_Types].xml")?
+            .ok_or(DocxError::MissingDocumentPart)?;
+        let known = types.elements().any(|e| {
+            e.name == "Default"
+                && e.attr("Extension")
+                    .is_some_and(|x| x.eq_ignore_ascii_case(extension))
+        });
+        if !known {
+            // Defaults come before overrides.
+            types.children.insert(
+                0,
+                element(
+                    "Default",
+                    &[("Extension", extension), ("ContentType", mime)],
+                ),
+            );
+            self.set_part("[Content_Types].xml", &types);
+        }
+        self.add_relationship(document, "image", path)
     }
 
     /// Writes a new archive. Unchanged parts are copied byte for byte.
@@ -132,14 +278,14 @@ impl<'a> Package<'a> {
                 Some(at) => {
                     let (_, content) = self.changes.remove(at);
                     out.start_file(name, options)?;
-                    out.write_all(content.as_bytes())?;
+                    out.write_all(&content)?;
                 }
                 None => out.raw_copy_file(file)?,
             }
         }
         for (name, content) in self.changes {
             out.start_file(name, options)?;
-            out.write_all(content.as_bytes())?;
+            out.write_all(&content)?;
         }
         Ok(out.finish()?.into_inner())
     }

@@ -140,6 +140,7 @@ fn reads_table_styles_below_the_default_paragraph_style() {
     assert_eq!(doc.table_styles.len(), 2, "the file has its own Table Grid");
     let grid = &doc.table_styles[1];
     assert_eq!(grid.cell_margins.left, Some(70));
+    assert_eq!(grid.cell_margins.right, Some(0), "Word adds none by itself");
     assert_eq!(grid.borders.top.as_ref().unwrap().size, 4);
     assert_eq!(grid.paragraph.space_after, Some(0));
     assert_eq!(grid.paragraph.line.unwrap().value, 259);

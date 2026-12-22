@@ -5,6 +5,7 @@ import { currentFormat, type Toggle } from "../../../shared/document/currentForm
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { cssText, runCss } from "../cssProps";
 import { updateParagraphMarks } from "./paragraphMark";
+import { setCharacter } from "./toggleCharacter";
 
 export interface RunStyleAttrs {
   font?: string | null;
@@ -141,21 +142,21 @@ export const RunStyle = Mark.create({
         (kind) =>
         ({ chain, state, tr }) => {
           const format = currentFormat(state);
+          if (!state.selection.empty) {
+            setCharacter(tr, kind, !format[kind]);
+            return true;
+          }
           const inherited = format.inherited[kind] === true;
           const off = format.off.filter((k) => k !== kind);
           if (format[kind]) {
             const next = inherited ? [...off, kind] : off;
             const result = chain().unsetMark(kind);
-            const done = (inherited ? result.setRunStyle({ off: next }) : result).run();
-            updateParagraphMarks(tr, { [kind]: inherited ? false : null });
-            return done;
+            return (inherited ? result.setRunStyle({ off: next }) : result).run();
           }
           const result = format.off.length
             ? chain().setRunStyle({ off: off.length ? off : null })
             : chain();
-          const done = (inherited ? result : result.setMark(kind)).run();
-          updateParagraphMarks(tr, { [kind]: inherited ? null : true });
-          return done;
+          return (inherited ? result : result.setMark(kind)).run();
         },
       toggleVertAlign:
         (value) =>

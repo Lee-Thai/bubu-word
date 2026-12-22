@@ -1,0 +1,167 @@
+.doc-image {
+  position: relative;
+  display: inline-block;
+  /* Line height and first-line indent of the text must not reach inside. */
+  line-height: 0;
+  text-indent: 0;
+  cursor: default;
+}
+
+/*
+ * The editor puts these empty elements around pictures. The line could break at
+ * them, which gave a picture as wide as the text an empty line above and below.
+ */
+img.ProseMirror-separator:has(+ .doc-image),
+.doc-image + img.ProseMirror-separator {
+  display: none !important;
+}
+
+.doc-image img {
+  position: absolute;
+  max-width: none;
+  /* Word ignores the note in a photo that it has to be turned. */
+  image-orientation: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Still loading. The webview would draw an empty box. */
+.doc-image img:not([src]) {
+  visibility: hidden;
+}
+
+.image-visible {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.image-missing {
+  background: var(--color-surface-muted);
+  outline: 1px dashed var(--color-border-strong);
+}
+
+.image-missing img,
+.image-whole,
+.image-handles {
+  display: none;
+}
+
+.doc-image.selected {
+  outline: 2px solid var(--color-primary);
+}
+
+.doc-image.selected .image-handles {
+  display: block;
+}
+
+.doc-image.cropping {
+  z-index: 2;
+  outline: none;
+}
+
+.doc-image.cropping .image-visible,
+.doc-image.cropping .image-handles {
+  display: none;
+}
+
+.doc-image.cropping .image-whole {
+  position: absolute;
+  display: block;
+  background: var(--color-surface);
+}
+
+.image-whole img {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.image-whole .image-faded {
+  opacity: 0.35;
+}
+
+.image-frame {
+  position: absolute;
+  outline: 2px solid var(--color-text);
+}
+
+.image-handle {
+  position: absolute;
+  z-index: 1;
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  margin: -5px;
+  border: 1px solid var(--color-primary);
+  border-radius: 50%;
+  background: var(--color-surface);
+}
+
+.image-frame .image-handle {
+  border-color: var(--color-surface);
+  border-radius: 0;
+  background: var(--color-text);
+}
+
+.image-handle.n,
+.image-handle.s {
+  left: 50%;
+  cursor: ns-resize;
+}
+
+.image-handle.e,
+.image-handle.w {
+  top: 50%;
+  cursor: ew-resize;
+}
+
+.image-handle.nw,
+.image-handle.se {
+  cursor: nwse-resize;
+}
+
+.image-handle.ne,
+.image-handle.sw {
+  cursor: nesw-resize;
+}
+
+.image-handle:is(.nw, .n, .ne) {
+  top: 0;
+}
+
+.image-handle:is(.sw, .s, .se) {
+  top: 100%;
+}
+
+.image-handle:is(.nw, .w, .sw) {
+  left: 0;
+}
+
+.image-handle:is(.ne, .e, .se) {
+  left: 100%;
+}
+
+@media print {
+  .doc-image.selected {
+    outline: none;
+  }
+
+  .doc-image.selected .image-handles,
+  .doc-image.cropping .image-whole {
+    display: none;
+  }
+
+  .doc-image.cropping .image-visible {
+    display: block;
+  }
+}
+
+/* Where a dragged picture file will go. */
+.drop-caret {
+  position: fixed;
+  z-index: 3;
+  width: 2px;
+  background: var(--color-primary);
+  pointer-events: none;
+}

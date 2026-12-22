@@ -2,6 +2,7 @@ import type { Editor } from "@tiptap/react";
 import type { CurrentFormat } from "../../shared/document/currentFormat";
 import { TWIPS_PER_POINT } from "../../shared/document/units";
 import { vi } from "../../shared/i18n/vi";
+import { useUi } from "../../shared/state/ui";
 import { Popover } from "../../shared/ui/Popover";
 import { RibbonButton } from "./RibbonButton";
 
@@ -48,6 +49,13 @@ export function SpacingPopover({ editor, format }: { editor: Editor; format: Cur
           </div>
           {spaceInput(t.spaceBefore, "spaceBefore")}
           {spaceInput(t.spaceAfter, "spaceAfter")}
+          <RibbonButton
+            label={vi.tabs.open}
+            onClick={() => {
+              close();
+              useUi.getState().setDialog("tabs");
+            }}
+          />
         </div>
       )}
     </Popover>

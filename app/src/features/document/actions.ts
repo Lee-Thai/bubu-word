@@ -5,16 +5,18 @@ import {
   saveDocument,
   type OpenedDocument,
 } from "../../ipc/document";
-import { exportPdf, printDocument } from "../../ipc/print";
+import { finishPdf, printDocument, startPdf } from "../../ipc/print";
 import { discardRecovery, findRecovery, restoreRecovery } from "../../ipc/recovery";
 import { quit } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useDocumentStatus } from "../../shared/state/documentStatus";
+import { showError } from "../../shared/state/errorDialog";
 import { useEditorBridge } from "../../shared/state/editorBridge";
+import { effectivePage, usePageRoom } from "../../shared/state/pageRoom";
+import { leaveRegion } from "../../shared/state/region";
 import { cancelAutosave, dropRecoveryCopy, enqueue } from "./autosave";
 import { useDocumentStore, type UnsavedAnswer } from "./documentStore";
-import { showError } from "./errors";
 import { suggestName } from "./suggestName";
 
 /** True while an action runs, so a second shortcut cannot open a second dialog. */
@@ -42,8 +44,9 @@ function show({ name, document }: OpenedDocument, dirty = false) {
 async function save(saveAs: boolean): Promise<boolean> {
   const read = useEditorBridge.getState().readDocument;
   if (!read) return false;
-  const { revision } = useDocumentStatus.getState();
+  // Reading may still bring the table of contents up to date.
   const document = read();
+  const { revision } = useDocumentStatus.getState();
   cancelAutosave();
   const saved = await enqueue(() =>
     saveDocument({ document, saveAs, suggestedName: suggestName(document) }),
@@ -66,6 +69,27 @@ async function resolveUnsaved(): Promise<boolean> {
   useDocumentStore.setState({ askUnsaved: null });
   if (answer === "save") return save(false);
   return answer === "discard";
+}
+
+/** Writes a PDF, or goes to the printer when there is no name for a file. */
+async function print(suggestedName: string | null) {
+  useEditorBridge.getState().updateToc?.();
+  const { page: setup } = useDocumentInfo.getState();
+  const { layOutHeaders } = useEditorBridge.getState();
+  if (!setup || !layOutHeaders) return;
+  const { header, footer } = usePageRoom.getState();
+  const page = effectivePage(setup, header, footer);
+  if (suggestedName === null && useDocumentInfo.getState().headers.length === 0) {
+    return printDocument(page);
+  }
+  const count = await startPdf({ page, suggestedName });
+  if (count === null) return;
+  const sheets = await layOutHeaders(count);
+  try {
+    await finishPdf({ page, headers: sheets?.page ?? null });
+  } finally {
+    sheets?.remove();
+  }
 }
 
 export const documentActions = {
@@ -98,8 +122,8 @@ export const documentActions = {
 
   print: () =>
     exclusive(async () => {
-      const { page } = useDocumentInfo.getState();
-      if (page) await printDocument(page);
+      leaveRegion();
+      await print(null);
     }, vi.document.printFailed),
 
   exportPdf: () =>
@@ -107,10 +131,8 @@ export const documentActions = {
       const document = useEditorBridge.getState().readDocument?.();
       if (!document) return;
       const { name } = useDocumentStatus.getState();
-      await exportPdf({
-        page: document.page,
-        suggestedName: name ?? suggestName(document),
-      });
+      leaveRegion();
+      await print(name ?? suggestName(document));
     }, vi.document.pdfFailed),
 
   quit: () =>

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import type { EditorState } from "@tiptap/pm/state";
 import { isInTable } from "@tiptap/pm/tables";
 import { AboutDialog } from "../features/about/AboutDialog";
 import { documentActions } from "../features/document/actions";
@@ -9,17 +10,21 @@ import { TitleBar } from "../features/document/TitleBar";
 import { DocumentEditor } from "../features/editor/DocumentEditor";
 import { FindPanel } from "../features/find-replace/FindPanel";
 import { MenuBar, type MenuEntry } from "../features/menu/MenuBar";
+import { LinkDialog, openLinkDialog } from "../features/ribbon/LinkDialog";
 import { Ribbon } from "../features/ribbon/Ribbon";
 import { paste } from "../features/ribbon/ClipboardGroup";
 import { Ruler } from "../features/ruler/Ruler";
+import { TabsDialog } from "../features/ruler/TabsDialog";
 import { StatusBar } from "../features/status-bar/StatusBar";
 import { UpdateDialog } from "../features/update/UpdateDialog";
 import { onCloseRequested } from "../ipc/system";
+import { imageFormat } from "../shared/document/images";
 import { useEditorValue } from "../shared/state/useEditorValue";
 import { vi } from "../shared/i18n/vi";
 import { useDocumentInfo } from "../shared/state/documentInfo";
 import { useDocumentStatus } from "../shared/state/documentStatus";
 import { useEditorBridge } from "../shared/state/editorBridge";
+import { useRegion } from "../shared/state/region";
 import { useUi } from "../shared/state/ui";
 import { shortcut } from "../shared/ui/platform";
 import { useShortcuts, type Shortcuts } from "./useShortcuts";
@@ -49,6 +54,7 @@ const SHORTCUTS: Shortcuts = {
   s: documentActions.save,
   "shift+s": documentActions.saveAs,
   p: documentActions.print,
+  k: openLinkDialog,
   q: documentActions.quit,
   f: () => useUi.getState().setFindPanel("find"),
   // macOS keeps Cmd+H for hiding the app.
@@ -60,11 +66,16 @@ const SHORTCUTS: Shortcuts = {
   },
 };
 
+const isImageSelected = (state: EditorState) => imageFormat(state) !== null;
+
 export function App() {
   const document = useDocumentStore((s) => s.document);
   const token = useDocumentInfo((s) => s.token);
   const zoom = useUi((s) => s.zoom);
-  const inTable = useEditorValue(useEditorBridge((s) => s.editor), isInTable) ?? false;
+  const editor = useEditorBridge((s) => s.editor);
+  const inTable = useEditorValue(editor, isInTable) ?? false;
+  const inRegion = useRegion((s) => s.active !== null);
+  const inImage = useEditorValue(editor, isImageSelected) ?? false;
   const canvas = useRef<HTMLElement>(null);
   useShortcuts(SHORTCUTS);
 
@@ -81,7 +92,7 @@ export function App() {
   return (
     <div className="app-shell">
       <TitleBar />
-      <MenuBar file={FILE_MENU} help={HELP_MENU} inTable={inTable} />
+      <MenuBar file={FILE_MENU} help={HELP_MENU} inTable={inTable} inImage={inImage} inRegion={inRegion} />
       <Ribbon />
       <Ruler canvas={canvas} />
       <div className="app-workspace">
@@ -98,6 +109,8 @@ export function App() {
         <FindPanel />
       </div>
       <StatusBar />
+      <LinkDialog />
+      <TabsDialog />
       <AboutDialog />
       <UpdateDialog whenSaved={documentActions.whenSaved} />
       <DocumentDialogs />

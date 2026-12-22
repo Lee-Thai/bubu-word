@@ -76,6 +76,44 @@ describe("character formatting", () => {
     expect(runsOf(blocks()[0])[0]).toEqual({ type: "text", text: "HỢP ĐỒNG", props: {} });
   });
 
+  it("switches bold for headings and plain text selected together", () => {
+    const title: DocxBlock = {
+      type: "paragraph", props: {}, content: [{ type: "text", text: "HỢP ĐỒNG", props: { bold: true, size: 32 } }],
+    };
+    const heading = { ...(textBlock("Điều 1") as DocxParagraph), props: { style: "u1" } };
+    const table: DocxBlock = {
+      type: "table", props: {}, grid: [3000],
+      rows: [{ cells: [{ props: { colSpan: 1, rowSpan: 1 }, blocks: [heading] }] }],
+    };
+    const start = [title, heading, textBlock("thân bài"), textBlock(""), table, textBlock("cuối")];
+    const { editor, blocks } = openInEditor(testDocument(start));
+    const bold = (all: DocxBlock[]): unknown[] =>
+      all.flatMap((b) =>
+        b.type === "table"
+          ? bold(b.rows[0].cells[0].blocks)
+          : runsOf(b).map((r) => (r as { props: { bold?: boolean } }).props.bold));
+    editor.commands.selectAll();
+    editor.commands.toggleCharacter("bold");
+    expect(bold(blocks())).toEqual([undefined, false, undefined, false, undefined]);
+    expect(runsOf(blocks()[0])[0]).toMatchObject({ props: { size: 32 } });
+    expect(props(blocks()[1]).mark).toEqual({ bold: false });
+    editor.commands.toggleCharacter("bold");
+    expect(bold(blocks())).toEqual([true, undefined, true, undefined, true]);
+    expect(props(blocks()[1]).mark).toBeUndefined();
+    editor.commands.undo();
+    editor.commands.undo();
+    expect(blocks()).toEqual(start);
+  });
+
+  it("switches bold for a part of a paragraph only", () => {
+    const { editor, blocks } = openInEditor(testDocument([textBlock("một hai ba")]));
+    editor.commands.setTextSelection({ from: 5, to: 8 });
+    editor.commands.toggleCharacter("bold");
+    expect(runsOf(blocks()[0]).map((r) => (r as { text: string }).text)).toEqual(["một ", "hai", " ba"]);
+    editor.commands.toggleCharacter("bold");
+    expect(blocks()).toEqual([textBlock("một hai ba")]);
+  });
+
   it("combines font, size and color without losing any", () => {
     const { editor, blocks } = openInEditor(testDocument([textBlock("Bên A")]));
     editor.commands.selectAll();

@@ -74,19 +74,27 @@ function Menu({ label, entries, open, onOpen }: MenuProps) {
   );
 }
 
-const LATER_TABS = [vi.menu.layout, vi.menu.references, vi.menu.view];
+const LATER_TABS = [vi.menu.view];
 
 interface Props {
   file: MenuEntry[];
   help: MenuEntry[];
   /** Table tools are only there while the cursor is in a table. */
   inTable: boolean;
+  /** Picture tools are only there while a picture is selected. */
+  inImage: boolean;
+  /** The same for headers and footers, while one is being edited. */
+  inRegion: boolean;
 }
 
 /** File and help menus, with the ribbon tabs between them. */
-export function MenuBar({ file, help, inTable }: Props) {
+export function MenuBar({ file, help, inTable, inImage, inRegion }: Props) {
   const { tab, setTab } = useUi();
-  const current = tab === "table" && !inTable ? "home" : tab;
+  const gone =
+    (tab === "table" && !inTable) ||
+    (tab === "image" && !inImage) ||
+    (tab === "region" && !inRegion);
+  const current = gone ? "home" : tab;
   const [open, setOpen] = useState<"file" | "help" | null>(null);
   const bar = useRef<HTMLElement>(null);
 
@@ -126,12 +134,16 @@ export function MenuBar({ file, help, inTable }: Props) {
       {menu("file", vi.menu.file, file)}
       {ribbonTab("home")}
       {ribbonTab("insert")}
+      {ribbonTab("layout")}
+      {ribbonTab("references")}
       {LATER_TABS.map((label) => (
         <button key={label} type="button" className="menu-tab" disabled title={vi.menu.later}>
           {label}
         </button>
       ))}
+      {inRegion && ribbonTab("region")}
       {inTable && ribbonTab("table")}
+      {inImage && ribbonTab("image")}
       {menu("help", vi.menu.help, help)}
     </nav>
   );

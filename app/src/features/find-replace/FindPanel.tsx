@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import type { Editor } from "@tiptap/react";
 import { vi } from "../../shared/i18n/vi";
 import { useEditorBridge } from "../../shared/state/editorBridge";
+import { leaveRegion } from "../../shared/state/region";
 import { useUi } from "../../shared/state/ui";
 import { replaceAll, replaceCurrent, search, searchKey, searchPlugin, step } from "./searchPlugin";
 import "./find-panel.css";
 
 export function FindPanel() {
-  const editor = useEditorBridge((s) => s.editor);
+  const editor = useEditorBridge((s) => s.body);
   const open = useUi((s) => s.findPanel !== "closed");
   return editor && open ? <Panel editor={editor} /> : null;
 }
@@ -27,6 +28,9 @@ function Panel({ editor }: { editor: Editor }) {
   const [replaced, setReplaced] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const t = vi.find;
+
+  // Only the text is searched.
+  useEffect(leaveRegion, []);
 
   useEffect(() => {
     editor.registerPlugin(searchPlugin());

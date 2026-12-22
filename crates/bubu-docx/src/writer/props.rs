@@ -1,4 +1,7 @@
-use bubu_docx_model::{Align, LineRule, ParagraphProps, RunProps, VertAlign};
+use bubu_docx_model::{
+    Align, LineRule, ParagraphBorder, ParagraphBorders, ParagraphProps, RunProps, TabAlign,
+    TabLeader, TabStop, VertAlign,
+};
 
 use crate::schema_order;
 use crate::xml::escape_attr;
@@ -28,6 +31,12 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
         );
         known.push(("numPr", xml));
     }
+    if let Some(borders) = &p.borders {
+        known.push(("pBdr", write_borders(borders)));
+    }
+    if let Some(tabs) = p.tabs.as_deref().filter(|t| !t.is_empty()) {
+        known.push(("tabs", write_tabs(tabs)));
+    }
     let mut spacing = String::new();
     if let Some(v) = p.space_before {
         spacing.push_str(&format!(" w:before=\"{v}\""));
@@ -45,6 +54,9 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
     }
     if !spacing.is_empty() {
         known.push(("spacing", format!("<w:spacing{spacing}/>")));
+    }
+    if let Some(on) = p.contextual_spacing {
+        known.push(("contextualSpacing", toggle("contextualSpacing", on)));
     }
     let mut indent = String::new();
     if let Some(v) = p.indent_left {
@@ -77,6 +89,51 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
         known.push(("sectPr", section.to_string()));
     }
     schema_order::merge(schema_order::PARAGRAPH, known, &p.extra)
+}
+
+fn write_tabs(tabs: &[TabStop]) -> String {
+    let stops = tabs.iter().map(|tab| {
+        let align = match tab.align {
+            TabAlign::Left => "left",
+            TabAlign::Center => "center",
+            TabAlign::Right => "right",
+            TabAlign::Decimal => "decimal",
+            TabAlign::Bar => "bar",
+            TabAlign::Clear => "clear",
+        };
+        let leader = match tab.leader {
+            None => "",
+            Some(TabLeader::Dot) => " w:leader=\"dot\"",
+            Some(TabLeader::Hyphen) => " w:leader=\"hyphen\"",
+            Some(TabLeader::Underscore) => " w:leader=\"underscore\"",
+            Some(TabLeader::Heavy) => " w:leader=\"heavy\"",
+            Some(TabLeader::MiddleDot) => " w:leader=\"middleDot\"",
+        };
+        format!("<w:tab w:val=\"{align}\"{leader} w:pos=\"{}\"/>", tab.pos)
+    });
+    format!("<w:tabs>{}</w:tabs>", stops.collect::<String>())
+}
+
+fn write_borders(b: &ParagraphBorders) -> String {
+    let side = |name: &str, border: &Option<ParagraphBorder>| match border {
+        Some(b) => format!(
+            "<w:{name} w:val=\"{}\" w:sz=\"{}\" w:space=\"{}\" w:color=\"{}\"/>",
+            escape_attr(&b.style),
+            b.size,
+            b.space,
+            escape_attr(b.color.as_deref().unwrap_or("auto")),
+        ),
+        None => String::new(),
+    };
+    format!(
+        "<w:pBdr>{}{}{}{}{}{}</w:pBdr>",
+        side("top", &b.top),
+        side("left", &b.left),
+        side("bottom", &b.bottom),
+        side("right", &b.right),
+        side("between", &b.between),
+        b.extra.concat(),
+    )
 }
 
 /// Children of `w:rPr`, in schema order.

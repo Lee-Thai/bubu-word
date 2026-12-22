@@ -2,7 +2,9 @@ import type { JSONContent } from "@tiptap/react";
 import type {
   CellProps,
   DocxBlock,
+  DocxImage,
   DocxInline,
+  DocxLink,
   DocxTable,
   DocxTableCell,
   DocxTableRow,
@@ -10,6 +12,15 @@ import type {
   TableProps,
 } from "../../ipc/types";
 import { present, runProps } from "./runProps";
+
+const BREAKS: Record<string, string> = { hardBreak: "\n", pageBreak: "\f" };
+
+function linkOf(marks: JSONContent["marks"]) {
+  const mark = marks?.find((m) => m.type === "link");
+  if (!mark) return null;
+  const { charStyle, ...link } = present<DocxLink & { charStyle?: string }>(mark.attrs);
+  return { charStyle, link };
+}
 
 function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
   const out: DocxInline[] = [];
@@ -21,12 +32,25 @@ function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
       lastKey = "";
       continue;
     }
-    const text = node.type === "hardBreak" ? "\n" : (node.text ?? "");
+    if (node.type === "image") {
+      out.push({ type: "image", ...present<Omit<DocxImage, "type">>(node.attrs) });
+      lastKey = "";
+      continue;
+    }
+    if (node.type === "pageField") {
+      const { code, text } = node.attrs as { code: string; text: string };
+      out.push({ type: "field", code, text, props: runProps(node.marks) });
+      lastKey = "";
+      continue;
+    }
+    const text = BREAKS[node.type ?? ""] ?? node.text ?? "";
     const props = runProps(node.marks);
-    const key = JSON.stringify(Object.entries(props).sort());
+    const link = linkOf(node.marks);
+    if (link?.charStyle) props.style ??= link.charStyle;
+    const key = JSON.stringify([Object.entries(props).sort(), link]);
     const last = out[out.length - 1];
     if (last?.type === "text" && lastKey === key) last.text += text;
-    else out.push({ type: "text", text, props });
+    else out.push({ type: "text", text, props, ...(link && { link: link.link }) });
     lastKey = key;
   }
   return out;
@@ -49,6 +73,11 @@ function table({ attrs, content }: JSONContent): DocxTable {
   return { type: "table", props: present<TableProps>(rest), grid, rows };
 }
 
+const paragraph = (node: JSONContent) => ({
+  props: present<ParagraphProps>(node.attrs),
+  content: inlines(node.content),
+});
+
 /** Converts editor JSON back into the blocks of the document model. */
 export function contentToBlocks(content: JSONContent): DocxBlock[] {
   return (content.content ?? []).map((node): DocxBlock => {
@@ -61,10 +90,10 @@ export function contentToBlocks(content: JSONContent): DocxBlock[] {
       return { type: "opaque", kind, xml, preview };
     }
     if (node.type === "table") return table(node);
-    return {
-      type: "paragraph",
-      props: present<ParagraphProps>(node.attrs),
-      content: inlines(node.content),
-    };
+    if (node.type === "toc") {
+      const { code, sdt } = node.attrs as { code: string; sdt: string | null };
+      return { type: "toc", code, ...(sdt && { sdt }), entries: (node.content ?? []).map(paragraph) };
+    }
+    return { type: "paragraph", ...paragraph(node) };
   });
 }

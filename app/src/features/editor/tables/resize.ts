@@ -1,6 +1,7 @@
 import { Plugin, type Transaction } from "@tiptap/pm/state";
 import { TableMap } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
+import { trackDrag } from "../dragging";
 import { MIN_COLUMN, setGrid, sum } from "./grid";
 
 /** How close to a border the pointer has to be, in pixels. */
@@ -113,27 +114,15 @@ function startDrag(view: EditorView, border: Border, start: MouseEvent) {
   const show = (event: MouseEvent) => {
     guide.style[column ? "left" : "top"] = `${guideAt(event)}px`;
   };
-  const stop = () => {
-    guide.remove();
-    window.removeEventListener("mousemove", show);
-    window.removeEventListener("mouseup", finish);
-    window.removeEventListener("keydown", cancel, true);
-  };
-  const finish = (event: MouseEvent) => {
-    stop();
-    if (view.isDestroyed) return;
-    const { tr } = view.state;
-    if (apply(tr, event)) view.dispatch(tr);
-  };
-  const cancel = (event: KeyboardEvent) => {
-    // Typing while dragging would move the table away from its position.
-    event.preventDefault();
-    event.stopPropagation();
-    if (event.key === "Escape") stop();
-  };
-  window.addEventListener("mousemove", show);
-  window.addEventListener("mouseup", finish);
-  window.addEventListener("keydown", cancel, true);
+  trackDrag({
+    onMove: show,
+    onEnd: () => guide.remove(),
+    onDrop: (event) => {
+      if (view.isDestroyed) return;
+      const { tr } = view.state;
+      if (apply(tr, event)) view.dispatch(tr);
+    },
+  });
   show(start);
 }
 

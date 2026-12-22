@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::tabs::{inherit_tabs, TabStop};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Align {
@@ -33,6 +35,41 @@ pub struct ListRef {
     pub level: u32,
 }
 
+/// One line of a paragraph border.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ParagraphBorder {
+    /// OOXML border style, such as `single`. `nil` and `none` mean no border.
+    pub style: String,
+    /// Width in eighths of a point.
+    pub size: u32,
+    /// `RRGGBB`. Nothing for automatic.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub color: Option<String>,
+    /// Distance from the text in points.
+    #[serde(default)]
+    pub space: u32,
+}
+
+/// Lines around a paragraph. A horizontal line is an empty paragraph with a bottom one.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ParagraphBorders {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub top: Option<ParagraphBorder>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub left: Option<ParagraphBorder>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bottom: Option<ParagraphBorder>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub right: Option<ParagraphBorder>,
+    /// Between neighbors that have the same borders. Without it they share one box.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub between: Option<ParagraphBorder>,
+    /// Raw XML of the rare `w:bar`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub extra: Vec<String>,
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct ParagraphProps {
@@ -47,17 +84,29 @@ pub struct ParagraphProps {
     /// First line indent. Negative values are a hanging indent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub indent_first: Option<i32>,
+    /// Added to those of the style, so a stop may be there only to clear one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tabs: Option<Vec<TabStop>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub space_before: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub space_after: Option<u32>,
+    /// No spacing towards neighbors of the same style.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contextual_spacing: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<LineSpacing>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub list: Option<ListRef>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub borders: Option<Box<ParagraphBorders>>,
     /// Formatting of the paragraph mark. List numbers and empty lines use it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<Box<RunProps>>,
+    /// Name of a bookmark around the paragraph that has to be written. Those that are in
+    /// the file already are part of the content.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bookmark: Option<String>,
     /// Raw `w:pPr` children the model does not understand.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,
@@ -145,9 +194,12 @@ impl ParagraphProps {
             indent_first,
             space_before,
             space_after,
+            contextual_spacing,
             line,
-            list
+            list,
+            borders
         );
+        inherit_tabs(&mut self.tabs, &base.tabs);
     }
 }
 

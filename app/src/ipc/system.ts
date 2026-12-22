@@ -7,6 +7,9 @@ export const quit = () => invoke<void>("quit");
 
 export const listFonts = () => invoke<string[]>("list_fonts");
 
+/** Opens a web or mail address in the app the system uses for it. */
+export const openLink = (url: string) => invoke<void>("open_link", { url });
+
 export const readClipboard = () =>
   invoke<{ html: string | null; text: string | null }>("read_clipboard");
 

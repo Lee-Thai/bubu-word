@@ -3,12 +3,13 @@ mod error;
 #[cfg(target_os = "macos")]
 mod menu;
 mod printing;
+mod rtf;
 mod session;
 
 use bubu_storage::Recovery;
 use tauri::{Emitter, Manager, WindowEvent};
 
-use commands::{app, document, print, recovery, system, update};
+use commands::{app, document, image, print, recovery, system, update};
 use session::Session;
 
 /// Asks the frontend to close. It replies with the `quit` command.
@@ -21,9 +22,11 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Session::default())
         .manage(update::PendingUpdate::default())
+        .manage(print::PendingPrint::default())
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("recovery");
             app.manage(Recovery::new(folder));
+            printing::remove_waiting_file(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -42,14 +45,22 @@ pub fn run() {
             document::open_document,
             document::save_document,
             document::export_text,
+            image::pick_image,
+            image::add_image,
+            image::read_image,
+            image::image_size,
+            image::read_clipboard_image,
+            image::read_clipboard_rtf_images,
             print::print_document,
-            print::export_pdf,
+            print::start_pdf,
+            print::finish_pdf,
             recovery::autosave,
             recovery::clear_autosave,
             recovery::find_recovery,
             recovery::restore_recovery,
             recovery::discard_recovery,
             system::list_fonts,
+            system::open_link,
             system::read_clipboard,
             update::check_update,
             update::install_update,

@@ -1,5 +1,6 @@
 import type { DocxDocument } from "../../ipc/types";
 import { vi } from "../../shared/i18n/vi";
+import { inlineText } from "../../shared/document/text";
 
 const MAX_LENGTH = 60;
 
@@ -8,7 +9,7 @@ export function suggestName(doc: DocxDocument): string {
   for (const block of doc.blocks) {
     if (block.type !== "paragraph") continue;
     const name = block.content
-      .map((inline) => inline.text)
+      .map(inlineText)
       .join("")
       // Characters Windows does not allow in file names, and control characters.
       .replace(/[\\/:*?"<>|\p{Cc}]+/gu, " ")

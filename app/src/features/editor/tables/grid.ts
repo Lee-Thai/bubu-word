@@ -1,5 +1,6 @@
 import type { Node, ResolvedPos } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
+import { textWidth } from "../../../shared/document/page";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { cellMargins } from "./cellCss";
 
@@ -35,7 +36,7 @@ export function availableWidth($pos: ResolvedPos): number {
     return Math.max(MIN_COLUMN, sum(table.attrs.grid.slice(column, end)) - left - right);
   }
   const page = useDocumentInfo.getState().page;
-  return page ? page.width - page.marginLeft - page.marginRight : 9026;
+  return page ? textWidth(page) : 9026;
 }
 
 /** Stores new column widths. A total width given as a percentage would override them. */

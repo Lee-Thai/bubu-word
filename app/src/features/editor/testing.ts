@@ -24,6 +24,10 @@ export const testDocument = (blocks: DocxBlock[]): DocxDocument => ({
     style("Normal", "Normal", { isDefault: true }),
     style("u1", "heading 1", { run: { font: "Arial", size: 32, bold: true } }),
     style("Quote", "Quote"),
+    style("Siuktni", "Hyperlink", {
+      kind: "character",
+      run: { color: "0563C1", underline: "single" },
+    }),
   ],
   tableStyles: [
     {
@@ -42,8 +46,14 @@ export const testDocument = (blocks: DocxBlock[]): DocxDocument => ({
   page: {
     width: 11906, height: 16838,
     marginTop: 1440, marginRight: 1440, marginBottom: 1440, marginLeft: 1440,
+    gutter: 0, headerDistance: 708, footerDistance: 708, titlePage: false,
+    numberFormat: "decimal",
   },
+  headers: [],
+  evenAndOdd: false,
   tablesOutdented: false,
+  defaultTab: 720,
+  spacingAdded: false,
 });
 
 export const textBlock = (text: string): DocxBlock => ({

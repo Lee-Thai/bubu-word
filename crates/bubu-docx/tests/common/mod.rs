@@ -16,6 +16,8 @@ pub struct Parts<'a> {
     pub numbering: Option<&'a str>,
     pub theme: Option<&'a str>,
     pub settings: Option<&'a str>,
+    /// More relationships of the main document.
+    pub rels: &'a str,
     /// Extra files copied as they are.
     pub files: &'a [(&'a str, &'a str)],
 }
@@ -35,7 +37,7 @@ pub fn build(parts: Parts) -> Vec<u8> {
         ("[Content_Types].xml".into(), r#"<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="xml" ContentType="application/xml"/></Types>"#.into()),
         ("word/document.xml".into(), format!("<w:document {NS}><w:body>{}</w:body></w:document>", parts.body)),
     ];
-    let mut rels = String::new();
+    let mut rels = parts.rels.to_string();
     for (kind, content) in [
         (
             "styles",

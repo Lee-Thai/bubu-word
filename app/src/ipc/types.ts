@@ -11,18 +11,48 @@ export interface ListRef {
   level: number;
 }
 
+/** Width in eighths of a point, distance from the text in points. */
+export interface ParagraphBorder {
+  style: string;
+  size: number;
+  color?: string;
+  space: number;
+}
+
+export type ParagraphBorders = {
+  [K in "top" | "left" | "bottom" | "right" | "between"]?: ParagraphBorder;
+} & { extra?: string[] };
+
+export type TabAlign = "left" | "center" | "right" | "decimal" | "bar" | "clear";
+export type TabLeader = "dot" | "hyphen" | "underscore" | "heavy" | "middleDot";
+
+export interface TabStop {
+  /** Twips from the left margin, not from the indent of the paragraph. */
+  pos: number;
+  /** `clear` takes away a stop of the style. Tabs do not stop at a `bar`. */
+  align: TabAlign;
+  leader?: TabLeader;
+}
+
 export interface ParagraphProps {
   style?: string;
   align?: Align;
   indentLeft?: number;
   indentRight?: number;
   indentFirst?: number;
+  /** Added to those of the style. */
+  tabs?: TabStop[];
   spaceBefore?: number;
   spaceAfter?: number;
+  /** No spacing towards neighbors of the same style. */
+  contextualSpacing?: boolean;
   line?: LineSpacing;
   list?: ListRef;
+  borders?: ParagraphBorders;
   /** Formatting of the paragraph mark: list numbers and empty lines use it. */
   mark?: RunProps;
+  /** Name of a bookmark around the paragraph that is not in the file yet. */
+  bookmark?: string;
   extra?: string[];
 }
 
@@ -49,13 +79,52 @@ export type OpaqueKind =
   | "image"
   | "link"
   | "note"
-  | "pageBreak"
   | "section"
   | "marker"
   | "other";
 
+/** What is cut off at each side, in 1/1000 percent. */
+export interface Crop {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** Size of the visible part in EMU. The id is the path inside the package. */
+export interface DocxImage {
+  type: "image";
+  id: string;
+  width: number;
+  height: number;
+  crop?: Crop;
+  /** The run it was read from. */
+  xml?: string;
+}
+
+/** An address outside the file, the name of a bookmark inside, or both. */
+export interface DocxLink {
+  url?: string;
+  anchor?: string;
+  tooltip?: string;
+  extra?: [string, string][];
+}
+
+/** A page number or the number of pages. */
+export interface DocxField {
+  type: "field";
+  /** The field code, such as ` PAGE `. */
+  code: string;
+  /** What Word showed last. */
+  text: string;
+  props: RunProps;
+}
+
+/** In text, `\n` is a line break and `\f` a page break. */
 export type DocxInline =
-  | { type: "text"; text: string; props: RunProps }
+  | { type: "text"; text: string; props: RunProps; link?: DocxLink }
+  | DocxImage
+  | DocxField
   | { type: "opaque"; kind: OpaqueKind; xml: string; text: string };
 
 export interface DocxParagraph {
@@ -122,7 +191,17 @@ export interface DocxTable {
   rows: DocxTableRow[];
 }
 
-export type DocxBlock = DocxParagraph | DocxTable | DocxOpaqueBlock;
+/** A table of contents. All text of an entry links to its heading. */
+export interface DocxToc {
+  type: "toc";
+  /** The field code, such as ` TOC \\o "1-3" `. */
+  code: string;
+  /** Raw properties of the container Word knows ready-made ones by. */
+  sdt?: string;
+  entries: Omit<DocxParagraph, "type">[];
+}
+
+export type DocxBlock = DocxParagraph | DocxTable | DocxToc | DocxOpaqueBlock;
 
 export interface TableStyle {
   id: string;
@@ -167,6 +246,27 @@ export interface PageSetup {
   marginRight: number;
   marginBottom: number;
   marginLeft: number;
+  /** Room for the binding, next to the left margin. */
+  gutter: number;
+  /** From the edge of the paper. */
+  headerDistance: number;
+  footerDistance: number;
+  /** The first page has a header and footer of its own. */
+  titlePage: boolean;
+  /** Number of the first page, unless it is 1. */
+  numberStart?: number;
+  numberFormat: NumberFormat;
+}
+
+export type NumberFormat = "decimal" | "lowerRoman" | "upperRoman" | "lowerLetter" | "upperLetter";
+
+export type Region = "header" | "footer";
+export type Pages = "default" | "first" | "even";
+
+export interface HeaderFooter {
+  region: Region;
+  pages: Pages;
+  blocks: DocxBlock[];
 }
 
 export interface DocxDocument {
@@ -175,6 +275,13 @@ export interface DocxDocument {
   tableStyles: TableStyle[];
   numbering: NumberingDef[];
   page: PageSetup;
+  headers: HeaderFooter[];
+  /** Even pages have a header and footer of their own. */
+  evenAndOdd: boolean;
   /** Older files line up table text with the body text, so borders stand in the margin. */
   tablesOutdented: boolean;
+  /** Distance of the tab stops every paragraph has after its own. */
+  defaultTab: number;
+  /** Adds the spacing of two paragraphs. Otherwise the larger one counts. */
+  spacingAdded: boolean;
 }

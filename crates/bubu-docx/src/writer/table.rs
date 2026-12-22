@@ -3,6 +3,7 @@ use bubu_docx_model::{
 };
 
 use super::body::write_blocks;
+use super::Parts;
 use crate::schema_order::{self, local_name};
 use crate::xml::escape_attr;
 
@@ -12,7 +13,7 @@ struct Open<'a> {
     rows_left: u32,
 }
 
-pub fn write_table(table: &Table, out: &mut String) {
+pub fn write_table(table: &Table, parts: &mut Parts, out: &mut String) {
     let columns = table.grid.len();
     if columns == 0 || table.rows.is_empty() {
         return;
@@ -37,13 +38,20 @@ pub fn write_table(table: &Table, out: &mut String) {
                 if *rows_left == 0 {
                     open[column] = None;
                 }
-                write_cell(cell, Some("continue"), &table.grid, column, out);
+                write_cell(cell, Some("continue"), &table.grid, column, parts, out);
                 column += cell.props.col_span.max(1) as usize;
                 continue;
             }
             let Some(cell) = cells.next() else { break };
             let merged = cell.props.row_span > 1;
-            write_cell(cell, merged.then_some("restart"), &table.grid, column, out);
+            write_cell(
+                cell,
+                merged.then_some("restart"),
+                &table.grid,
+                column,
+                parts,
+                out,
+            );
             if merged {
                 let rows_left = cell.props.row_span - 1;
                 open[column] = Some(Open { cell, rows_left });
@@ -109,6 +117,7 @@ fn write_cell(
     merge: Option<&str>,
     grid: &[u32],
     column: usize,
+    parts: &mut Parts,
     out: &mut String,
 ) {
     out.push_str("<w:tc><w:tcPr>");
@@ -117,7 +126,7 @@ fn write_cell(
     if merge == Some("continue") {
         out.push_str("<w:p/>");
     } else {
-        out.push_str(&write_blocks(&cell.blocks));
+        out.push_str(&write_blocks(&cell.blocks, parts));
         // Word calls a file broken when a cell does not end with a paragraph.
         if !matches!(cell.blocks.last(), Some(Block::Paragraph(_))) {
             out.push_str("<w:p/>");

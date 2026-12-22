@@ -57,7 +57,74 @@ pub const BUILTIN_STYLES: &[(&str, &str, &str)] = &[
         "Quote",
         r#"<w:pPr><w:ind w:left="720" w:right="720"/></w:pPr><w:rPr><w:i/><w:iCs/></w:rPr>"#,
     ),
+    (
+        "TOCHeading",
+        TOC_HEADING,
+        r#"<w:pPr><w:keepNext/><w:keepLines/><w:spacing w:before="240" w:after="120"/><w:jc w:val="center"/></w:pPr><w:rPr><w:b/><w:bCs/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr>"#,
+    ),
+    (
+        "TOC1",
+        "toc 1",
+        r#"<w:pPr><w:spacing w:after="100"/></w:pPr>"#,
+    ),
+    (
+        "TOC2",
+        "toc 2",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="240"/></w:pPr>"#,
+    ),
+    (
+        "TOC3",
+        "toc 3",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="480"/></w:pPr>"#,
+    ),
+    (
+        "TOC4",
+        "toc 4",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="720"/></w:pPr>"#,
+    ),
+    (
+        "TOC5",
+        "toc 5",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="960"/></w:pPr>"#,
+    ),
+    (
+        "TOC6",
+        "toc 6",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="1200"/></w:pPr>"#,
+    ),
+    (
+        "TOC7",
+        "toc 7",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="1440"/></w:pPr>"#,
+    ),
+    (
+        "TOC8",
+        "toc 8",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="1680"/></w:pPr>"#,
+    ),
+    (
+        "TOC9",
+        "toc 9",
+        r#"<w:pPr><w:spacing w:after="100"/><w:ind w:left="1920"/></w:pPr>"#,
+    ),
 ];
+
+/// Name of the style for the title of a table of contents, as in Word.
+pub const TOC_HEADING: &str = "TOC Heading";
+
+/// Styles that are not worth a place in the style gallery of Word.
+fn is_hidden(name: &str) -> bool {
+    name.starts_with("toc ")
+}
+
+/// Name of the character style links get, as in Word.
+pub const HYPERLINK: &str = "Hyperlink";
+
+pub fn hyperlink_xml(id: &str) -> String {
+    format!(
+        r#"<w:style w:type="character" w:styleId="{id}"><w:name w:val="{HYPERLINK}"/><w:uiPriority w:val="99"/><w:unhideWhenUsed/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style>"#
+    )
+}
 
 /// Name of the style new tables get, as in Word.
 pub const TABLE_GRID: &str = "Table Grid";
@@ -70,8 +137,12 @@ pub fn table_grid_xml(id: &str) -> String {
 }
 
 pub fn style_xml(id: &str, name: &str, props: &str, base: &str) -> String {
+    let place = match is_hidden(name) {
+        true => r#"<w:uiPriority w:val="39"/><w:unhideWhenUsed/>"#,
+        false => "<w:qFormat/>",
+    };
     format!(
-        r#"<w:style w:type="paragraph" w:styleId="{id}"><w:name w:val="{name}"/><w:basedOn w:val="{base}"/><w:next w:val="{base}"/><w:qFormat/>{props}</w:style>"#
+        r#"<w:style w:type="paragraph" w:styleId="{id}"><w:name w:val="{name}"/><w:basedOn w:val="{base}"/><w:next w:val="{base}"/>{place}{props}</w:style>"#
     )
 }
 
@@ -79,6 +150,8 @@ pub fn style_xml(id: &str, name: &str, props: &str, base: &str) -> String {
 pub fn blank_docx() -> Vec<u8> {
     let builtin: String = BUILTIN_STYLES
         .iter()
+        // The others are added once they are used.
+        .filter(|(_, name, _)| !name.to_ascii_lowercase().starts_with("toc "))
         .map(|(id, name, props)| style_xml(id, name, props, "Normal"))
         .collect();
     let styles = format!(

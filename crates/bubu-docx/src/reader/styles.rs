@@ -1,9 +1,9 @@
 //! Styles with inheritance resolved, so the editor can display them directly.
 
-use bubu_docx_model::{ParagraphProps, RunProps, Style, StyleKind};
+use bubu_docx_model::{ParagraphProps, RunProps, Style, StyleKind, TabAlign};
 
 use super::props::{is_on, read_paragraph_props, read_run_props, ThemeFonts};
-use crate::template::{style_xml, BUILTIN_STYLES, W_NS};
+use crate::template::{hyperlink_xml, style_xml, BUILTIN_STYLES, HYPERLINK, W_NS};
 use crate::xml::{self, Element};
 
 /// Reads all paragraph and character styles. The built-in styles the ribbon offers are
@@ -39,23 +39,31 @@ pub fn read_styles(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<Style> {
             continue;
         }
         let id = free_id(&styles, id);
-        let snippet = format!(
-            r#"<w:styles xmlns:w="{W_NS}">{}</w:styles>"#,
-            style_xml(&id, name, props, "")
-        );
-        let root = xml::parse(&snippet).expect("built-in styles are well-formed");
         let base = styles
             .iter()
             .find(|s| s.is_default && s.kind == StyleKind::Paragraph)
             .map(|s| (s.paragraph.clone(), s.run.clone()))
             .unwrap_or_default();
-        let added = root
-            .elements()
-            .next()
-            .and_then(|e| read_style(e, &[], &base, fonts));
-        styles.extend(added);
+        styles.extend(read_builtin(&style_xml(&id, name, props, ""), &base, fonts));
+    }
+    let is_link =
+        |s: &Style| s.kind == StyleKind::Character && s.name.eq_ignore_ascii_case(HYPERLINK);
+    if !styles.iter().any(is_link) {
+        let xml = hyperlink_xml(&free_id(&styles, HYPERLINK));
+        styles.extend(read_builtin(&xml, &Default::default(), fonts));
     }
     styles
+}
+
+fn read_builtin(
+    xml: &str,
+    defaults: &(ParagraphProps, RunProps),
+    fonts: &ThemeFonts,
+) -> Option<Style> {
+    let snippet = format!(r#"<w:styles xmlns:w="{W_NS}">{xml}</w:styles>"#);
+    let root = xml::parse(&snippet).expect("built-in styles are well-formed");
+    let style = root.elements().next()?;
+    read_style(style, &[], defaults, fonts)
 }
 
 /// Finds a style by name. Word translates style ids but keeps these names in English.
@@ -106,6 +114,9 @@ fn read_style(
     for style in base_chain(e, all) {
         paragraph.inherit(&read_paragraph_props(style.child("w:pPr"), fonts));
         run.inherit(&read_run_props(style.child("w:rPr"), fonts));
+    }
+    if let Some(tabs) = &mut paragraph.tabs {
+        tabs.retain(|t| t.align != TabAlign::Clear);
     }
     // Character styles apply on top of a paragraph, so they must not carry defaults.
     if kind == StyleKind::Paragraph {

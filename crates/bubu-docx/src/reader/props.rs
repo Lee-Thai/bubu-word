@@ -1,6 +1,9 @@
 //! Paragraph and character properties.
 
-use bubu_docx_model::{Align, LineRule, LineSpacing, ListRef, ParagraphProps, RunProps, VertAlign};
+use bubu_docx_model::{
+    Align, LineRule, LineSpacing, ListRef, ParagraphBorder, ParagraphBorders, ParagraphProps,
+    RunProps, TabAlign, TabLeader, TabStop, VertAlign,
+};
 
 use crate::xml::Element;
 
@@ -85,7 +88,14 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
                     .map(|h| -h)
                     .or(int(e.attr("w:firstLine")));
             }
+            "w:tabs" => {
+                props.tabs = read_tabs(e);
+                if props.tabs.is_none() {
+                    props.extra.push(e.to_xml());
+                }
+            }
             "w:spacing" => read_spacing(e, &mut props),
+            "w:contextualSpacing" => props.contextual_spacing = Some(is_on(e.val())),
             "w:numPr" => {
                 props.list = positive(e.child_val("w:numId")).map(|num_id| ListRef {
                     num_id,
@@ -95,6 +105,7 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
                     props.extra.push(e.to_xml());
                 }
             }
+            "w:pBdr" => props.borders = Some(Box::new(read_borders(e))),
             "w:rPr" => props.mark = Some(Box::new(read_run_props(Some(e), fonts))),
             // Returned separately by the body reader.
             "w:sectPr" => {}
@@ -102,6 +113,77 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
         }
     }
     props
+}
+
+/// Nothing if there is a stop the model does not know.
+fn read_tabs(e: &Element) -> Option<Vec<TabStop>> {
+    let mut tabs = e
+        .elements()
+        .map(|e| {
+            let align = match e.val()? {
+                "left" | "start" => TabAlign::Left,
+                "center" => TabAlign::Center,
+                "right" | "end" => TabAlign::Right,
+                "decimal" => TabAlign::Decimal,
+                "bar" => TabAlign::Bar,
+                "clear" => TabAlign::Clear,
+                _ => return None,
+            };
+            let leader = match e.attr("w:leader") {
+                None | Some("none") => None,
+                Some("dot") => Some(TabLeader::Dot),
+                Some("hyphen") => Some(TabLeader::Hyphen),
+                Some("underscore") => Some(TabLeader::Underscore),
+                Some("heavy") => Some(TabLeader::Heavy),
+                Some("middleDot") => Some(TabLeader::MiddleDot),
+                Some(_) => return None,
+            };
+            let pos = int(e.attr("w:pos"))?;
+            Some(TabStop { pos, align, leader })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    tabs.sort_by_key(|t| t.pos);
+    Some(tabs)
+}
+
+/// Word uses half an inch when the file does not say.
+pub fn default_tab(settings: Option<&Element>) -> u32 {
+    settings
+        .and_then(|s| positive(s.child_val("w:defaultTabStop")))
+        .filter(|v| *v > 0)
+        .unwrap_or(720)
+}
+
+fn read_borders(e: &Element) -> ParagraphBorders {
+    let mut borders = ParagraphBorders::default();
+    for e in e.elements() {
+        let side = match e.name.as_str() {
+            "w:top" => &mut borders.top,
+            "w:left" | "w:start" => &mut borders.left,
+            "w:bottom" => &mut borders.bottom,
+            "w:right" | "w:end" => &mut borders.right,
+            "w:between" => &mut borders.between,
+            _ => {
+                borders.extra.push(e.to_xml());
+                continue;
+            }
+        };
+        *side = Some(ParagraphBorder {
+            style: e.val().unwrap_or("nil").to_string(),
+            size: positive(e.attr("w:sz")).unwrap_or(0),
+            color: hex_color(e.attr("w:color")),
+            space: positive(e.attr("w:space")).unwrap_or(0),
+        });
+    }
+    borders
+}
+
+/// Files that started in an old version of Word can ask for its way to space paragraphs.
+pub fn spacing_added(settings: Option<&Element>) -> bool {
+    settings
+        .and_then(|s| s.child("w:compat"))
+        .and_then(|c| c.child("w:doNotUseHTMLParagraphAutoSpacing"))
+        .is_some_and(|e| is_on(e.val()))
 }
 
 fn read_spacing(e: &Element, props: &mut ParagraphProps) {

@@ -144,6 +144,7 @@ fn keeps_unsupported_content_as_opaque() {
         .iter()
         .map(|i| match i {
             Inline::Text(_) => None,
+            Inline::Image(_) | Inline::Field(_) => panic!("not a picture"),
             Inline::Opaque(o) => Some(o.kind),
         })
         .collect();
@@ -162,7 +163,7 @@ fn keeps_unsupported_content_as_opaque() {
 fn blank_document_is_readable() {
     let doc = read_docx_bytes(&blank_docx()).unwrap();
     assert_eq!(doc.blocks.len(), 1);
-    assert_eq!(doc.styles.len(), 8);
+    assert_eq!(doc.styles.len(), 19);
     assert_eq!(doc.page.width, 11906);
 }
 

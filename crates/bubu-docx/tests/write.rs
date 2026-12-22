@@ -77,6 +77,7 @@ fn paragraph(text: &str, props: ParagraphProps) -> Block {
         content: vec![Inline::Text(Run {
             text: text.into(),
             props: RunProps::default(),
+            ..Run::default()
         })],
     })
 }

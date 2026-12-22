@@ -5,12 +5,12 @@ use std::sync::mpsc::Sender;
 use bubu_docx_model::PageSetup;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject, ProtocolObject};
-use objc2::{define_class, msg_send, sel, AnyThread};
+use objc2::{class, define_class, msg_send, sel, AnyThread};
 use objc2_app_kit::{
     NSPaperOrientation, NSPrintInfo, NSPrintJobSavingURL, NSPrintOperation, NSPrintSaveJob,
     NSWindow,
 };
-use objc2_foundation::{NSCopying, NSSize, NSString, NSURL};
+use objc2_foundation::{NSCopying, NSData, NSSize, NSString, NSURL};
 use objc2_web_kit::WKWebView;
 use tauri::WebviewWindow;
 
@@ -32,6 +32,52 @@ define_class!(
 
 pub fn show_print_dialog(window: &WebviewWindow, page: PageSetup) -> tauri::Result<()> {
     run(window, page, None)
+}
+
+// PDFDocument comes from here.
+#[link(name = "PDFKit", kind = "framework")]
+extern "C" {}
+
+/// Shows the print dialog for a finished PDF.
+pub fn print_pdf(
+    window: &WebviewWindow,
+    page: PageSetup,
+    pdf: Vec<u8>,
+    _draft: &Path,
+) -> tauri::Result<()> {
+    /// The PDF already has the margins, so nothing is scaled.
+    const SCALE_NONE: isize = 0;
+    window.with_webview(move |webview| {
+        // SAFETY: Tauri runs this on the main thread with a live window. The methods are
+        // those of PDFDocument, with the types of its header.
+        unsafe {
+            let window = &*webview.ns_window().cast::<NSWindow>();
+            let info = print_info(PageSetup {
+                margin_top: 0,
+                margin_right: 0,
+                margin_bottom: 0,
+                margin_left: 0,
+                ..page
+            });
+            let document: *mut AnyObject = msg_send![class!(PDFDocument), alloc];
+            let document: Option<Retained<AnyObject>> =
+                Retained::from_raw(msg_send![document, initWithData: &*NSData::with_bytes(&pdf)]);
+            let Some(document) = document else { return };
+            let operation: Option<Retained<NSPrintOperation>> = msg_send![
+                &*document,
+                printOperationForPrintInfo: &*info,
+                scalingMode: SCALE_NONE,
+                autoRotate: false
+            ];
+            let Some(operation) = operation else { return };
+            operation.runOperationModalForWindow_delegate_didRunSelector_contextInfo(
+                window,
+                None,
+                None,
+                std::ptr::null_mut(),
+            );
+        }
+    })
 }
 
 /// Writes a PDF and reports on `done` whether that worked.
@@ -96,9 +142,12 @@ fn print_info(page: PageSetup) -> Retained<NSPrintInfo> {
     });
     info.setPaperSize(NSSize::new(points(page.width), points(page.height)));
     info.setTopMargin(points(page.margin_top));
-    info.setRightMargin(points(page.margin_right));
     info.setBottomMargin(points(page.margin_bottom));
-    info.setLeftMargin(points(page.margin_left));
+    // The page brings the other half. WebKit cuts off what is printed into the margins,
+    // such as the sides of a frame around a paragraph. Without any margin, AppKit puts in
+    // the one of the printer and the text changes its size.
+    info.setRightMargin(points(page.margin_right) / 2.0);
+    info.setLeftMargin(points(page.margin_left) / 2.0);
     info.setHorizontallyCentered(false);
     info.setVerticallyCentered(false);
     info

@@ -1,11 +1,22 @@
 import StarterKit from "@tiptap/starter-kit";
 import { FocusOnClick } from "./focusOnClick";
+import { JoinedBorders } from "./borders";
+import { FormatPainter } from "./formatPainter";
+import { PageBreak } from "./inserts";
+import { Link } from "./link";
 import { Lists } from "./lists";
+import { MarkerKeys } from "./markerKeys";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
+import { PagedDocument, PageField } from "./page";
 import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
+import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
+import { Tabs } from "../tabs/extension";
+import { Toc } from "../toc/node";
+import { RegionKeys } from "./region";
 import { DocUnderline, RunStyle } from "./runStyle";
+import { SharedSpacing } from "./spacing";
 
 /** Schema and behavior of the document editor. Only what .docx can store is enabled. */
 export const documentExtensions = [
@@ -14,6 +25,7 @@ export const documentExtensions = [
     bulletList: false,
     code: false,
     codeBlock: false,
+    document: false,
     heading: false,
     horizontalRule: false,
     link: false,
@@ -25,12 +37,33 @@ export const documentExtensions = [
     underline: false,
   }),
   FocusOnClick,
+  MarkerKeys,
+  PagedDocument,
+  PageField,
   DocParagraph,
   DocUnderline,
   RunStyle,
+  Link,
+  PageBreak,
+  JoinedBorders,
+  SharedSpacing,
+  Tabs,
+  FormatPainter,
   ParagraphMark,
   Lists,
   ...tableExtensions,
+  ImageNode,
+  Toc,
   OpaqueBlock,
   OpaqueInline,
+];
+
+/** The same for a header or footer. Raw XML can only be pasted where it was copied. */
+export const regionExtensions = (scope: string) => [
+  ...documentExtensions.map((extension) =>
+    extension === OpaqueBlock || extension === OpaqueInline
+      ? extension.configure({ scope })
+      : extension,
+  ),
+  RegionKeys,
 ];

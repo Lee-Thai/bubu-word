@@ -1,7 +1,11 @@
 import { mergeAttributes, Node } from "@tiptap/core";
+import type { Node as PmNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
-import type { ParagraphProps } from "../../../ipc/types";
+import type { ParagraphBorders, ParagraphProps } from "../../../ipc/types";
+import { effectiveIndents } from "../../../shared/document/indents";
 import { selectedNodes } from "../../../shared/document/selection";
+import { effectiveTabs } from "../../../shared/document/tabs";
+import { twipsToPx } from "../../../shared/document/units";
 import { useDocumentInfo, styleByName } from "../../../shared/state/documentInfo";
 import { cssText, markCss, paragraphCss } from "../cssProps";
 import { dropDirectFormatting } from "./directFormatting";
@@ -21,14 +25,28 @@ declare module "@tiptap/core" {
 }
 
 const ATTRIBUTES = [
-  "style", "align", "indentLeft", "indentRight", "indentFirst", "spaceBefore",
-  "spaceAfter", "line", "list", "mark", "extra",
+  "style", "align", "indentLeft", "indentRight", "indentFirst", "tabs", "spaceBefore",
+  "spaceAfter", "contextualSpacing", "line", "list", "borders", "mark", "bookmark", "extra",
 ] as const;
 
 export const PLAIN: Attrs = {
   style: null, align: null, indentLeft: null, indentRight: null, indentFirst: null,
-  spaceBefore: null, spaceAfter: null, line: null,
+  tabs: null, spaceBefore: null, spaceAfter: null, contextualSpacing: null, line: null, borders: null,
 };
+
+/** Attributes of normal text, whatever stands before it. */
+export const FRESH: Attrs = { ...PLAIN, list: null, mark: null, bookmark: null, extra: null };
+
+export function isHeading(node: PmNode) {
+  const { styles } = useDocumentInfo.getState();
+  const name = styles.find((s) => s.id === node.attrs.style)?.name ?? "";
+  return /^(heading \d|title)$/i.test(name);
+}
+
+const line = { style: "single", size: 6, space: 1 };
+
+/** A horizontal line. `between` keeps several in a row apart, which would share one otherwise. */
+export const LINE: ParagraphBorders = { bottom: line, between: line };
 
 /** Runs `change` on every selected paragraph. Returning null leaves it alone. */
 export function updateParagraphs(
@@ -74,6 +92,19 @@ function parseForeign(element: HTMLElement): Attrs {
   };
 }
 
+/** Bar tab stops draw a line down the paragraph and move no text. */
+function barCss(node: PmNode): Record<string, string> {
+  const bars = effectiveTabs(node.attrs).filter((t) => t.align === "bar");
+  if (bars.length === 0) return {};
+  const { left } = effectiveIndents(node);
+  const line = "linear-gradient(currentColor, currentColor)";
+  return {
+    background: bars
+      .map(({ pos }) => `${line} ${twipsToPx(pos - left)}px 0 / 1px 100% no-repeat`)
+      .join(", "),
+  };
+}
+
 /** Every block of text, including headings, quotes and list items, as in .docx. */
 export const DocParagraph = Node.create({
   name: "paragraph",
@@ -95,6 +126,7 @@ export const DocParagraph = Node.create({
         tag: "p",
         getAttrs: (el) => parseOwn(el as HTMLElement) ?? parseForeign(el as HTMLElement),
       },
+      { tag: "hr", attrs: { borders: LINE } },
     ];
   },
 
@@ -108,6 +140,7 @@ export const DocParagraph = Node.create({
       if (set.style) own["data-style"] = set.style;
       const css = cssText({
         ...paragraphCss(set),
+        ...barCss(node),
         ...(set.mark && node.content.size === 0 ? markCss(set.mark) : {}),
       });
       if (css) own.style = css;
@@ -135,7 +168,10 @@ export const DocParagraph = Node.create({
       clearFormatting:
         () =>
         ({ tr, commands }) => {
-          commands.unsetAllMarks();
+          // As in Word, a link stays a link.
+          for (const name in tr.doc.type.schema.marks) {
+            if (name !== "link") commands.unsetMark(name);
+          }
           const result = updateParagraphs(tr, () => ({ ...PLAIN, mark: null }));
           if (tr.selection.empty) tr.setStoredMarks([]);
           return result;
@@ -154,14 +190,12 @@ export const DocParagraph = Node.create({
       // A new paragraph after a heading is normal text, as in Word.
       Enter: () => {
         const { $from, empty } = this.editor.state.selection;
-        const { styles } = useDocumentInfo.getState();
-        const name = styles.find((s) => s.id === $from.parent.attrs.style)?.name ?? "";
         const atEnd = $from.parentOffset === $from.parent.content.size;
-        if (!empty || !atEnd || !/^(heading \d|title)$/i.test(name)) return false;
+        if (!empty || !atEnd || !isHeading($from.parent)) return false;
         return this.editor
           .chain()
           .splitBlock({ keepMarks: false })
-          .setParagraphProps({ ...PLAIN, list: null, mark: null, extra: null })
+          .setParagraphProps(FRESH)
           .run();
       },
     };

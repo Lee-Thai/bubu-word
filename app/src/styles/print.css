@@ -1,4 +1,4 @@
-/* Only the page goes on paper. Rust or `@page` sets the paper size and margins. */
+/* Only the page goes on paper. Its size and margins are in DocumentEditor.tsx and in Rust. */
 @media print {
   html,
   body,
@@ -22,13 +22,13 @@
   .app-canvas > .page {
     /* Undoes the inline styles for the screen. */
     zoom: 1 !important;
-    width: auto !important;
     min-height: 0 !important;
-    padding: 0 !important;
     box-shadow: none;
   }
 
   .doc-content {
+    /* Otherwise the blinking cursor is printed too. */
+    caret-color: transparent;
     --table-gridline: none;
     /* WebKit leaves backgrounds out otherwise, and with them highlighted text. */
     -webkit-print-color-adjust: exact;
@@ -46,8 +46,15 @@
     outline: none;
   }
 
-  .doc-content td.selectedCell::after {
-    display: none;
+  .page-break {
+    display: block;
+    height: 0;
+    overflow: hidden;
+    break-after: page;
+  }
+
+  .doc-content td.selectedCell {
+    background-image: none;
   }
 
   .doc-content .ProseMirror-selectednode {

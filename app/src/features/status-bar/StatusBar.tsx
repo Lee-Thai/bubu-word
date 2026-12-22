@@ -9,7 +9,7 @@ import "./status-bar.css";
 const COUNT_DELAY = 300;
 
 function useCounts() {
-  const editor = useEditorBridge((s) => s.editor);
+  const editor = useEditorBridge((s) => s.body);
   const [counts, setCounts] = useState({ words: 0, characters: 0 });
   useEffect(() => {
     if (!editor) return;

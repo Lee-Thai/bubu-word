@@ -2,11 +2,16 @@ import { Node } from "@tiptap/core";
 import { vi } from "../../../shared/i18n/vi";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 
-/** Raw XML is accepted from the clipboard only when it came from this document. */
-const ownOnly = (el: HTMLElement | string) =>
-  (el as HTMLElement).getAttribute("data-token") === useDocumentInfo.getState().token
-    ? null
-    : false;
+interface Options {
+  /** Which header or footer, or nothing for the text of the document. */
+  scope: string;
+}
+
+/** Raw XML refers to its part of the file, so it only fits there. */
+const tokenOf = ({ scope }: Options) => useDocumentInfo.getState().token + scope;
+
+const ownOnly = (options: Options) => (el: HTMLElement | string) =>
+  (el as HTMLElement).getAttribute("data-token") === tokenOf(options) ? null : false;
 
 const json = (name: string, fallback: unknown) => ({
   default: fallback,
@@ -17,24 +22,28 @@ const json = (name: string, fallback: unknown) => ({
 });
 
 /** A table or other block the editor shows but cannot change yet. */
-export const OpaqueBlock = Node.create({
+export const OpaqueBlock = Node.create<Options>({
   name: "opaqueBlock",
   group: "block",
   atom: true,
   selectable: true,
 
+  addOptions: () => ({ scope: "" }),
+
   addAttributes() {
     return { kind: json("kind", "other"), xml: json("xml", ""), preview: json("preview", []) };
   },
 
-  parseHTML: () => [{ tag: "div[data-opaque]", getAttrs: ownOnly }],
+  parseHTML() {
+    return [{ tag: "div[data-opaque]", getAttrs: ownOnly(this.options) }];
+  },
 
   renderHTML({ node, HTMLAttributes }) {
     const { kind, preview } = node.attrs as { kind: string; preview: string[][] };
     const attrs = {
       ...HTMLAttributes,
       "data-opaque": "",
-      "data-token": useDocumentInfo.getState().token,
+      "data-token": tokenOf(this.options),
       class: `opaque-block opaque-${kind}`,
     };
     if (kind === "section") return ["div", attrs, vi.editor.sectionBreak];
@@ -49,32 +58,35 @@ export const OpaqueBlock = Node.create({
 });
 
 /** Images, links, fields and other inline content kept as it is. */
-export const OpaqueInline = Node.create({
+export const OpaqueInline = Node.create<Options>({
   name: "opaqueInline",
   group: "inline",
   inline: true,
   atom: true,
   selectable: true,
 
+  addOptions: () => ({ scope: "" }),
+
   addAttributes() {
     return { kind: json("kind", "other"), xml: json("xml", ""), text: json("text", "") };
   },
 
-  parseHTML: () => [{ tag: "span[data-opaque]", priority: 100, getAttrs: ownOnly }],
+  parseHTML() {
+    return [{ tag: "span[data-opaque]", priority: 100, getAttrs: ownOnly(this.options) }];
+  },
 
   renderHTML({ node, HTMLAttributes }) {
     const { kind, text } = node.attrs as { kind: string; text: string };
     const labels: Record<string, string> = {
       image: vi.editor.image,
       note: "*",
-      pageBreak: vi.editor.pageBreak,
     };
     return [
       "span",
       {
         ...HTMLAttributes,
         "data-opaque": "",
-        "data-token": useDocumentInfo.getState().token,
+        "data-token": tokenOf(this.options),
         class: `opaque-inline opaque-${kind}`,
         title: kind === "marker" ? "" : vi.editor.readOnly,
       },
