@@ -103,6 +103,10 @@ pub struct ParagraphProps {
     /// Formatting of the paragraph mark. List numbers and empty lines use it.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mark: Option<Box<RunProps>>,
+    /// Name of a bookmark around the paragraph that has to be written. Those that are in
+    /// the file already are part of the content.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bookmark: Option<String>,
     /// Raw `w:pPr` children the model does not understand.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub extra: Vec<String>,

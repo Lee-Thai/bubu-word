@@ -26,7 +26,7 @@ declare module "@tiptap/core" {
 
 const ATTRIBUTES = [
   "style", "align", "indentLeft", "indentRight", "indentFirst", "tabs", "spaceBefore",
-  "spaceAfter", "contextualSpacing", "line", "list", "borders", "mark", "extra",
+  "spaceAfter", "contextualSpacing", "line", "list", "borders", "mark", "bookmark", "extra",
 ] as const;
 
 export const PLAIN: Attrs = {
@@ -35,7 +35,7 @@ export const PLAIN: Attrs = {
 };
 
 /** Attributes of normal text, whatever stands before it. */
-export const FRESH: Attrs = { ...PLAIN, list: null, mark: null, extra: null };
+export const FRESH: Attrs = { ...PLAIN, list: null, mark: null, bookmark: null, extra: null };
 
 export function isHeading(node: PmNode) {
   const { styles } = useDocumentInfo.getState();

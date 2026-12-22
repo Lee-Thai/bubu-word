@@ -81,6 +81,10 @@ fn count_blocks(blocks: &[Block], add: &mut dyn FnMut(String)) {
                     }
                 }
             }
+            Block::Toc(toc) => {
+                add("tables of contents".into());
+                toc.entries.iter().for_each(|_| add("entries".into()));
+            }
             Block::Opaque(o) => add(format!("kept block {:?}", o.kind)),
         }
     }

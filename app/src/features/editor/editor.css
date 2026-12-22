@@ -160,6 +160,24 @@
   cursor: text;
 }
 
+/* A click on a line goes to its heading. */
+.toc a {
+  cursor: pointer;
+}
+
+/* Word stores the link style in these lines but does not show it. */
+.doc-content .toc a[data-char-style] {
+  color: inherit;
+  text-decoration: inherit;
+}
+
+@media screen {
+  .toc:hover {
+    border-radius: var(--radius-sm);
+    background: var(--color-surface-muted);
+  }
+}
+
 /* Super- and subscript must not change the line height. */
 .doc-super,
 .doc-sub {

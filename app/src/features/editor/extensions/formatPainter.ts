@@ -85,7 +85,7 @@ function paint(tr: Transaction, format: PaintedFormat) {
   const { schema } = tr.doc.type;
   for (const { node, pos, whole, ...range } of selectedParagraphs(tr)) {
     const paragraph = whole && format.paragraph;
-    const attrs = paragraph ? { ...node.attrs, ...paragraph } : node.attrs;
+    const attrs = paragraph ? { ...node.attrs, ...paragraph, bookmark: node.attrs.bookmark } : node.attrs;
     const run = directRun(format.run, attrs.style);
     const marks = marksFor(run).map((json) => Mark.fromJSON(schema, json));
     let { from, to } = range;

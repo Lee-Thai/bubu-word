@@ -8,6 +8,7 @@ mod props;
 mod styles;
 mod table;
 mod table_styles;
+pub mod toc;
 
 use bubu_docx_model::Document;
 
@@ -83,6 +84,18 @@ pub fn stored_headers(
     let theme = related(package, document, "theme")?;
     let fonts = props::ThemeFonts::read(theme.as_ref());
     headers::read_headers(package, document, body, &fonts)
+}
+
+/// What the writer compares with, to write unchanged tables of contents as they were.
+pub fn stored_tocs(
+    package: &mut Package,
+    document: &str,
+    body: &Element,
+) -> Result<Vec<toc::Stored>, DocxError> {
+    let theme = related(package, document, "theme")?;
+    let fonts = props::ThemeFonts::read(theme.as_ref());
+    let context = part_context(package, document, &fonts)?;
+    Ok(toc::stored(body, &context))
 }
 
 /// Metafiles and other formats webviews cannot draw are left out.

@@ -312,6 +312,20 @@ export const vi = {
     start: "Bắt đầu từ",
     remove: "Xoá số trang",
   },
+  toc: {
+    group: "Mục lục",
+    insert: "Chèn mục lục",
+    remove: "Xoá mục lục",
+    heading: "MỤC LỤC",
+    levels: "Số cấp tiêu đề",
+    upTo: (level: number) => (level === 1 ? "Chỉ Tiêu đề 1" : `Tiêu đề 1 đến ${level}`),
+    exists: "Tài liệu đã có mục lục. Mục lục tự cập nhật khi bạn sửa tiêu đề.",
+    empty: "Chưa có tiêu đề nào trong tài liệu.",
+    jump: "Bấm để tới tiêu đề này",
+    noHeadings: "Chưa tạo được mục lục",
+    noHeadingsHelp:
+      "Mục lục lấy từ các dòng có kiểu Tiêu đề. Hãy đặt con trỏ vào từng tiêu đề, chọn Tiêu đề 1, 2 hoặc 3 ở Trang chủ, rồi chèn lại.",
+  },
   find: {
     title: "Tìm và thay thế",
     find: "Tìm",

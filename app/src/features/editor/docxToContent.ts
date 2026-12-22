@@ -58,6 +58,11 @@ function blockToNode(block: DocxBlock): JSONContent {
     const { kind, xml, preview } = block;
     return { type: "opaqueBlock", attrs: { kind, xml, preview } };
   }
+  if (block.type === "toc") {
+    const { code, sdt = null, entries } = block;
+    const lines = entries.map((entry) => blockToNode({ type: "paragraph", ...entry }));
+    return { type: "toc", attrs: { code, sdt }, content: lines };
+  }
   const { extra, ...attrs } = block.props;
   return {
     type: "paragraph",

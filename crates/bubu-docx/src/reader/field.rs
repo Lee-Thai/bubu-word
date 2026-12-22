@@ -92,7 +92,7 @@ pub fn read_complex(nodes: &[Node], fonts: &ThemeFonts) -> Option<(Field, usize)
     None
 }
 
-fn raw_text(e: &Element) -> String {
+pub fn raw_text(e: &Element) -> String {
     let texts = e.children.iter().filter_map(|n| match n {
         Node::Text(t) => Some(t.as_str()),
         _ => None,

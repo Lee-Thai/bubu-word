@@ -12,6 +12,7 @@ mod props;
 mod table;
 mod tabs;
 mod text;
+mod toc;
 
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +29,7 @@ pub use table::{
     TableRow, TableStyle,
 };
 pub use tabs::{TabAlign, TabLeader, TabStop};
+pub use toc::Toc;
 
 /// A whole document.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -74,12 +76,12 @@ impl Document {
     }
 }
 
-/// Calls `f` for every paragraph in `blocks`, also inside tables.
+/// Calls `f` for every paragraph in `blocks`, also inside tables and tables of contents.
 pub fn visit_paragraphs<'a>(blocks: &'a [Block], f: &mut dyn FnMut(&'a Paragraph)) {
-    visit_blocks(blocks, &mut |block| {
-        if let Block::Paragraph(p) = block {
-            f(p);
-        }
+    visit_blocks(blocks, &mut |block| match block {
+        Block::Paragraph(p) => f(p),
+        Block::Toc(toc) => toc.entries.iter().for_each(&mut *f),
+        _ => {}
     });
 }
 
@@ -99,6 +101,7 @@ fn visit_blocks<'a>(blocks: &'a [Block], f: &mut dyn FnMut(&'a Block)) {
 pub enum Block {
     Paragraph(Paragraph),
     Table(Box<Table>),
+    Toc(Toc),
     Opaque(OpaqueBlock),
 }
 

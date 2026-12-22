@@ -8,6 +8,7 @@ const SHAPES = {
   header: `${PAPER}M6.5 4h5M6.5 5.5h5`,
   footer: `${PAPER}M6.5 12.5h5M6.5 14h5`,
   number: `${PAPER}M7.5 7h4M7.5 10.5h4M8.8 5.5l-.6 6.5M10.8 5.5l-.6 6.5`,
+  toc: "M2.5 4.5h8M13 4.5h2.5M4.5 9h6M13 9h2.5M4.5 13.5h6M13 13.5h2.5",
   close: "M4.5 4.5l9 9M13.5 4.5l-9 9",
 };
 

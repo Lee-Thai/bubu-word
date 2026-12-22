@@ -73,6 +73,11 @@ function table({ attrs, content }: JSONContent): DocxTable {
   return { type: "table", props: present<TableProps>(rest), grid, rows };
 }
 
+const paragraph = (node: JSONContent) => ({
+  props: present<ParagraphProps>(node.attrs),
+  content: inlines(node.content),
+});
+
 /** Converts editor JSON back into the blocks of the document model. */
 export function contentToBlocks(content: JSONContent): DocxBlock[] {
   return (content.content ?? []).map((node): DocxBlock => {
@@ -85,10 +90,10 @@ export function contentToBlocks(content: JSONContent): DocxBlock[] {
       return { type: "opaque", kind, xml, preview };
     }
     if (node.type === "table") return table(node);
-    return {
-      type: "paragraph",
-      props: present<ParagraphProps>(node.attrs),
-      content: inlines(node.content),
-    };
+    if (node.type === "toc") {
+      const { code, sdt } = node.attrs as { code: string; sdt: string | null };
+      return { type: "toc", code, ...(sdt && { sdt }), entries: (node.content ?? []).map(paragraph) };
+    }
+    return { type: "paragraph", ...paragraph(node) };
   });
 }

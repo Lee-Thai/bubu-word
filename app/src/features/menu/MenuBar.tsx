@@ -74,7 +74,7 @@ function Menu({ label, entries, open, onOpen }: MenuProps) {
   );
 }
 
-const LATER_TABS = [vi.menu.references, vi.menu.view];
+const LATER_TABS = [vi.menu.view];
 
 interface Props {
   file: MenuEntry[];
@@ -135,6 +135,7 @@ export function MenuBar({ file, help, inTable, inImage, inRegion }: Props) {
       {ribbonTab("home")}
       {ribbonTab("insert")}
       {ribbonTab("layout")}
+      {ribbonTab("references")}
       {LATER_TABS.map((label) => (
         <button key={label} type="button" className="menu-tab" disabled title={vi.menu.later}>
           {label}

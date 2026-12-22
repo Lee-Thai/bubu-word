@@ -16,6 +16,7 @@ import { Regions } from "./regions/Regions";
 import { layOutHeaders } from "./regions/sheets";
 import { usePageCount } from "./regions/usePageCount";
 import { styleSheet } from "./styleSheet";
+import { updateToc } from "./toc/update";
 import "./editor.css";
 
 interface Props {
@@ -86,6 +87,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
     if (!editor) return;
     connect(editor, {
       readDocument: () => {
+        updateToc(editor.view);
         const { styles, tableStyles, numbering, page, evenAndOdd, tablesOutdented, defaultTab, spacingAdded } =
           useDocumentInfo.getState();
         return {
@@ -95,6 +97,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
         };
       },
       layOutHeaders,
+      updateToc: () => updateToc(editor.view),
     });
     useRegion.setState({ active: null, read: null });
     useFormatPainter.getState().stop();

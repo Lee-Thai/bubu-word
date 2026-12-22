@@ -4,6 +4,7 @@ use super::body::write_blocks;
 use super::images::{Images, Pictures};
 use super::links::Links;
 use super::sections::Sections;
+use super::toc::Tocs;
 use super::Parts;
 use crate::package::Package;
 use crate::reader::headers::{Stored, PAGES, REGIONS};
@@ -76,6 +77,7 @@ fn write(
         pictures: Pictures::new(package, path, &root, &header.blocks, images)?,
         links: Links::new(package, path, &header.blocks)?,
         sections: Sections::unchanged(),
+        tocs: Tocs::default(),
     };
     let mut xml = write_blocks(&header.blocks, &mut parts);
     if !matches!(header.blocks.last(), Some(Block::Paragraph(_))) {

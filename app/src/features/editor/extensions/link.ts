@@ -48,10 +48,14 @@ const rangesOf = ({ selection }: EditorState, { from, to }: LinkTarget): Range[]
     ? selection.ranges.map(({ $from, $to }) => ({ from: $from.pos, to: $to.pos }))
     : [{ from, to }];
 
+/** Entries of a table of contents open with a plain click. */
+const isTocAnchor = ({ url, anchor }: Partial<LinkAttrs>) => !url && /^_Toc/.test(anchor ?? "");
+
 function findBookmark(state: EditorState, name: string): number | null {
   const escaped = name.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
   let found: number | null = null;
   state.doc.descendants((node, pos) => {
+    if (found === null && node.attrs.bookmark === name) found = pos;
     if (found === null && node.attrs.kind === "marker") {
       if ((node.attrs.xml as string).includes(`w:name="${escaped}"`)) found = pos;
     }
@@ -60,7 +64,7 @@ function findBookmark(state: EditorState, name: string): number | null {
   return found;
 }
 
-function follow(view: EditorView, { url, anchor }: LinkAttrs) {
+export function follow(view: EditorView, { url, anchor }: LinkAttrs) {
   if (url) {
     const address = `${url}${anchor ? `#${anchor}` : ""}`;
     if (!safeUrl(url)) showMessage(vi.link.openFailed, vi.link.unsafe);
@@ -71,6 +75,10 @@ function follow(view: EditorView, { url, anchor }: LinkAttrs) {
   if (pos === null) return showMessage(vi.link.openFailed, vi.link.noBookmark);
   const selection = TextSelection.near(view.state.doc.resolve(pos));
   view.dispatch(view.state.tr.setSelection(selection).scrollIntoView());
+  // As in Word, the place comes to the top, so that the text below it can be read.
+  const { node } = view.domAtPos(selection.from);
+  const element = node instanceof Element ? node : node.parentElement;
+  element?.closest("p")?.scrollIntoView?.({ block: "start" });
 }
 
 const linkPlugin = () =>
@@ -129,7 +137,9 @@ export const Link = Mark.create({
     const set = Object.fromEntries(Object.entries(mark.attrs).filter(([, v]) => v !== null));
     const address = `${link.url ?? ""}${link.anchor ? `#${link.anchor}` : ""}`;
     const attrs: Record<string, string> = {
-      title: `${link.tooltip ?? address}\n${vi.link.hint(shortcut(""))}`,
+      title: isTocAnchor(link)
+        ? vi.toc.jump
+        : `${link.tooltip ?? address}\n${vi.link.hint(shortcut(""))}`,
       "data-link": JSON.stringify({ ...set, token: useDocumentInfo.getState().token }),
     };
     if (safeUrl(link.url)) attrs.href = address;

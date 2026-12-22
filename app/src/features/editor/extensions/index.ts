@@ -5,6 +5,7 @@ import { FormatPainter } from "./formatPainter";
 import { PageBreak } from "./inserts";
 import { Link } from "./link";
 import { Lists } from "./lists";
+import { MarkerKeys } from "./markerKeys";
 import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { PagedDocument, PageField } from "./page";
 import { DocParagraph } from "./paragraph";
@@ -12,6 +13,7 @@ import { ParagraphMark } from "./paragraphMark";
 import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
 import { Tabs } from "../tabs/extension";
+import { Toc } from "../toc/node";
 import { RegionKeys } from "./region";
 import { DocUnderline, RunStyle } from "./runStyle";
 import { SharedSpacing } from "./spacing";
@@ -35,6 +37,7 @@ export const documentExtensions = [
     underline: false,
   }),
   FocusOnClick,
+  MarkerKeys,
   PagedDocument,
   PageField,
   DocParagraph,
@@ -50,6 +53,7 @@ export const documentExtensions = [
   Lists,
   ...tableExtensions,
   ImageNode,
+  Toc,
   OpaqueBlock,
   OpaqueInline,
 ];

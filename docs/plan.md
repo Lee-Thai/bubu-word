@@ -110,7 +110,7 @@ Làm:
 - Trang chủ: Format Painter, thước có thụt đầu dòng và tab stops.
 - Tham chiếu: Mục lục (có số trang gần đúng cho tới Phase 3).
 
-Hoàn thành khi: các mục trên hoạt động, và mục lục cập nhật được khi bấm nút Cập nhật.
+Hoàn thành khi: các mục trên hoạt động, và mục lục tự cập nhật khi tiêu đề thay đổi.
 
 ### Phase 3: Phân trang và bố cục
 

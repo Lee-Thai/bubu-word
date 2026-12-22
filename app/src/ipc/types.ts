@@ -51,6 +51,8 @@ export interface ParagraphProps {
   borders?: ParagraphBorders;
   /** Formatting of the paragraph mark: list numbers and empty lines use it. */
   mark?: RunProps;
+  /** Name of a bookmark around the paragraph that is not in the file yet. */
+  bookmark?: string;
   extra?: string[];
 }
 
@@ -189,7 +191,17 @@ export interface DocxTable {
   rows: DocxTableRow[];
 }
 
-export type DocxBlock = DocxParagraph | DocxTable | DocxOpaqueBlock;
+/** A table of contents. All text of an entry links to its heading. */
+export interface DocxToc {
+  type: "toc";
+  /** The field code, such as ` TOC \\o "1-3" `. */
+  code: string;
+  /** Raw properties of the container Word knows ready-made ones by. */
+  sdt?: string;
+  entries: Omit<DocxParagraph, "type">[];
+}
+
+export type DocxBlock = DocxParagraph | DocxTable | DocxToc | DocxOpaqueBlock;
 
 export interface TableStyle {
   id: string;

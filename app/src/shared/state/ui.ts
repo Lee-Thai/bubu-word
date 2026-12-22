@@ -2,7 +2,7 @@ import { create } from "zustand";
 
 export const ZOOM = { min: 0.5, max: 2, step: 0.1 } as const;
 
-export type RibbonTab = "home" | "insert" | "table" | "image" | "layout" | "region";
+export type RibbonTab = "home" | "insert" | "table" | "image" | "layout" | "references" | "region";
 
 interface UiState {
   tab: RibbonTab;

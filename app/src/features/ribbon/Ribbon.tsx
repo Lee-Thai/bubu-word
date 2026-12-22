@@ -9,6 +9,7 @@ import { HomeTab } from "./HomeTab";
 import { ImageTab } from "./ImageTab";
 import { InsertTab } from "./InsertTab";
 import { LayoutTab } from "./LayoutTab";
+import { ReferencesTab } from "./ReferencesTab";
 import { RegionTab } from "./RegionTab";
 import { TableTab } from "./TableTab";
 import { useFormat } from "./useFormat";
@@ -37,6 +38,8 @@ export function Ribbon() {
         <ImageTab editor={editor} image={image} align={format.align} />
       ) : tab === "layout" ? (
         <LayoutTab />
+      ) : tab === "references" ? (
+        <ReferencesTab />
       ) : tab === "region" && region ? (
         <RegionTab editor={editor} active={region} />
       ) : (

@@ -16,6 +16,11 @@ fn blocks_text(blocks: &[Block]) -> String {
     for block in blocks {
         match block {
             Block::Paragraph(p) => push_row(vec![p.plain_text()]),
+            Block::Toc(toc) => {
+                for entry in &toc.entries {
+                    push_row(vec![entry.plain_text()]);
+                }
+            }
             Block::Table(t) => {
                 for row in &t.rows {
                     let cells = row.cells.iter();

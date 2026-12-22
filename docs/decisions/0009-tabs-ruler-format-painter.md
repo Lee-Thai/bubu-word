@@ -28,4 +28,4 @@ Ngày: 22/12/2026
 - Định dạng chép từ tài liệu khác không áp dụng được, vì style và danh sách không trùng nhau.
 
 ## Chưa làm
-- Điểm dừng phải nằm giữa chỗ thụt phải và lề phải: app cho chữ dừng ở chỗ thụt, Word cho ra tới điểm dừng. Chỉ thấy khi đoạn có thụt phải, sẽ xem khi làm mục lục.
+- Điểm dừng phải nằm giữa chỗ thụt phải và lề phải: app cho chữ dừng ở chỗ thụt, Word cho ra tới điểm dừng. Chỉ thấy khi đoạn có thụt phải. Mục lục do app tạo không có thụt phải nên không bị.

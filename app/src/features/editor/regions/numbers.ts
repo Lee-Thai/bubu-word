@@ -42,3 +42,7 @@ export function estimatePages(height: number, breaks: number[], pageHeight: numb
   }
   return pages;
 }
+
+/** Index of the page that something with its lower edge at `bottom` is on. */
+export const pageAt = (bottom: number, breaks: number[], pageHeight: number): number =>
+  estimatePages(bottom, breaks.filter((end) => end < bottom), pageHeight) - 1;

@@ -8,20 +8,40 @@ use bubu_docx_model::{
 use super::field::{read_complex, read_simple};
 use super::props::{read_paragraph_props, read_run_props};
 use super::table::read_table;
+use super::toc::{read_toc, toc_container};
 use super::Context;
 use crate::picture::Picture;
 use crate::xml::{Element, Node};
 
 pub fn read_blocks(body: &Element, context: &Context) -> Vec<Block> {
     let mut blocks = Vec::new();
-    for e in body.elements() {
+    let elements: Vec<&Element> = body.elements().collect();
+    let mut index = 0;
+    while let Some(&e) = elements.get(index) {
+        if let Some(found) = read_toc(&elements[index..], context) {
+            blocks.push(Block::Toc(found.toc));
+            if let Some(rest) = found.rest {
+                push_paragraph(&rest, context, &mut blocks);
+            }
+            index += found.length;
+            continue;
+        }
+        index += 1;
         match e.name.as_str() {
-            "w:p" => {
-                blocks.push(Block::Paragraph(read_paragraph(e, context)));
-                // A section break is stored inside the last paragraph of the section.
-                // It is kept apart so that editing that paragraph cannot duplicate it.
-                if let Some(section) = e.child("w:pPr").and_then(|p| p.child("w:sectPr")) {
-                    blocks.push(opaque(OpaqueKind::Section, section, vec![]));
+            "w:p" => push_paragraph(e, context, &mut blocks),
+            "w:sdt" if toc_container(e).is_some() => {
+                let (props, content) = toc_container(e).expect("just checked");
+                let mut inner = read_blocks(content, context);
+                let mut tocs = inner.iter_mut().filter_map(|b| match b {
+                    Block::Toc(toc) => Some(toc),
+                    _ => None,
+                });
+                match (tocs.next(), tocs.next()) {
+                    (Some(toc), None) => {
+                        toc.sdt = Some(props.to_xml());
+                        blocks.append(&mut inner);
+                    }
+                    _ => blocks.push(other(e)),
                 }
             }
             // The final section stays in the package and is written back from there.
@@ -32,14 +52,26 @@ pub fn read_blocks(body: &Element, context: &Context) -> Vec<Block> {
                 None => opaque(OpaqueKind::Table, e, table_preview(e)),
             }),
             name if is_marker(name) => blocks.push(opaque(OpaqueKind::Marker, e, vec![])),
-            _ => {
-                let text = collect_text(e);
-                let rows = text.lines().map(|l| vec![l.to_string()]).collect();
-                blocks.push(opaque(OpaqueKind::Other, e, rows));
-            }
+            _ => blocks.push(other(e)),
         }
     }
     blocks
+}
+
+fn push_paragraph(e: &Element, context: &Context, blocks: &mut Vec<Block>) {
+    blocks.push(Block::Paragraph(read_paragraph(e, context)));
+    // A section break is stored inside the last paragraph of the section. It is kept
+    // apart so that editing that paragraph cannot duplicate it.
+    if let Some(section) = e.child("w:pPr").and_then(|p| p.child("w:sectPr")) {
+        blocks.push(opaque(OpaqueKind::Section, section, vec![]));
+    }
+}
+
+/// Something the editor only shows.
+fn other(e: &Element) -> Block {
+    let text = collect_text(e);
+    let rows = text.lines().map(|l| vec![l.to_string()]).collect();
+    opaque(OpaqueKind::Other, e, rows)
 }
 
 fn opaque(kind: OpaqueKind, e: &Element, preview: Vec<Vec<String>>) -> Block {
@@ -233,7 +265,7 @@ fn read_image(run: &Element, context: &Context) -> Option<Image> {
     })
 }
 
-fn push_text(out: &mut Vec<Inline>, props: &RunProps, text: &str) {
+pub fn push_text(out: &mut Vec<Inline>, props: &RunProps, text: &str) {
     let run = Run {
         text: text.to_string(),
         props: props.clone(),
@@ -243,7 +275,7 @@ fn push_text(out: &mut Vec<Inline>, props: &RunProps, text: &str) {
 }
 
 /// Appends text, merging it into the previous run when only the words differ.
-fn push_run(out: &mut Vec<Inline>, run: Run) {
+pub fn push_run(out: &mut Vec<Inline>, run: Run) {
     if run.text.is_empty() {
         return;
     }

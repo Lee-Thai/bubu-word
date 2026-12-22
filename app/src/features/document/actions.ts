@@ -44,8 +44,9 @@ function show({ name, document }: OpenedDocument, dirty = false) {
 async function save(saveAs: boolean): Promise<boolean> {
   const read = useEditorBridge.getState().readDocument;
   if (!read) return false;
-  const { revision } = useDocumentStatus.getState();
+  // Reading may still bring the table of contents up to date.
   const document = read();
+  const { revision } = useDocumentStatus.getState();
   cancelAutosave();
   const saved = await enqueue(() =>
     saveDocument({ document, saveAs, suggestedName: suggestName(document) }),
@@ -72,6 +73,7 @@ async function resolveUnsaved(): Promise<boolean> {
 
 /** Writes a PDF, or goes to the printer when there is no name for a file. */
 async function print(suggestedName: string | null) {
+  useEditorBridge.getState().updateToc?.();
   const { page: setup } = useDocumentInfo.getState();
   const { layOutHeaders } = useEditorBridge.getState();
   if (!setup || !layOutHeaders) return;

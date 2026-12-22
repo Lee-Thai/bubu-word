@@ -46,14 +46,20 @@ function shared(doc: Node): DecorationSet {
   const { spacingAdded } = useDocumentInfo.getState();
   const read = spacingReader();
   const found: Decoration[] = [];
+  let last: (Spacing & { from: number; to: number }) | null = null;
   const visit = (parent: Node, start: number, table: string | null) => {
-    let last: (Spacing & { from: number; to: number }) | null = null;
     parent.forEach((node, offset) => {
       const from = start + offset;
+      if (node.type.name === "toc") {
+        // Its lines are neighbors of the paragraphs around it.
+        visit(node, from + 1, table);
+        return;
+      }
       if (node.type.name !== "paragraph") {
         last = null;
         if (node.isLeaf) return;
         visit(node, from + 1, node.type.name === "table" ? (node.attrs.style ?? table) : table);
+        last = null;
         return;
       }
       const now = { ...read(node, table), from, to: from + node.nodeSize };

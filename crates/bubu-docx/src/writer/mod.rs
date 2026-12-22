@@ -9,14 +9,15 @@ mod props;
 mod sections;
 mod styles;
 mod table;
+mod toc;
 
-use bubu_docx_model::Document;
+use bubu_docx_model::{Block, Document};
 
 pub use images::Images;
 
 use crate::package::Package;
 use crate::reader::headers::read_page;
-use crate::reader::stored_headers;
+use crate::reader::{stored_headers, stored_tocs};
 use crate::xml::{Element, Node};
 use crate::DocxError;
 
@@ -25,6 +26,7 @@ struct Parts {
     pictures: images::Pictures,
     links: links::Links,
     sections: sections::Sections,
+    tocs: toc::Tocs,
 }
 
 /// Writes `doc` into a copy of `base`, the package the document was opened from.
@@ -47,6 +49,11 @@ pub fn write_docx_with_images(
     let body = root.child("w:body").ok_or(DocxError::MissingDocumentPart)?;
     let old_page = read_page(body);
     let stored = stored_headers(&mut package, &path, body)?;
+    let has_toc = doc.blocks.iter().any(|b| matches!(b, Block::Toc(_)));
+    let stored_tocs = match has_toc {
+        true => stored_tocs(&mut package, &path, body)?,
+        false => vec![],
+    };
     let references = headers::write_headers(&mut package, &path, &root, doc, &stored, images)?;
     for header in &stored {
         if let Some(part) = package.part(&header.path)? {
@@ -57,6 +64,7 @@ pub fn write_docx_with_images(
         pictures: images::Pictures::new(&mut package, &path, &root, &doc.blocks, images)?,
         links: links::Links::new(&mut package, &path, &doc.blocks)?,
         sections: sections::Sections::new(old_page, doc.page, references),
+        tocs: toc::Tocs::new(doc, stored_tocs),
     };
     let body = root
         .children
