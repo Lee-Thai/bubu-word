@@ -9,9 +9,6 @@ use super::table::{is_default, read_borders, read_margins};
 use crate::template::{table_grid_xml, TABLE_GRID, W_NS};
 use crate::xml::{self, Element};
 
-/// Space beside the text that Word uses when no style says otherwise.
-const SIDE_MARGIN: u32 = 108;
-
 /// Reads all table styles. `Table Grid` is always present; the writer adds it when used.
 pub fn read_table_styles(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<TableStyle> {
     let raw: Vec<&Element> = part
@@ -59,11 +56,12 @@ pub fn read_table_styles(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<Tabl
                 .inherit(&read_paragraph_props(e.child("w:pPr"), fonts));
             style.run.inherit(&read_run_props(e.child("w:rPr"), fonts));
         }
+        // The usual margins come from "Normal Table". Files without it have none in Word.
         style.cell_margins.inherit(&CellMargins {
             top: Some(0),
-            left: Some(SIDE_MARGIN),
+            left: Some(0),
             bottom: Some(0),
-            right: Some(SIDE_MARGIN),
+            right: Some(0),
         });
         style.paragraph.inherit(&defaults.0);
         style.run.inherit(&defaults.1);

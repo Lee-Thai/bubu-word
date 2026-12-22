@@ -92,11 +92,18 @@ describe("inserting", () => {
   });
 
   it("nests a table inside a cell", () => {
-    const { editor, blocks } = open(ABC(), textBlock(""));
+    const outer = ABC();
+    outer.props.cellMargins = { left: 108, right: 108 };
+    const { editor, blocks } = open(outer, textBlock(""));
     put(editor, "c");
     editor.commands.insertTable(1, 2);
     const inner = tableOf(tableOf(blocks()).rows[0].cells[2].blocks);
     expect(inner.grid).toEqual([1392, 1392]);
+  });
+
+  it("shows no space beside the text when no style sets any, as Word", () => {
+    const { editor } = open(ABC(), textBlock(""));
+    expect(editor.view.dom.querySelector("td")!.style.padding).toMatch(/^0(px)?( 0(px)?)*$/);
   });
 });
 

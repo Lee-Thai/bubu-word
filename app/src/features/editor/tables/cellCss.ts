@@ -15,10 +15,10 @@ import { cssText, lineCss } from "../cssProps";
 
 const SIDES: Side[] = ["top", "right", "bottom", "left"];
 
-/** Margins of the cells in a table, in twips. */
+/** Margins of the cells in a table, in twips. Word uses none where no style sets them. */
 export function cellMargins(table: Node): Required<CellMargins> {
   return {
-    top: 0, left: 108, bottom: 0, right: 108,
+    top: 0, left: 0, bottom: 0, right: 0,
     ...tableStyle(table.attrs.style)?.cellMargins,
     ...table.attrs.cellMargins,
   };
