@@ -7,6 +7,8 @@
 
 mod flow;
 mod pages;
+mod pieces;
+mod rows;
 
-pub use flow::{Block, Flow, Paragraph, Row, Table};
-pub use pages::{paginate, Page, Start};
+pub use flow::{Block, Cell, Flow, Paragraph, Row, Table};
+pub use pages::{paginate, Cut, Page, Start};

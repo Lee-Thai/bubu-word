@@ -117,7 +117,8 @@ Hoàn thành khi: các mục trên hoạt động, và mục lục tự cập nh
 Làm:
 - Phân trang thật (WYSIWYG), tính chiều cao để đẩy sang trang mới khớp bản in. Đây là `bubu-layout`.
 - Bảng ngắt qua trang, lặp dòng tiêu đề.
-- Ảnh floating với text wrap.
+- Con dấu, chữ ký, logo đặt tự do phía trước hoặc phía sau chữ. Chữ chảy vòng quanh ảnh thì bỏ (chốt 22/12/2026).
+- Mở file `.doc` cũ, làm sau con dấu và chữ ký. App tự đọc, không nhờ Word hay LibreOffice; chỉ đọc, lưu ra `.docx` (chốt 22/12/2026).
 - Ngắt phân đoạn (section breaks), trộn portrait và landscape trong một file.
 - Số trang và mục lục chính xác.
 
@@ -127,11 +128,11 @@ Hoàn thành khi:
 
 ### Phase 4: Làm sau hoặc bỏ
 
-Có thể làm: chia cột kiểu báo chí (Bố cục), gộp ô nhiều tầng, virtualization (chỉ làm nếu đo được chậm với tài liệu hàng trăm trang), comments (Chèn/Xem), mở file .doc cũ (binary, cân nhắc LibreOffice headless hoặc yêu cầu người dùng lưu lại sang .docx).
+Có thể làm: chia cột kiểu báo chí (Bố cục), gộp ô nhiều tầng, virtualization (chỉ làm nếu đo được chậm với tài liệu hàng trăm trang), comments (Chèn/Xem).
 
 ### Ngoài phạm vi
 
-Kiểm tra chính tả (bỏ khỏi Phase 2, chốt 22/12/2026).
+Kiểm tra chính tả (bỏ khỏi Phase 2, chốt 22/12/2026). Chữ chảy vòng quanh ảnh (bỏ khỏi Phase 3, chốt 22/12/2026).
 
 Chú thích chân trang và cuối trang, VBA, trộn thư (mail merge), SmartArt, công thức toán (Equation Editor), track changes nâng cao, chế độ sáng/tối, mục "Gần đây", chú thích hình và bảng, tham chiếu chéo, mục lục từ khóa, trích dẫn và thư mục.
 

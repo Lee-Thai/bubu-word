@@ -88,6 +88,27 @@ export function TableTab({ editor, table, align }: Props) {
           </div>
         </div>
       </RibbonGroup>
+      <RibbonGroup label={t.acrossPages}>
+        <div className="ribbon-column">
+          <div className="ribbon-row">
+            <RibbonButton
+              label={t.repeatHeader}
+              hint={table.canRepeat ? t.repeatHeaderHint : t.repeatHeaderOnlyFirst}
+              active={table.header}
+              disabled={!table.canRepeat}
+              onClick={() => chain().toggleHeaderRows().run()}
+            />
+          </div>
+          <div className="ribbon-row">
+            <RibbonButton
+              label={t.splitRows}
+              hint={t.splitRowsHint}
+              active={table.rowsSplit}
+              onClick={() => chain().toggleRowSplit().run()}
+            />
+          </div>
+        </div>
+      </RibbonGroup>
       <RibbonGroup label={t.borderGroup}>
         <BorderMenu editor={editor} current={table.borders} />
       </RibbonGroup>

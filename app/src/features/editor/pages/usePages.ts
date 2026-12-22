@@ -6,6 +6,7 @@ import { ONE_PAGE, usePageRoom } from "../../../shared/state/pageRoom";
 import { pageScale } from "../tabs/layout";
 import { followPages } from "../toc/update";
 import { PageLayout } from "./layout";
+import { cursorInSight } from "./scroll";
 
 /**
  * Index of the page to name in the status bar: the one with the cursor, or as in Word the
@@ -14,10 +15,9 @@ import { PageLayout } from "./layout";
 function shownPage({ view, state }: Editor, layout: PageLayout): number {
   const area = view.dom.closest(".app-canvas")?.getBoundingClientRect();
   if (!area) return 0;
-  const { top, bottom } = view.coordsAtPos(state.selection.head);
-  const middle = (top + bottom) / 2;
-  const seen = middle >= area.top && middle <= area.bottom;
-  return layout.pageAtHeight(seen ? middle : (area.top + area.bottom) / 2);
+  if (!cursorInSight(view)) return layout.pageAtHeight((area.top + area.bottom) / 2);
+  const { top, bottom } = view.coordsAtPos(state.selection.head, 1);
+  return layout.pageAtHeight((top + bottom) / 2);
 }
 
 /**
@@ -29,13 +29,14 @@ export function usePages(
   page: PageSetup,
   extra: number,
   holes: RefObject<HTMLElement | null>,
+  repeats: RefObject<HTMLElement | null>,
 ): RefObject<PageLayout | null> {
   const layout = useRef<PageLayout | null>(null);
 
   useEffect(() => {
-    if (!editor || !holes.current) return;
+    if (!editor || !holes.current || !repeats.current) return;
     const { view } = editor;
-    const own = new PageLayout(view, holes.current, () => followPages(view));
+    const own = new PageLayout(view, holes.current, repeats.current, () => followPages(view));
     layout.current = own;
     const { set } = usePageRoom.getState();
     set({ pages: ONE_PAGE, current: 0 });
@@ -62,7 +63,7 @@ export function usePages(
       own.destroy();
       layout.current = null;
     };
-  }, [editor, holes]);
+  }, [editor, holes, repeats]);
 
   useEffect(() => layout.current?.setPage(page, extra), [editor, page, extra]);
   return layout;

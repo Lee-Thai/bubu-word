@@ -43,7 +43,9 @@ fn reads_merged_cells_borders_and_shading() {
         exact: true,
     };
     assert_eq!(t.rows[0].height, Some(height));
-    assert_eq!(t.rows[0].extra, ["<w:cantSplit/>", "<w:tblHeader/>"]);
+    assert!(t.rows[0].header && t.rows[0].cant_split);
+    assert!(!t.rows[1].header && !t.rows[1].cant_split);
+    assert!(t.rows[0].extra.is_empty());
     let spans: Vec<Vec<_>> = t
         .rows
         .iter()
@@ -69,9 +71,23 @@ fn round_trip_keeps_tables_equal() {
         r#"<w:tcPr><w:tcW w:w="1000" w:type="dxa"/><w:vMerge w:val="restart"/><w:vAlign w:val="center"/></w:tcPr>"#
     ));
     assert!(xml.contains(r#"<w:vMerge w:val="continue"/>"#));
+    assert!(xml.contains(
+        r#"<w:trPr><w:cantSplit/><w:trHeight w:val="500" w:hRule="exact"/><w:tblHeader/></w:trPr>"#
+    ));
     assert!(xml.contains(r#"<w:tcW w:w="5000" w:type="dxa"/><w:gridSpan w:val="2"/>"#));
     assert!(xml.contains(r#"<w:tblW w:w="6000" w:type="dxa"/>"#));
     assert_eq!(table(&read_docx_bytes(&saved).unwrap()), table(&doc));
+}
+
+#[test]
+fn row_properties_can_be_turned_off() {
+    let base = body(
+        r#"<w:tbl><w:tr><w:trPr><w:cantSplit w:val="0"/><w:tblHeader w:val="false"/></w:trPr><w:tc><w:p/></w:tc></w:tr></w:tbl><w:p/>"#,
+    );
+    let doc = read_docx_bytes(&base).unwrap();
+    assert!(!table(&doc).rows[0].header && !table(&doc).rows[0].cant_split);
+    let xml = part(&write_docx_bytes(&doc, &base).unwrap(), "word/document.xml");
+    assert!(!xml.contains("w:trPr"));
 }
 
 #[test]

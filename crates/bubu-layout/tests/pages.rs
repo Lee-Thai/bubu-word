@@ -22,10 +22,16 @@ fn text(count: usize) -> Block {
     Block::Paragraph(lines(count))
 }
 
-fn rows(rows: &[(f64, bool)]) -> Block {
-    let rows = rows.iter().map(|&(height, joined)| Row { height, joined });
+/// A table with rows that cannot be divided.
+fn rows(heights: &[f64]) -> Block {
+    let row = |&height| Row {
+        height,
+        ..Row::default()
+    };
     Block::Table(Table {
-        rows: rows.collect(),
+        edge: 0.0,
+        below: 0.0,
+        rows: heights.iter().map(row).collect(),
     })
 }
 
@@ -41,7 +47,13 @@ fn starts(blocks: Vec<Block>) -> Vec<(usize, usize)> {
 #[test]
 fn an_empty_document_has_one_page() {
     let start = Start { block: 0, line: 0 };
-    let page = Page { start, used: 0.0 };
+    let page = Page {
+        start,
+        used: 0.0,
+        header: 0.0,
+        divided: false,
+        cuts: vec![],
+    };
     assert_eq!(paginate(&flow(vec![])), [page]);
 }
 
@@ -90,7 +102,7 @@ fn keeps_paragraphs_together() {
     assert_eq!(starts(vec![text(9), heading(), text(4)]), [(0, 0), (1, 0)]);
     assert_eq!(starts(vec![text(8), heading(), text(4)]), [(0, 0), (1, 0)]);
     assert_eq!(starts(vec![text(7), heading(), text(4)]), [(0, 0), (2, 2)]);
-    let table = rows(&[(20.0, false), (20.0, false)]);
+    let table = rows(&[20.0, 20.0]);
     assert_eq!(starts(vec![text(8), heading(), table]), [(0, 0), (1, 0)]);
     let whole = Paragraph {
         keep_lines: true,
@@ -116,7 +128,7 @@ fn what_is_higher_than_a_page_is_divided_anyway() {
         })
     });
     assert_eq!(starts(kept.collect()), [(0, 0), (10, 0)]);
-    let high = rows(&[(250.0, false), (20.0, false)]);
+    let high = rows(&[250.0, 20.0]);
     assert_eq!(starts(vec![text(1), high]), [(0, 0), (1, 0), (1, 1)]);
 }
 
@@ -184,11 +196,8 @@ fn space_below_never_starts_a_page() {
 
 #[test]
 fn tables_end_between_rows() {
-    let table = rows(&[(40.0, false), (40.0, false), (40.0, false)]);
+    let table = rows(&[40.0, 40.0, 40.0]);
     assert_eq!(starts(vec![table, text(1)]), [(0, 0), (0, 2)]);
-    // Not through a merged cell.
-    let merged = rows(&[(40.0, false), (40.0, true), (40.0, false)]);
-    assert_eq!(starts(vec![merged]), [(0, 0), (0, 1)]);
 }
 
 #[test]

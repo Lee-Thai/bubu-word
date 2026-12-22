@@ -32,5 +32,5 @@ Thay cho phần "PDF và in" của 0008 và phần số trang gần đúng của
 - Khác Word: nhiều đoạn có khung liền nhau cao hơn Word khoảng 0,1pt mỗi khung. File thử 110 khung rồi 110 mục danh sách: 5 trang đầu bắt đầu giống Word, từ trang 6 lệch một dòng, tổng số trang bằng nhau.
 
 ## Chưa làm
-- Hàng của bảng chưa chia được giữa hai trang: cả hàng sang trang mới. Dòng tiêu đề chưa lặp lại. Thuộc phần bảng của Phase 3.
+- Hàng của bảng chia giữa hai trang, dòng tiêu đề lặp lại: đã làm, xem 0012.
 - Đoạn nối tiếp (`continuous section`) và khổ giấy khác nhau trong một file: phần ngắt phân đoạn.

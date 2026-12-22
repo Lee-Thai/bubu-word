@@ -4,7 +4,7 @@ import type { Node } from "@tiptap/pm/model";
 import type { FlowBlock, FlowPage } from "../../../ipc/layout";
 import type { PageBox } from "../../../shared/document/pageBoxes";
 import { documentExtensions } from "../extensions";
-import { blankLines, breaksOf } from "./breaks";
+import { blankLines, breaksOf, noBreaks } from "./breaks";
 import type { Source } from "./flow";
 
 const boxes: PageBox[] = [0, 1000, 2000].map((top) => ({
@@ -14,37 +14,40 @@ const paragraph = (before = 0, after = 0): FlowBlock => ({
   type: "paragraph", before, after, parts: [[10, 10]],
   keepNext: false, keepLines: false, pageBreakBefore: false, widowControl: true,
 });
-const table: FlowBlock = { type: "table", rows: [{ height: 300, joined: false }, { height: 300, joined: false }] };
+const row = { height: 300, minHeight: 0, header: false, cantSplit: false, keepNext: false, cells: [] };
+const table: FlowBlock = { type: "table", edge: 0, below: 0, rows: [row, row] };
 const schema = getSchema(documentExtensions);
 const nodeOf = (...content: object[]): Node => schema.nodeFromJSON({ type: "paragraph", content });
 const text = { type: "text", text: "ab" };
 const source = (stiff = false, node = nodeOf(text)) => ({ stiff, node }) as Source;
 const page = (block: number, line: number, used: number): FlowPage => ({
-  start: { block, line }, used,
+  start: { block, line }, used, header: 0, divided: false, cuts: [],
 });
 
 it("leaves holes in the text from the last line to the next page", () => {
   const flow = { blocks: [paragraph(), paragraph()], sources: [source(), source()] };
   const pages = [page(0, 0, 650), page(1, 1, 700), page(1, 0, 20)];
   expect(breaksOf(flow, pages, boxes)).toEqual({
+    ...noBreaks(),
     holes: [[753, 1100], [1803, 2100]],
-    gaps: [],
-    moved: [],
-    blank: [],
   });
 });
 
 it("moves the rows of a table apart", () => {
   const flow = { blocks: [table], sources: [source()] };
   const breaks = breaksOf(flow, [page(0, 0, 600), page(0, 1, 300)], boxes);
-  expect(breaks).toEqual({ holes: [], gaps: [{ block: 0, row: 1, height: 400 }], moved: [], blank: [] });
+  expect(breaks.gaps).toMatchObject([{ row: 1, height: 400 }]);
+  expect(breaks.holes).toEqual([]);
+  // The rows that repeat need room, too.
+  const second = { ...page(0, 1, 300), header: 50 };
+  expect(breaksOf(flow, [page(0, 0, 600), second], boxes).gaps).toMatchObject([{ height: 450 }]);
 });
 
 it("moves a paragraph together with the line above it", () => {
   const flow = { blocks: [paragraph(0, 20), paragraph(15)], sources: [source(), source(true)] };
   const breaks = breaksOf(flow, [page(0, 0, 600), page(1, 0, 20)], boxes);
   // Its own space above goes into the margin of the page.
-  expect(breaks.moved).toEqual([{ block: 1, margin: 365 }]);
+  expect(breaks.moved).toMatchObject([{ margin: 365 }]);
   expect(breaks.holes).toEqual([]);
 });
 
@@ -60,5 +63,5 @@ it("finds the lines of a paragraph that have nothing in them", () => {
 it("marks paragraphs with empty lines where a page ends", () => {
   const blank = nodeOf(text, { type: "hardBreak" }, { type: "hardBreak" }, text);
   const flow = { blocks: [paragraph(), paragraph()], sources: [source(false, blank), source(false, blank)] };
-  expect(breaksOf(flow, [page(0, 0, 650), page(1, 1, 20)], boxes).blank).toEqual([1]);
+  expect(breaksOf(flow, [page(0, 0, 650), page(1, 1, 20)], boxes).blank).toMatchObject([{ node: blank }]);
 });

@@ -66,7 +66,7 @@ function table({ attrs, content }: JSONContent): DocxTable {
   const { grid, ...rest } = attrs!;
   const rows = (content ?? []).map(
     (row): DocxTableRow => ({
-      ...present<Pick<DocxTableRow, "height" | "extra">>(row.attrs),
+      ...present<Omit<DocxTableRow, "cells">>(row.attrs),
       cells: (row.content ?? []).map(tableCell),
     }),
   );

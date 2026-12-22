@@ -84,7 +84,7 @@ export const TableRow = Node.create({
   name: "tableRow",
   content: "tableCell*",
 
-  addAttributes: () => attributes(["height", "extra"]),
+  addAttributes: () => attributes(["height", "header", "cantSplit", "extra"]),
 
   parseHTML: () => [{ tag: "tr", getAttrs: (el) => parseOwn(el) ?? {} }],
 

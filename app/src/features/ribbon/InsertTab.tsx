@@ -52,6 +52,9 @@ export function InsertTab({ editor }: { editor: Editor }) {
             <TablePicker
               onPick={(rows, columns) => {
                 close();
+                // The button may have taken the focus. Without it, the cursor would not
+                // follow into the new table.
+                editor.view.focus();
                 if (editor.chain().focus().insertTable(rows, columns).scrollIntoView().run()) {
                   useUi.getState().setTab("table");
                 }

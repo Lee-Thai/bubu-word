@@ -6,7 +6,10 @@ import { usePageRoom } from "../../../shared/state/pageRoom";
 import { pageScale } from "../tabs/layout";
 import { breaksOf } from "./breaks";
 import { measureFlow, type Hole, type MeasuredFlow } from "./flow";
+import { drawHoles } from "./holes";
 import { showBreaks } from "./plugin";
+import { drawRepeats } from "./repeats";
+import { CursorScroll } from "./scroll";
 
 /** What the screen shows at the moment. */
 export interface Layout extends MeasuredFlow {
@@ -18,20 +21,6 @@ export interface Layout extends MeasuredFlow {
 const MAX_ROUNDS = 5;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-/** Elements that text flows around, from the top of the text on. */
-function drawHoles(host: HTMLElement, holes: Hole[]) {
-  let y = 0;
-  const parts = holes.flatMap(([from, to]) => {
-    const [space, hole] = [document.createElement("div"), document.createElement("div")];
-    space.style.height = `${from - y}px`;
-    hole.style.height = `${to - from}px`;
-    hole.className = "page-hole";
-    y = to;
-    return [space, hole];
-  });
-  host.replaceChildren(...parts);
-}
 
 const layouts = new WeakMap<EditorView, PageLayout>();
 
@@ -53,15 +42,19 @@ export class PageLayout {
   private again = false;
   /** Time the last layout took, so that long documents leave room for typing. */
   private cost = 0;
+  private readonly scroll: CursorScroll;
 
   constructor(
     private readonly view: EditorView,
     /** Where the elements go that text flows around. */
     private readonly host: HTMLElement,
+    /** Where rows go that repeat on every page. */
+    private readonly repeats: HTMLElement,
     /** Called when something starts on another page than before. */
     private readonly onMoved: () => void,
   ) {
     layouts.set(view, this);
+    this.scroll = new CursorScroll(view);
   }
 
   /** `page` has its effective margins, and `extra` twips less room on the first page. */
@@ -80,6 +73,7 @@ export class PageLayout {
     clearTimeout(this.timer);
     this.page = null;
     layouts.delete(this.view);
+    this.scroll.destroy();
   }
 
   /** Resolves when pages fit the text as it is now. */
@@ -91,6 +85,7 @@ export class PageLayout {
     this.running = this.run().finally(() => {
       this.running = null;
       if (this.again) this.request();
+      else this.scroll.release();
     });
     return this.running;
   }
@@ -146,6 +141,7 @@ export class PageLayout {
       if (this.view.state.doc !== doc || this.page !== page) continue;
       const boxes = pageBoxes(page, this.extra, pages.length);
       const drawing = performance.now();
+      this.scroll.fits(doc);
       const changed = this.show({ ...flow, pages, boxes });
       this.cost = measured + performance.now() - drawing;
       if (!changed) return;
@@ -162,7 +158,8 @@ export class PageLayout {
       drawHoles(this.host, holes);
       this.holes = holes;
     }
-    const moved = showBreaks(this.view, breaks, layout.sources);
+    const moved = showBreaks(this.view, breaks);
+    drawRepeats(this.repeats, layout);
     const starts = (l: Layout | null) => l?.pages.map((p) => p.start);
     const old = usePageRoom.getState().pages;
     if (!same(old, layout.pages)) usePageRoom.getState().set({ pages: layout.pages });

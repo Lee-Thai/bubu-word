@@ -8,7 +8,7 @@ import { useEditorBridge } from "../../../shared/state/editorBridge";
 import {
   changeLayout, currentHeaders, enterRegion, leaveRegion, useRegion,
 } from "../../../shared/state/region";
-import { usePageRoom } from "../../../shared/state/pageRoom";
+import { ONE_PAGE, usePageRoom } from "../../../shared/state/pageRoom";
 import { withPageNumbers } from "../../../shared/document/headers";
 import { DocumentEditor } from "../DocumentEditor";
 import { testDocument, textBlock } from "../testing";
@@ -145,8 +145,7 @@ describe("headers and footers", () => {
       headers: [header("Trang đầu", "first"), header("Các trang khác")],
       page: { ...testDocument([]).page, titlePage: true },
     });
-    const blank = { start: { block: 0, line: 0 }, used: 0 };
-    await run(() => usePageRoom.setState({ pages: [blank, blank, blank] }));
+    await run(() => usePageRoom.setState({ pages: [...ONE_PAGE, ...ONE_PAGE, ...ONE_PAGE] }));
     const papers = [...container.querySelectorAll(".paper")];
     expect(papers.map((p) => p.querySelector('[data-region="header"]')!.textContent)).toEqual([
       "Trang đầu", "Các trang khác", "Các trang khác",

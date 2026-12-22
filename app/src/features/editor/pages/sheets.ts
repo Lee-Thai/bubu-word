@@ -7,9 +7,9 @@ import { effectivePage, usePageRoom } from "../../../shared/state/pageRoom";
 import { copyOfRegion } from "../regions/copies";
 import { numberStyle } from "../regions/numbers";
 import { layOutTabs, tabCss } from "../tabs/layout";
-import { rowsOf } from "./flow";
 import { hideOutside } from "./hideOutside";
 import type { Layout } from "./layout";
+import { clean, copyOf, copyPart, sum } from "./tableParts";
 
 /** Margin around a sheet, in twips. Without any, printers put in their own. */
 const EDGE = 20;
@@ -19,47 +19,27 @@ const points = (twips: number) => `${twips / TWIPS_PER_POINT}pt`;
 /** What has to be loaded by now is in memory already, so this is only for the layout. */
 const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
 
-/** Classes that show the state of the editor. */
-const STATES = ["ProseMirror-selectednode", "selectedCell", "search-match", "search-current", "page-top"];
-
-function clean(copy: HTMLElement) {
-  for (const el of [copy, ...copy.querySelectorAll<HTMLElement>(STATES.map((s) => `.${s}`).join())]) {
-    el.classList.remove(...STATES);
-  }
-  return copy;
-}
-
-const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
-
-/** The rows from `first` to before `end`, as a table of the same kind. */
-function copyRows(source: HTMLElement, first: number, end: number): HTMLElement {
-  const table = source.matches("table") ? source : source.querySelector<HTMLElement>("table")!;
-  const copy = table.cloneNode(false) as HTMLElement;
-  const columns = table.querySelector(":scope > colgroup");
-  if (columns) copy.append(columns.cloneNode(true));
-  const body = copy.appendChild(document.createElement("tbody"));
-  body.append(...rowsOf(table).slice(first, end).map((row) => clean(row.cloneNode(true) as HTMLElement)));
-  return copy;
-}
-
 /** The text of one page. Paragraphs that go on elsewhere are there as a whole, but cut off. */
 function textOf({ blocks, sources, pages, boxes }: Layout, index: number): HTMLElement {
-  const { start, used }: FlowPage = pages[index];
-  const next = pages[index + 1]?.start ?? { block: blocks.length, line: 0 };
+  const { start, used } = pages[index];
+  const following: FlowPage | undefined = pages[index + 1];
+  const next = following?.start ?? { block: blocks.length, line: 0 };
   const text = document.createElement("div");
   text.className = "doc-content";
   let group: HTMLElement = text;
   let around: Element | null = null;
 
-  const end = next.line > 0 ? next.block + 1 : next.block;
+  const divided = next.line > 0 || following?.divided;
+  const end = divided ? next.block + 1 : next.block;
   for (let i = start.block; i < end; i++) {
     const [block, { dom, roomTop }] = [blocks[i], sources[i]];
     const line = i === start.block ? start.line : 0;
     let copy: HTMLElement;
-    if (block.type === "table" && (line > 0 || i === next.block)) {
-      copy = copyRows(dom, line, i === next.block ? next.line : block.rows.length);
+    const goesOn = i === start.block && (line > 0 || pages[index].cuts.length > 0);
+    if (block.type === "table" && (goesOn || i === next.block)) {
+      copy = copyPart(sources[i], block, goesOn ? pages[index] : null, i === next.block ? following : null);
     } else {
-      copy = clean(dom.cloneNode(true) as HTMLElement);
+      copy = copyOf(dom);
       if (block.type === "paragraph" && i === start.block && index > 0) {
         // A page starts with its first line, without space above.
         const hidden = line > 0 ? sum(block.parts.flat().slice(0, line)) : 0;
@@ -81,8 +61,8 @@ function textOf({ blocks, sources, pages, boxes }: Layout, index: number): HTMLE
   const window = document.createElement("div");
   window.className = "sheet-text";
   // Borders below the last line may still show, but not the lines of the next page.
-  const divided = next.line > 0 && blocks[next.block].type === "paragraph";
-  window.style.height = `${divided ? used : textBottom - textTop}px`;
+  const inText = divided && blocks[next.block].type === "paragraph";
+  window.style.height = `${inText ? used : textBottom - textTop}px`;
   window.append(text);
   return window;
 }
@@ -141,7 +121,7 @@ export async function layOutSheets(layout: Layout | null): Promise<PrintSheets |
   layOutTabs(host.querySelectorAll<HTMLElement>(".region-copy p"), 1, (span, look) => {
     for (const [name, value] of Object.entries(tabCss(look))) span.style.setProperty(name, value);
   });
-  host.querySelectorAll<HTMLElement>(".sheet-text").forEach(hideOutside);
+  host.querySelectorAll<HTMLElement>(".sheet-text, .cell-part").forEach(hideOutside);
   await settled();
   return {
     page: {

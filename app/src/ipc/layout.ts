@@ -13,7 +13,35 @@ export type FlowBlock =
       pageBreakBefore: boolean;
       widowControl: boolean;
     }
-  | { type: "table"; rows: { height: number; joined: boolean }[] };
+  | FlowTable;
+
+export interface FlowTable {
+  type: "table";
+  /** The parts of the outer lines that are not in the rows, at the top and the bottom. */
+  edge: number;
+  below: number;
+  rows: FlowRow[];
+}
+
+export interface FlowRow {
+  /** Zero when it is on two pages at the moment, so that only its cells tell. */
+  height: number;
+  minHeight: number;
+  header: boolean;
+  cantSplit: boolean;
+  keepNext: boolean;
+  /** Those that start in this row. A row without any cannot be divided. */
+  cells: FlowCell[];
+}
+
+export interface FlowCell {
+  /** Number of rows it reaches over. */
+  span: number;
+  /** Margins and lines above and below the text. */
+  top: number;
+  bottom: number;
+  blocks: FlowBlock[];
+}
 
 export interface Flow {
   firstHeight: number;
@@ -21,11 +49,36 @@ export interface Flow {
   blocks: FlowBlock[];
 }
 
+/** Where the text of a cell moves from one page to the next. */
+export interface FlowCut {
+  row: number;
+  /** Index among the cells that start in that row. */
+  cell: number;
+  /** The first line on the new page. The block is one of the cell. */
+  at: { block: number; line: number };
+  /** Where the text above it ends, from the top of the page before. */
+  end: number;
+  /** Where it goes on, from the top of the new page. */
+  top: number;
+  /** Where the text of the cell starts, and on which page. */
+  originPage: number;
+  origin: number;
+}
+
 export interface FlowPage {
   /** The first line or row on the page. */
   start: { block: number; line: number };
   /** From the top of the text area to the end of the last line. */
   used: number;
+  /** Height of the rows that repeat above the first one. */
+  header: number;
+  /** The first row has another part on the page before. */
+  divided: boolean;
+  /**
+   * Cells with text that moves here from the page before, one by one. Without any, there
+   * can be room between the rows.
+   */
+  cuts: FlowCut[];
 }
 
 /** Decides where pages end. */

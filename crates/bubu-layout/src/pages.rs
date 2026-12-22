@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
 
-use crate::flow::{Block, Flow, Paragraph, Table};
+use crate::flow::{Block, Flow};
+use crate::pieces::{pieces, Piece};
+use crate::rows::{Open, Placed, Rows};
 
 /// Differences this small only come from rounding.
-const SLACK: f64 = 0.1;
+pub const SLACK: f64 = 0.1;
 
 /// The first thing on a page.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -13,146 +15,221 @@ pub struct Start {
     pub line: usize,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Page {
     pub start: Start,
     /// From the top of the page to the end of the last line on it.
     pub used: f64,
+    /// Height of the rows that repeat above the first one.
+    pub header: f64,
+    /// The first row has another part on the page before.
+    pub divided: bool,
+    /// Cells with text that moves here from the page before, one by one. Without any, there
+    /// can be room between the rows.
+    pub cuts: Vec<Cut>,
 }
 
-/// Something that cannot be divided: a line of text or a row of a table.
-struct Piece {
-    at: Start,
-    /// Space above it, unless it starts a page.
-    before: f64,
-    height: f64,
-    /// The page may end above it without breaking a rule.
-    may_start: bool,
-    /// Nothing but a page break lets it stay on the page.
-    must_start: bool,
+/// Where the text of a cell moves from one page to the next.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Cut {
+    pub row: usize,
+    /// Index among the cells that start in that row.
+    pub cell: usize,
+    /// The first line on the new page. The block is one of the cell.
+    pub at: Start,
+    /// Where the text above it ends, from the top of the page before.
+    pub end: f64,
+    /// Where it goes on, from the top of the new page.
+    pub top: f64,
+    /// Where the text of the cell starts, and on which page.
+    pub origin_page: usize,
+    pub origin: f64,
+}
+
+/// A place between two pages.
+#[derive(Clone, Default)]
+struct Break {
+    piece: usize,
+    /// Height of what is above it.
+    y: f64,
+    /// Cells with text on both sides, or only below when the row did not start yet.
+    open: Vec<Open>,
+    /// The row that starts the next page has its cells open already.
+    inside: bool,
+    /// That row also has text above the break.
+    divided: bool,
+}
+
+struct Pages<'a> {
+    pieces: Vec<Piece>,
+    /// Same indexes as `blocks`.
+    tables: Vec<Option<Rows<'a>>>,
 }
 
 /// Divides a document into pages. There is always at least one.
 pub fn paginate(flow: &Flow) -> Vec<Page> {
-    let pieces = pieces(&flow.blocks);
+    let rows = |block| match block {
+        &Block::Paragraph(_) => None,
+        Block::Table(table) => Some(Rows::new(table)),
+    };
+    let doc = Pages {
+        pieces: pieces(&flow.blocks).0,
+        tables: flow.blocks.iter().map(rows).collect(),
+    };
     let mut pages = Vec::new();
-    let mut first = 0;
+    let mut at = Break::default();
     loop {
         let room = match pages.len() {
             0 => flow.first_height,
             _ => flow.height,
         };
-        // Only the first page starts with space above its text. Word leaves it out
-        // everywhere else, even after a page break.
-        let above = pieces.first().filter(|_| first == 0);
-        let (next, used) = fill(&pieces, first, above.map_or(0.0, |p| p.before), room);
+        let header = doc.header(&at, room);
+        let start = doc.pieces.get(at.piece).map(|p| p.at);
+        let cuts = doc.cuts(&at, header);
+        let divided = at.divided;
+        let next = doc.fill(at, pages.len(), header, room);
         pages.push(Page {
-            start: pieces
-                .get(first)
-                .map_or(Start { block: 0, line: 0 }, |p| p.at),
-            used,
+            start: start.unwrap_or(Start { block: 0, line: 0 }),
+            used: next.y,
+            header,
+            divided,
+            cuts,
         });
-        if next >= pieces.len() {
+        if next.piece >= doc.pieces.len() {
             return pages;
         }
-        first = next;
+        at = next;
     }
 }
 
-/// Returns the first piece that goes to the next page, and the height of those that stay.
-/// `above` is the space above the first one.
-fn fill(pieces: &[Piece], first: usize, above: f64, room: f64) -> (usize, f64) {
-    let mut y = above + pieces.get(first).map_or(0.0, |p| p.height);
-    // The last place where the page may end, with the height above it.
-    let mut end = None;
-    for (i, piece) in pieces.iter().enumerate().skip(first + 1) {
-        if piece.must_start {
-            return (i, y);
-        }
-        if piece.may_start {
-            end = Some((i, y));
-        }
-        if y + piece.before + piece.height > room + SLACK {
-            // What is kept together but higher than a page is divided after all.
-            return end.unwrap_or((i, y));
-        }
-        y += piece.before + piece.height;
+impl<'a> Pages<'a> {
+    /// The table and row of a piece.
+    fn row(&self, piece: usize) -> Option<(&Rows<'a>, usize)> {
+        let at = self.pieces.get(piece)?.at;
+        Some((self.tables[at.block].as_ref()?, at.line))
     }
-    (pieces.len(), y)
-}
 
-fn pieces(blocks: &[Block]) -> Vec<Piece> {
-    let mut out: Vec<Piece> = Vec::new();
-    // What the blocks so far leave for the next piece.
-    let mut above = Above::default();
-    for (block, content) in blocks.iter().enumerate() {
-        match content {
-            Block::Paragraph(p) => add_lines(p, block, &mut above, &mut out),
-            Block::Table(t) => add_rows(t, block, &mut above, &mut out),
+    /// Height of the rows that repeat at the top of a page.
+    fn header(&self, at: &Break, room: f64) -> f64 {
+        let Some((rows, row)) = self.row(at.piece) else {
+            return 0.0;
+        };
+        let height = rows.header(row);
+        let first = &rows.table.rows[row];
+        // Without the header, there is more room for a row that should stay in one piece.
+        let crowded = !at.inside && first.cant_split && height + rows.height(row) > room + SLACK;
+        if crowded || height > room / 2.0 {
+            0.0
+        } else {
+            height
         }
     }
-    out
-}
 
-#[derive(Default)]
-struct Above {
-    space: f64,
-    /// The next piece has to be on the same page.
-    kept: bool,
-    page_break: bool,
-}
-
-fn add_lines(p: &Paragraph, block: usize, above: &mut Above, out: &mut Vec<Piece>) {
-    let mut line = 0;
-    let parts = p.parts.len();
-    for (n, heights) in p.parts.iter().enumerate() {
-        // A page between two breaks stays, even without anything on it. Text after the
-        // last break is on the next page, but the end of the paragraph alone is not.
-        let empty = heights.is_empty();
-        if empty && n + 1 == parts && n > 0 {
-            above.page_break = true;
-            continue;
-        }
-        let heights: &[f64] = if empty { &[0.0] } else { heights };
-        for (i, &height) in heights.iter().enumerate() {
-            let left = heights.len() - i;
-            let lonely = p.widow_control && (i == 1 || left == 1);
-            let first = i == 0;
-            let own = if first && n == 0 { p.before } else { 0.0 };
-            out.push(Piece {
-                at: Start { block, line },
-                before: above.space + own,
-                height,
-                may_start: if first {
-                    !above.kept
-                } else {
-                    !p.keep_lines && !lonely
-                },
-                must_start: first && (n > 0 || above.page_break || p.page_break_before),
-            });
-            above.space = 0.0;
-            line += usize::from(!empty);
-        }
-        *above = Above::default();
+    fn cuts(&self, at: &Break, header: f64) -> Vec<Cut> {
+        let Some((rows, _)) = self.row(at.piece) else {
+            return vec![];
+        };
+        let cut = |o: &Open| {
+            Some(Cut {
+                row: o.row,
+                cell: o.cell,
+                at: rows.next(o)?.at,
+                end: o.end,
+                top: header + rows.cell(o).top,
+                origin_page: o.origin.0,
+                origin: o.origin.1,
+            })
+        };
+        at.open.iter().filter_map(cut).collect()
     }
-    above.space += p.after;
-    above.kept = p.keep_next && !above.page_break;
-}
 
-fn add_rows(table: &Table, block: usize, above: &mut Above, out: &mut Vec<Piece>) {
-    let mut joined = false;
-    for (line, row) in table.rows.iter().enumerate() {
-        let first = line == 0;
-        out.push(Piece {
-            at: Start { block, line },
-            before: if first { above.space } else { 0.0 },
-            height: row.height,
-            may_start: if first { !above.kept } else { !joined },
-            must_start: first && above.page_break,
-        });
-        joined = row.joined;
+    /// Fills a page from a break on, and returns the one at its end.
+    fn fill(&self, at: Break, page: usize, header: f64, room: f64) -> Break {
+        let first = at.piece;
+        let mut y = header;
+        let mut open = at.open;
+        if let Some((rows, _)) = self.row(first) {
+            for o in &mut open {
+                o.top = header + rows.cell(o).top;
+            }
+        }
+        // The last place where the page may end.
+        let mut end: Option<Break> = None;
+        for (i, piece) in self.pieces.iter().enumerate().skip(first) {
+            let here = |y, open: &Vec<Open>| Break {
+                piece: i,
+                y,
+                open: open.clone(),
+                ..Break::default()
+            };
+            let mut before = piece.after + piece.own;
+            if i == first {
+                // Only the first page starts with space above its text. Word leaves it out
+                // everywhere else, even after a page break.
+                before = match self.row(i) {
+                    _ if first == 0 => before,
+                    Some(_) => piece.own,
+                    None => 0.0,
+                };
+            } else {
+                if piece.must_start {
+                    return here(y, &open);
+                }
+                if piece.may_start {
+                    end = Some(here(y, &open));
+                }
+            }
+            let mut below = open.clone();
+            let placed = match self.row(i) {
+                Some((rows, row)) => {
+                    if i > first || !at.inside {
+                        rows.start(row, y + before, page, &mut below);
+                    }
+                    rows.place(row, y + before, room, i == first, &mut below)
+                }
+                None if i == first || y + before + piece.height <= room + SLACK => {
+                    Placed::Whole(y + before + piece.height)
+                }
+                None => Placed::Not,
+            };
+            match placed {
+                Placed::Whole(bottom) => (y, open) = (bottom, below),
+                Placed::Part(bottom) => {
+                    return Break {
+                        piece: i,
+                        y: bottom,
+                        open: below,
+                        inside: true,
+                        divided: true,
+                    }
+                }
+                // What is kept together but higher than a page is divided after all.
+                Placed::Not => return self.between(end.unwrap_or_else(|| here(y, &open)), page),
+            }
+        }
+        Break {
+            piece: self.pieces.len(),
+            y,
+            ..Break::default()
+        }
     }
-    if !table.rows.is_empty() {
-        *above = Above::default();
+
+    /// Divides the merged cells around a break between two rows.
+    fn between(&self, mut at: Break, page: usize) -> Break {
+        let Some((rows, row)) = self.row(at.piece) else {
+            return at;
+        };
+        if at.open.is_empty() {
+            return at;
+        }
+        for o in &mut at.open {
+            rows.cut(o, at.y, false);
+        }
+        // On the screen nothing can stand between the rows of a merged cell, so what is
+        // below moves cell by cell.
+        rows.start(row, at.y, page, &mut at.open);
+        at.inside = true;
+        at
     }
 }

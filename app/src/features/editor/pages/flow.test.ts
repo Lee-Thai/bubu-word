@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { expect, it } from "vitest";
 import css from "../editor.css?raw";
-import { isStiff } from "./flow";
+import { isStiff } from "./paragraphs";
 
 const stiff = (style: string, marker?: string) => {
   const p = document.createElement("p");

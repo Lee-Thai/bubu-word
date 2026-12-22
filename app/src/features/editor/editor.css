@@ -46,9 +46,36 @@
   border: none;
 }
 
-/* Starts a page together with the line above it. */
-.doc-content.doc-content p.page-top {
+/* Starts a page together with the line above it, or in a cell. */
+.doc-content.doc-content .page-top {
   margin-top: var(--page-top);
+}
+
+/* On two pages, so there is no middle or bottom. */
+.doc-content td.cell-cut {
+  vertical-align: top !important;
+}
+
+/* Header rows and lines of tables where a page starts or ends. See `pages/repeats.ts`. */
+.page-repeats {
+  pointer-events: none;
+}
+
+.page-repeats > * {
+  position: absolute;
+  margin: 0 !important;
+}
+
+/* Lines of a paragraph that goes on in the same cell on another page. */
+.cell-part {
+  /* Keeps the margin that hides the lines above inside. */
+  display: flow-root;
+  overflow-y: clip;
+}
+
+.page-repeats > .table-line {
+  height: 0;
+  transform: translateY(-50%);
 }
 
 /* A letter wider than the text area is cut off at the edge of the paper, as in Word. */

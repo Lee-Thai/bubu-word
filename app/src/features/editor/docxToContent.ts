@@ -40,9 +40,9 @@ function tableToNode({ props, grid, rows }: DocxTable): JSONContent {
   return {
     type: "table",
     attrs: { ...props, grid },
-    content: rows.map(({ height, extra, cells }) => ({
+    content: rows.map(({ cells, ...attrs }) => ({
       type: "tableRow",
-      attrs: { height, extra },
+      attrs,
       content: cells.map(({ props: { colSpan, rowSpan, ...rest }, blocks }) => ({
         type: "tableCell",
         attrs: { ...rest, colspan: colSpan, rowspan: rowSpan },

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { DocxDocument } from "../../ipc/types";
-import { pageAt, pageBoxes, type PageBox } from "../../shared/document/pageBoxes";
+import { pageAt, pageBoxes } from "../../shared/document/pageBoxes";
 import { twipsToPx } from "../../shared/document/units";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
@@ -14,23 +14,13 @@ import { docxToContent } from "./docxToContent";
 import { documentExtensions } from "./extensions";
 import { pasteProps } from "./pasteHtml";
 import { layOutSheets } from "./pages/sheets";
+import { textAreas } from "./pages/textAreas";
 import { usePages, visiblePage } from "./pages/usePages";
 import { PageFrames } from "./regions/PageFrames";
 import { Regions } from "./regions/Regions";
 import { styleSheet } from "./styleSheet";
 import { updateToc } from "./toc/update";
 import "./editor.css";
-
-/** Letters may reach this far into the margins above and below the text, in CSS pixels. */
-const BLEED = 6;
-
-/** Keeps the text, and lines drawn next to it, out of the space between two pages. */
-function textAreas(boxes: PageBox[], width: number): string {
-  const areas = boxes.map(
-    ({ textTop, textBottom }) => `M0 ${textTop - BLEED}H${width}V${textBottom + BLEED}H0Z`,
-  );
-  return `path("${areas.join("")}")`;
-}
 
 interface Props {
   document: DocxDocument;
@@ -86,7 +76,8 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
   const extra = firstPageExtra(setup, header, firstHeader, footer);
   const boxes = useMemo(() => pageBoxes(page, extra, pages.length), [page, extra, pages.length]);
   const holes = useRef<HTMLDivElement>(null);
-  const layout = usePages(editor, page, extra, holes);
+  const repeats = useRef<HTMLDivElement>(null);
+  const layout = usePages(editor, page, extra, holes, repeats);
   const paper = useRef({ page, extra });
   paper.current = { page, extra };
 
@@ -190,12 +181,13 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
         style={{
           paddingLeft: twipsToPx(page.marginLeft),
           paddingRight: twipsToPx(page.marginRight),
-          clipPath: textAreas(boxes, twipsToPx(page.width)),
+          clipPath: textAreas({ pages, boxes }, twipsToPx(page.width)),
         }}
       >
         <div ref={holes} className="page-holes" aria-hidden />
         <EditorContent className="page-content" style={{ paddingTop: boxes[0].textTop }} editor={editor} />
       </div>
+      <div ref={repeats} className="doc-content page-repeats" aria-hidden />
     </div>
   );
 }

@@ -3,7 +3,9 @@ import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { blankLines, type Breaks } from "./breaks";
-import type { Source } from "./flow";
+import type { Hole } from "./flow";
+import { drawHoles } from "./holes";
+import { holdsScroll } from "./scroll";
 
 const key = new PluginKey<DecorationSet>("pages");
 
@@ -17,6 +19,17 @@ function gapRow(columns: number, height: number) {
   cell.style.height = `${height}px`;
   return row;
 }
+
+/** Text in a cell flows around these, like the text of the page around its own. */
+function cellHoles(holes: Hole[]) {
+  const host = document.createElement("div");
+  host.className = "page-holes";
+  host.contentEditable = "false";
+  drawHoles(host, holes);
+  return host;
+}
+
+const round = (value: number) => Math.round(value * 100) / 100;
 
 function blankLine() {
   const line = document.createElement("span");
@@ -43,29 +56,35 @@ const describe = (set: DecorationSet) =>
  * changed anything. What is there now has moved along with the text, so it can be in
  * another place than the last layout put it.
  */
-export function showBreaks(
-  view: EditorView,
-  { gaps, moved, blank }: Breaks,
-  sources: Source[],
-): boolean {
-  const found = gaps.map(({ block, row, height }) => {
-    const { node, pos } = sources[block];
+export function showBreaks(view: EditorView, { gaps, moved, blank, cells }: Breaks): boolean {
+  const found = gaps.map(({ node, pos, row, height }) => {
     const columns = (node.attrs.grid as number[]).length;
-    const rounded = Math.round(height * 100) / 100;
+    const rounded = round(height);
     return Decoration.widget(rowStart(node, pos, row), () => gapRow(columns, rounded), {
       key: `gap-${columns}-${rounded}`,
       side: -1,
       ignoreSelection: true,
     });
   });
-  for (const { block, margin } of moved) {
-    const { node, pos } = sources[block];
-    const style = `--page-top: ${Math.round(margin * 100) / 100}px`;
+  for (const { node, pos, margin } of moved) {
+    const style = `--page-top: ${round(margin)}px`;
     const attrs = { class: "page-top", style };
     found.push(Decoration.node(pos, pos + node.nodeSize, attrs, { key: style }));
   }
-  for (const block of blank) {
-    const { node, pos } = sources[block];
+  for (const { node, pos, holes } of cells) {
+    const attrs = { class: "cell-cut" };
+    found.push(Decoration.node(pos, pos + node.nodeSize, attrs, { key: "cell-cut" }));
+    if (holes.length === 0) continue;
+    const rounded = holes.map(([top, bottom]): Hole => [round(top), round(bottom)]);
+    found.push(
+      Decoration.widget(pos + 1, () => cellHoles(rounded), {
+        key: `holes-${rounded.join("-")}`,
+        side: -1,
+        ignoreSelection: true,
+      }),
+    );
+  }
+  for (const { node, pos } of blank) {
     for (const offset of blankLines(node)) {
       const at = pos + 1 + offset;
       found.push(
@@ -94,7 +113,10 @@ export const PageBreaks = Extension.create({
         init: () => DecorationSet.empty,
         apply: (tr, value) => tr.getMeta(key) ?? value.map(tr.mapping, tr.doc),
       },
-      props: { decorations: (state) => key.getState(state) },
+      props: {
+        decorations: (state) => key.getState(state),
+        handleScrollToSelection: holdsScroll,
+      },
     }),
   ],
 });

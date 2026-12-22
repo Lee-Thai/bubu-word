@@ -50,13 +50,60 @@ impl Default for Paragraph {
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Table {
+    /// The part of the line at the top that is not in the rows. Parts of a row have it too.
+    pub edge: f64,
+    /// The same at the bottom. Lines of an odd width are not divided evenly.
+    pub below: f64,
     pub rows: Vec<Row>,
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Row {
+    /// Height on the screen. Zero when it is only known from the cells, because the row is
+    /// on two pages at the moment.
     pub height: f64,
-    /// A merged cell reaches into the next row.
-    pub joined: bool,
+    /// The height that the document asks for.
+    pub min_height: f64,
+    /// Repeats on every page, together with all rows above it.
+    pub header: bool,
+    pub cant_split: bool,
+    /// The next row has to start on the same page.
+    pub keep_next: bool,
+    /// Those that start in this row. A row without any cannot be divided.
+    pub cells: Vec<Cell>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Cell {
+    /// Number of rows the cell reaches over.
+    pub span: usize,
+    /// Margins and borders above and below the text.
+    pub top: f64,
+    pub bottom: f64,
+    pub blocks: Vec<Block>,
+}
+
+impl Default for Cell {
+    fn default() -> Self {
+        Cell {
+            span: 1,
+            top: 0.0,
+            bottom: 0.0,
+            blocks: vec![],
+        }
+    }
+}
+
+impl Table {
+    /// Number of rows that repeat on every page. A table of nothing else has none.
+    pub fn header_rows(&self) -> usize {
+        let count = self.rows.iter().take_while(|row| row.header).count();
+        if count == self.rows.len() {
+            0
+        } else {
+            count
+        }
+    }
 }

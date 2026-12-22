@@ -17,7 +17,9 @@ interface PageRoom {
   set: (room: Partial<Omit<PageRoom, "set">>) => void;
 }
 
-export const ONE_PAGE: FlowPage[] = [{ start: { block: 0, line: 0 }, used: 0 }];
+export const ONE_PAGE: FlowPage[] = [
+  { start: { block: 0, line: 0 }, used: 0, header: 0, divided: false, cuts: [] },
+];
 
 export const usePageRoom = create<PageRoom>((set) => ({
   header: 0,

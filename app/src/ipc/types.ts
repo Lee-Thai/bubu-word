@@ -184,6 +184,10 @@ export interface DocxTableCell {
 
 export interface DocxTableRow {
   height?: { value: number; exact: boolean };
+  /** Repeats at the top of every page the table is on. */
+  header?: boolean;
+  /** Stays on one page. */
+  cantSplit?: boolean;
   cells: DocxTableCell[];
   extra?: string[];
 }

@@ -194,6 +194,12 @@ export const vi = {
     evenColumns: "Chia đều cột",
     alignment: "Căn chữ trong ô",
     vertical: { top: "Trên", center: "Giữa ô", bottom: "Dưới" },
+    acrossPages: "Qua trang",
+    repeatHeader: "Lặp lại tiêu đề",
+    repeatHeaderHint: "Hiện lại các hàng từ đầu bảng đến hàng này ở đầu mỗi trang",
+    repeatHeaderOnlyFirst: "Đặt con trỏ vào hàng đầu tiên của bảng để dùng",
+    splitRows: "Tách hàng",
+    splitRowsHint: "Cho phép một hàng nằm trên hai trang",
     borderGroup: "Viền",
     borders: {
       all: "Tất cả viền",

@@ -104,7 +104,9 @@ fn write_row_start(row: &TableRow, out: &mut String) {
         let rule = if h.exact { "exact" } else { "atLeast" };
         format!("<w:trHeight w:val=\"{}\" w:hRule=\"{rule}\"/>", h.value)
     });
-    props.extend(&height);
+    let cant_split = row.cant_split.then(|| "<w:cantSplit/>".to_string());
+    let header = row.header.then(|| "<w:tblHeader/>".to_string());
+    props.extend(cant_split.iter().chain(&height).chain(&header));
     if !props.is_empty() {
         out.push_str("<w:trPr>");
         props.iter().for_each(|x| out.push_str(x));

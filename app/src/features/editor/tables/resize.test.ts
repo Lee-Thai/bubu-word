@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DocxTable } from "../../../ipc/types";
-import type { Breaks } from "../pages/breaks";
-import type { Source } from "../pages/flow";
+import { noBreaks } from "../pages/breaks";
 import { showBreaks } from "../pages/plugin";
 import { openInEditor, testDocument, textBlock } from "../testing";
 
@@ -113,9 +112,8 @@ it("still drags columns, also at a corner", () => {
 
 it("does not count the room between two pages as a row", () => {
   const { editor, press, release, heights } = start();
-  const table = { node: editor.state.doc.child(0), pos: 0 } as Source;
-  const breaks = { gaps: [{ block: 0, row: 1, height: GAP }], moved: [], blank: [] };
-  showBreaks(editor.view, breaks as unknown as Breaks, [table]);
+  const table = { node: editor.state.doc.child(0), pos: 0 };
+  showBreaks(editor.view, { ...noBreaks(), gaps: [{ ...table, row: 1, height: GAP }] });
   expect(editor.view.dom.querySelectorAll("tr.page-gap")).toHaveLength(1);
   // The room itself has no borders to drag.
   expect(press(2, 50, 21)).toBeUndefined();
@@ -124,4 +122,12 @@ it("does not count the room between two pages as a row", () => {
   expect(press(3, 50, 139)).toBe(true);
   release(50, 149);
   expect(heights()).toEqual([undefined, { value: 450, exact: false }]);
+});
+
+it("leaves the height of a row on two pages alone", () => {
+  const { editor, press } = start();
+  const table = editor.state.doc.child(0);
+  const cell = { node: table.child(0).child(0), pos: 2 };
+  showBreaks(editor.view, { ...noBreaks(), cells: [{ ...cell, holes: [[10, 60]] }] });
+  expect(press(0, 50, 19)).toBeUndefined();
 });

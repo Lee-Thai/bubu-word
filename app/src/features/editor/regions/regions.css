@@ -81,6 +81,9 @@
   overflow: hidden;
   break-after: page;
   break-inside: avoid;
+  /* WebKit then puts no page breaks of its own between the lines in here. Lines that are
+     cut off above the text can otherwise move down to the top of the paper. */
+  contain: size;
   color: var(--color-doc-text);
 }
 

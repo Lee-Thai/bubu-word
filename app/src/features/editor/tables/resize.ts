@@ -2,7 +2,7 @@ import { Plugin, type Transaction } from "@tiptap/pm/state";
 import { TableMap } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 import { trackDrag } from "../dragging";
-import { rowsOf } from "../pages/flow";
+import { rowsOf } from "../pages/rows";
 import { MIN_COLUMN, setGrid, sum } from "./grid";
 
 /** How close to a border the pointer has to be, in pixels. */
@@ -43,6 +43,8 @@ function borderAt(view: EditorView, event: MouseEvent): Border | null {
   const column = atRight ? rect.right : atLeft ? rect.left : 0;
   if (column > 0) return { kind: "column", index: column, ...place };
   const row = atBottom ? rect.bottom : atTop ? rect.top : 0;
+  // The room between two pages is no part of the height.
+  if (row > 0 && rowsOf(table)[row - 1].querySelector(":scope > .cell-cut")) return null;
   return row > 0 ? { kind: "row", index: row, ...place } : null;
 }
 
