@@ -7,11 +7,13 @@ import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { effectivePage, firstPageExtra, usePageRoom } from "../../shared/state/pageRoom";
+import { useUi } from "../../shared/state/ui";
 import { useFormatPainter } from "../../shared/state/painter";
 import { currentHeaders, enterRegion, leaveRegion, REPORTED, useRegion } from "../../shared/state/region";
 import { contentToBlocks } from "./contentToDocx";
 import { docxToContent } from "./docxToContent";
 import { documentExtensions } from "./extensions";
+import { pictureBehind } from "./floats/behind";
 import { pasteProps } from "./pasteHtml";
 import { layOutSheets } from "./pages/sheets";
 import { textAreas } from "./pages/textAreas";
@@ -71,7 +73,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
 
   const setup = useDocumentInfo((s) => s.page) ?? doc.page;
   const evenAndOdd = useDocumentInfo((s) => s.evenAndOdd);
-  const { header, firstHeader, footer, pages } = usePageRoom();
+  const { header, firstHeader, footer, pages, floats } = usePageRoom();
   const page = useMemo(() => effectivePage(setup, header, footer), [setup, header, footer]);
   const extra = firstPageExtra(setup, header, firstHeader, footer);
   const boxes = useMemo(() => pageBoxes(page, extra, pages.length), [page, extra, pages.length]);
@@ -141,6 +143,13 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
     editor.chain().setTextSelection({ from, to: at.pos }).focus(undefined, { scrollIntoView: false }).run();
   };
 
+  /** A free picture has the mouse for itself. */
+  const isOnFloat = (e: MouseEvent) => !!(e.target as Element).closest(".doc-image.floating");
+  const floatBehind = (e: MouseEvent) => {
+    const { editor: current } = useEditorBridge.getState();
+    return current && e.button === 0 ? pictureBehind(current.view, e.clientX, e.clientY) : null;
+  };
+
   const last = boxes[boxes.length - 1];
   return (
     <div
@@ -148,6 +157,9 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
       data-region={region?.region}
       style={{ zoom, width: twipsToPx(page.width), height: last.bottom }}
       onMouseDownCapture={(e) => {
+        if (isOnFloat(e)) return;
+        const picture = floatBehind(e);
+        if (picture) return picture.grab(e.nativeEvent);
         // A paragraph that goes on after a page break also covers the room before it. The
         // editor would go to the closest text, which can be on the next page.
         const { index, y, area } = placeAt(e);
@@ -167,6 +179,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
         if (y > boxes[index].textTop + pages[index].used) goBelow(e, index);
       }}
       onDoubleClick={(e) => {
+        if (floatBehind(e)) return useUi.getState().setTab("image");
         const { index, area } = placeAt(e);
         const here = region?.region === area && region?.index === index;
         if (area === "text") leaveRegion();
@@ -181,7 +194,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
         style={{
           paddingLeft: twipsToPx(page.marginLeft),
           paddingRight: twipsToPx(page.marginRight),
-          clipPath: textAreas({ pages, boxes }, twipsToPx(page.width)),
+          clipPath: textAreas({ pages, boxes }, twipsToPx(page.width), floats),
         }}
       >
         <div ref={holes} className="page-holes" aria-hidden />

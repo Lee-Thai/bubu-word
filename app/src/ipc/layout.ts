@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import type { FloatPlace } from "./types";
 
 /** Mirrors `bubu-layout`. Lengths are CSS pixels of a page that is not zoomed. */
 export type FlowBlock =
@@ -83,3 +84,37 @@ export interface FlowPage {
 
 /** Decides where pages end. */
 export const paginate = (flow: Flow) => invoke<FlowPage[]>("paginate", { flow });
+
+export interface Area {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+/** What is around the place in the text that a picture belongs to. */
+export interface Surroundings {
+  page: Area;
+  /** The room between the margins. */
+  text: Area;
+  /** The room for text in the table cell around it. */
+  cell: Area | null;
+  odd: boolean;
+  paragraph: number;
+  lineTop: number;
+  lineBottom: number;
+  character: number;
+}
+
+export interface Floating {
+  width: number;
+  height: number;
+  float: FloatPlace;
+  around: Surroundings;
+  /** Length of one EMU. */
+  emu: number;
+}
+
+/** Left and top edges of pictures that stand freely on a page. */
+export const placeFloats = (floats: Floating[]) =>
+  invoke<[number, number][]>("place_floats", { floats });

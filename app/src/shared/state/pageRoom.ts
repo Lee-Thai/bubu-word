@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import type { FlowPage } from "../../ipc/layout";
+import type { Area, FlowPage } from "../../ipc/layout";
 import type { PageSetup } from "../../ipc/types";
 import { MIN_TEXT } from "../document/page";
 
@@ -12,6 +12,8 @@ interface PageRoom {
   footer: number;
   /** All pages. There is always at least one. */
   pages: FlowPage[];
+  /** The room of pictures that stand freely on the pages. */
+  floats: Area[];
   /** Index of the page with the cursor, or of the one in view when that is elsewhere. */
   current: number;
   set: (room: Partial<Omit<PageRoom, "set">>) => void;
@@ -26,6 +28,7 @@ export const usePageRoom = create<PageRoom>((set) => ({
   firstHeader: 0,
   footer: 0,
   pages: ONE_PAGE,
+  floats: [],
   current: 0,
   set,
 }));

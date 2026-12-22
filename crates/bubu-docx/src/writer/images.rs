@@ -80,7 +80,9 @@ impl Pictures {
         let mut run = xml::parse(&image.xml).ok()?;
         let old = Picture::read(&run)?;
         let mut changed = false;
-        if (old.width, old.height, old.crop) != (image.width, image.height, image.crop) {
+        if (old.width, old.height, old.crop, &old.float)
+            != (image.width, image.height, image.crop, &image.float)
+        {
             picture::update(&mut run, image)?;
             changed = true;
         }

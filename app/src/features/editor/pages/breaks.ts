@@ -7,13 +7,21 @@ import type { Hole, MeasuredFlow } from "./flow";
 
 const isBreak = (node: Node) => node.type.name === "hardBreak" || node.type.name === "pageBreak";
 
+/** A picture that stands freely on the page takes no room in the line. */
+const isFloat = (node: Node) => node.type.name === "image" && !!node.attrs.float;
+
 /** Offsets in a paragraph of the breaks, or of its end, that have a line for themselves. */
 export function blankLines(paragraph: Node): number[] {
   const found: number[] = [];
-  paragraph.forEach((node, offset, i) => {
-    if (isBreak(node) && (i === 0 || isBreak(paragraph.child(i - 1)))) found.push(offset);
+  let last: Node | null = null;
+  paragraph.forEach((node, offset) => {
+    if (isFloat(node)) return;
+    if (isBreak(node) && (!last || isBreak(last))) found.push(offset);
+    last = node;
   });
-  if (paragraph.lastChild?.type.name === "hardBreak") found.push(paragraph.content.size);
+  const end = last as Node | null;
+  const empty = !end && paragraph.childCount > 0;
+  if (empty || end?.type.name === "hardBreak") found.push(paragraph.content.size);
   return found;
 }
 

@@ -11,8 +11,8 @@
  * The editor puts these empty elements around pictures. The line could break at
  * them, which gave a picture as wide as the text an empty line above and below.
  */
-img.ProseMirror-separator:has(+ .doc-image),
-.doc-image + img.ProseMirror-separator {
+img.ProseMirror-separator:has(+ :is(.doc-image, .float-anchor)),
+:is(.doc-image, .float-anchor) + img.ProseMirror-separator {
   display: none !important;
 }
 
@@ -23,6 +23,27 @@ img.ProseMirror-separator:has(+ .doc-image),
   image-orientation: none;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Where a free picture belongs in the text. Takes no room. */
+.float-anchor {
+  position: relative;
+}
+
+.doc-image.floating {
+  position: absolute;
+  /* On a layer of its own. Otherwise WebKit leaves parts of the handles behind. */
+  will-change: transform;
+  cursor: move;
+}
+
+/* Follows the mouse. */
+.image-ghost {
+  position: fixed;
+  z-index: 4;
+  transform-origin: 0 0;
+  opacity: 0.7;
+  pointer-events: none;
 }
 
 /* Still loading. The webview would draw an empty box. */

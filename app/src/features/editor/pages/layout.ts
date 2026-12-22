@@ -3,6 +3,8 @@ import { paginate, type FlowPage } from "../../../ipc/layout";
 import type { PageSetup } from "../../../ipc/types";
 import { pageAt, pageBoxes, type PageBox } from "../../../shared/document/pageBoxes";
 import { usePageRoom } from "../../../shared/state/pageRoom";
+import { arrangeFloats, type PlacedFloat } from "../floats/arrange";
+import { setPaper } from "../floats/paper";
 import { pageScale } from "../tabs/layout";
 import { breaksOf } from "./breaks";
 import { measureFlow, type Hole, type MeasuredFlow } from "./flow";
@@ -15,6 +17,8 @@ import { CursorScroll } from "./scroll";
 export interface Layout extends MeasuredFlow {
   pages: FlowPage[];
   boxes: PageBox[];
+  /** Pictures in front of and behind the text, the lowest one first. */
+  floats: PlacedFloat[];
 }
 
 /** A change can move lines that move others. More rounds than this do not help. */
@@ -55,6 +59,12 @@ export class PageLayout {
   ) {
     layouts.set(view, this);
     this.scroll = new CursorScroll(view);
+    setPaper(view, () => {
+      const { current, page } = this;
+      if (!current || !page) return null;
+      const starts = current.boxes.map((box, i) => box.textTop + current.pages[i].header);
+      return { setup: page, boxes: current.boxes, starts, first: 0 };
+    });
   }
 
   /** `page` has its effective margins, and `extra` twips less room on the first page. */
@@ -82,7 +92,7 @@ export class PageLayout {
     this.timer = 0;
     await this.running;
     this.again = false;
-    this.running = this.run().finally(() => {
+    this.running = this.run().then(() => this.arrange()).finally(() => {
       this.running = null;
       if (this.again) this.request();
       else this.scroll.release();
@@ -115,6 +125,19 @@ export class PageLayout {
     return scale > 0 && paper ? { scale, top: paper.getBoundingClientRect().top } : null;
   }
 
+  /** Free pictures come last, because they stand next to text that is in its place. */
+  private async arrange() {
+    const floats = await arrangeFloats(this.view);
+    if (!floats || !this.current) return;
+    this.current.floats = floats;
+    const areas = floats.map(({ page, left, top, right, bottom }) => {
+      const paper = this.current!.boxes[page];
+      return { left, right, top: Math.max(top, paper.top), bottom: Math.min(bottom, paper.bottom) };
+    });
+    const room = usePageRoom.getState();
+    if (!same(room.floats, areas)) room.set({ floats: areas });
+  }
+
   private async run() {
     for (let round = 0; round < MAX_ROUNDS; round++) {
       const [place, page] = [this.place(), this.page];
@@ -142,7 +165,7 @@ export class PageLayout {
       const boxes = pageBoxes(page, this.extra, pages.length);
       const drawing = performance.now();
       this.scroll.fits(doc);
-      const changed = this.show({ ...flow, pages, boxes });
+      const changed = this.show({ ...flow, pages, boxes, floats: this.current?.floats ?? [] });
       this.cost = measured + performance.now() - drawing;
       if (!changed) return;
     }

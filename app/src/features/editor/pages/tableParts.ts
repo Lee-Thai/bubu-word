@@ -16,7 +16,12 @@ export function clean(copy: HTMLElement) {
   return copy;
 }
 
-export const copyOf = (dom: HTMLElement) => clean(dom.cloneNode(true) as HTMLElement);
+/** Free pictures are left out. They are drawn once for the whole page. */
+export function copyOf(dom: HTMLElement): HTMLElement {
+  const copy = clean(dom.cloneNode(true) as HTMLElement);
+  copy.querySelectorAll(".float-anchor").forEach((anchor) => anchor.replaceChildren());
+  return copy;
+}
 
 export const sum = (values: number[]) => values.reduce((total, value) => total + value, 0);
 

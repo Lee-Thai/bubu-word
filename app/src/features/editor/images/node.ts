@@ -134,7 +134,7 @@ const imagePlugin = () =>
     },
   });
 
-/** A picture standing in the text. */
+/** A picture in the text, in front of it or behind it. */
 export const ImageNode = Node.create({
   name: "image",
   // Before the plugins of tables, which also handle pasting.
@@ -145,7 +145,7 @@ export const ImageNode = Node.create({
   selectable: true,
 
   addAttributes() {
-    const names = ["id", "width", "height", "crop", "xml"];
+    const names = ["id", "width", "height", "crop", "float", "xml"];
     const attribute = (name: string) => ({
       default: null,
       rendered: false,

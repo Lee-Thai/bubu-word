@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { DocxBlock } from "../../../ipc/types";
+import type { DocxBlock, PageSetup } from "../../../ipc/types";
+import type { PageBox } from "../../../shared/document/pageBoxes";
 import { vi } from "../../../shared/i18n/vi";
 import { useEditorBridge } from "../../../shared/state/editorBridge";
 import { useRegion, type RegionRef } from "../../../shared/state/region";
 import { contentToBlocks } from "../contentToDocx";
 import { docxToContent } from "../docxToContent";
 import { regionExtensions } from "../extensions";
+import { arrangeFloats } from "../floats/arrange";
+import { setPaper } from "../floats/paper";
 import { pasteProps } from "../pasteHtml";
 import { refreshTabs } from "../tabs/extension";
 
@@ -18,11 +21,15 @@ interface Props {
   style: CSSProperties;
   /** Numbers the page fields show, ready for CSS. */
   numbers: Record<string, string>;
+  page: PageSetup;
+  /** The page it is on, and which one that is. */
+  box: PageBox;
+  index: number;
   onChange: () => void;
 }
 
 /** One header or footer. Mount it again, with a new `key`, when the document changes it. */
-export function RegionEditor({ at, blocks, active, style, numbers, onChange }: Props) {
+export function RegionEditor({ at, blocks, active, style, numbers, page, box, index, onChange }: Props) {
   const { region, pages } = at;
   const changed = useRef(false);
   const editor = useEditor({
@@ -76,6 +83,22 @@ export function RegionEditor({ at, blocks, active, style, numbers, onChange }: P
   useEffect(() => {
     if (editor) refreshTabs(editor.view);
   }, [editor, shownNumbers]);
+
+  // Free pictures, such as a logo. Copies on other pages have them in the same place.
+  useEffect(() => {
+    if (!editor) return;
+    const { view } = editor;
+    setPaper(view, () => ({ setup: page, boxes: [box], starts: [-Infinity], first: index }));
+    const arrange = () => void arrangeFloats(view);
+    arrange();
+    const observer = new ResizeObserver(arrange);
+    observer.observe(view.dom);
+    editor.on("update", arrange);
+    return () => {
+      observer.disconnect();
+      editor.off("update", arrange);
+    };
+  }, [editor, page, box, index]);
 
   return (
     <div

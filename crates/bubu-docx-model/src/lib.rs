@@ -16,7 +16,7 @@ mod toc;
 
 use serde::{Deserialize, Serialize};
 
-pub use image::{Crop, Image};
+pub use image::{Crop, Float, FloatAlign, Image, Position, Reference};
 pub use link::Link;
 pub use numbering::{NumberingDef, NumberingLevel};
 pub use page::{HeaderFooter, NumberFormat, PageSetup, Pages, Region};

@@ -67,6 +67,24 @@ function textOf({ blocks, sources, pages, boxes }: Layout, index: number): HTMLE
   return window;
 }
 
+/** Copies of the pictures on a page that stand in front of its text, or behind it. */
+function floatsOf({ floats, boxes }: Layout, index: number, behind: boolean, inner: number) {
+  const here = floats.filter((float) => float.page === index && float.behind === behind);
+  return here.map(({ image, left, top }) => {
+    const copy = image.box.cloneNode(true) as HTMLElement;
+    copy.className = "doc-image";
+    copy.querySelectorAll(".image-whole, .image-handles").forEach((el) => el.remove());
+    const { width, height } = image.box.style;
+    copy.removeAttribute("style");
+    Object.assign(copy.style, {
+      width, height,
+      left: `${left - inner}px`,
+      top: `${top - boxes[index].top - inner}px`,
+    });
+    return copy;
+  });
+}
+
 /**
  * Builds a sheet for every page, with its header, text and footer. `print.css` hides
  * everything else on paper. So it is the same as on the screen, line by line.
@@ -102,7 +120,6 @@ export async function layOutSheets(layout: Layout | null): Promise<PrintSheets |
     const box = layout.boxes[index];
     const text = textOf(layout, index);
     Object.assign(text.style, sides, { top: `${box.textTop - box.top - inner}px` });
-    sheet.append(text);
     for (const region of ["header", "footer"] as const) {
       const copy = copyOfRegion(region, pagesOf(index, setup, evenAndOdd));
       if (!copy) continue;
@@ -114,6 +131,8 @@ export async function layOutSheets(layout: Layout | null): Promise<PrintSheets |
       else area.style.bottom = points(setup.footerDistance - 2 * EDGE);
       sheet.append(area);
     }
+    const [behind, before] = [true, false].map((side) => floatsOf(layout, index, side, inner));
+    sheet.append(...behind, text, ...before);
     host.append(sheet);
   });
   document.body.append(host);

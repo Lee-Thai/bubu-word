@@ -1,3 +1,5 @@
+import { image } from "./image";
+
 // All user-facing strings live here. Do not hardcode Vietnamese text in components.
 export const vi = {
   app: {
@@ -213,26 +215,7 @@ export const vi = {
     shading: "Màu nền ô",
     noShading: "Không màu",
   },
-  image: {
-    group: "Hình ảnh",
-    insert: "Hình ảnh",
-    insertFailed: "Không chèn được ảnh",
-    pasteFailed: "Không dán được ảnh",
-    copyOneByOne: "Chữ đã được dán, nhưng có hình trong phần sao chép từ Word không lấy được. Hãy sao chép riêng từng hình rồi dán.",
-    onlyPictures: "Chỉ thả được file ảnh vào trang.",
-    resetFailed: "Không đưa được ảnh về cỡ gốc",
-    missing: "Không hiện được ảnh này. Khi lưu, ảnh vẫn được giữ nguyên.",
-    size: "Kích thước (cm)",
-    width: "Rộng",
-    height: "Cao",
-    reset: "Cỡ gốc",
-    sizeInvalid: "Kích thước không hợp lệ",
-    sizeRange: (min: string, max: string) => `Kích thước phải là số từ ${min} đến ${max} cm.`,
-    adjust: "Chỉnh ảnh",
-    crop: "Cắt ảnh",
-    cropHint: "Kéo các góc và cạnh để cắt. Bấm lại nút này, Enter hoặc Esc để xong.",
-    alignment: "Căn ảnh",
-  },
+  image,
   link: {
     group: "Liên kết",
     insert: "Liên kết",

@@ -10,5 +10,8 @@ export function copyOfRegion(region: Region, pages: Pages): HTMLElement | null {
   for (const name of ["contenteditable", "role", "aria-label", "aria-multiline"]) {
     copy.removeAttribute(name);
   }
+  for (const el of copy.querySelectorAll(".selected, .cropping")) {
+    el.classList.remove("selected", "cropping");
+  }
   return copy;
 }

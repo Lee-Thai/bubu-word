@@ -87,6 +87,7 @@ function read(paragraph: HTMLElement, scale: number): Line | null {
       add(widthOf(range, scale), at < 0 ? undefined : widthOf(rangeOf(node, from, at), scale));
       comma ||= at >= 0;
     } else if (node instanceof HTMLElement) {
+      if (node.matches(".float-anchor")) return;
       if (node.matches("br, .page-break")) open = false;
       else if (node.matches("img, .page-field, .opaque-inline")) add(widthOf(node, scale));
       else node.childNodes.forEach(visit);

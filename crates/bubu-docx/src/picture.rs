@@ -1,7 +1,8 @@
-//! The drawing markup of a picture that stands in the text.
+//! The drawing markup of a picture.
 
-use bubu_docx_model::{Crop, Image};
+use bubu_docx_model::{Crop, Float, Image};
 
+use crate::float::{self, frame, frame_mut};
 use crate::template::W_NS;
 use crate::xml::Element;
 
@@ -14,15 +15,17 @@ pub struct Picture {
     pub width: u32,
     pub height: u32,
     pub crop: Crop,
+    pub float: Option<Float>,
 }
 
 impl Picture {
-    /// Reads a run with a picture. Floating, turned, mirrored and linked pictures, charts
-    /// and shapes give nothing.
+    /// Reads a run with a picture. Turned, mirrored and linked pictures, those with
+    /// text around them, charts and shapes give nothing.
     pub fn read(run: &Element) -> Option<Picture> {
-        let inline = run.child("w:drawing")?.child("wp:inline")?;
-        let extent = inline.child("wp:extent")?;
-        let pic = inline
+        let frame = frame(run)?;
+        let float = float::read(frame)?;
+        let extent = frame.child("wp:extent")?;
+        let pic = frame
             .child("a:graphic")?
             .child("a:graphicData")?
             .child("pic:pic")?;
@@ -56,28 +59,33 @@ impl Picture {
             width: size("cx")?,
             height: size("cy")?,
             crop,
+            float,
         })
     }
 }
 
-/// Puts the size and crop of `image` into the run it was read from.
+/// Puts the place, size and crop of `image` into the run it was read from.
 pub fn update(run: &mut Element, image: &Image) -> Option<()> {
     let set_size = |e: &mut Element| {
         e.set_attr("cx", image.width.to_string());
         e.set_attr("cy", image.height.to_string());
     };
-    let inline = run.child_mut("w:drawing")?.child_mut("wp:inline")?;
-    set_size(inline.child_mut("wp:extent")?);
-    let pic = inline
+    let frame = frame_mut(run)?;
+    if float::read(frame).flatten() != image.float {
+        float::place(frame, image.float.as_ref());
+    }
+    float::drop_relative_size(frame);
+    set_size(frame.child_mut("wp:extent")?);
+    let pic = frame
         .child_mut("a:graphic")?
         .child_mut("a:graphicData")?
         .child_mut("pic:pic")?;
-    let frame = pic
+    let own_size = pic
         .child_mut("pic:spPr")
         .and_then(|p| p.child_mut("a:xfrm"))
         .and_then(|t| t.child_mut("a:ext"));
-    if let Some(frame) = frame {
-        set_size(frame);
+    if let Some(own_size) = own_size {
+        set_size(own_size);
     }
     let fill = pic.child_mut("pic:blipFill")?;
     if fill.child("a:srcRect").is_none() {
@@ -107,8 +115,7 @@ pub fn update(run: &mut Element, image: &Image) -> Option<()> {
 
 /// Points to the picture from another part of the package.
 pub fn set_relationship(run: &mut Element, id: &str) -> Option<()> {
-    run.child_mut("w:drawing")?
-        .child_mut("wp:inline")?
+    frame_mut(run)?
         .child_mut("a:graphic")?
         .child_mut("a:graphicData")?
         .child_mut("pic:pic")?
@@ -120,20 +127,18 @@ pub fn set_relationship(run: &mut Element, id: &str) -> Option<()> {
 
 /// Number Word uses to tell drawings apart.
 pub fn set_number(run: &mut Element, number: u32) -> Option<()> {
-    run.child_mut("w:drawing")?
-        .child_mut("wp:inline")?
+    frame_mut(run)?
         .child_mut("wp:docPr")?
         .set_attr("id", number.to_string());
     Some(())
 }
 
 pub fn number(run: &Element) -> Option<u32> {
-    let inline = run.child("w:drawing")?.child("wp:inline")?;
-    inline.child("wp:docPr")?.attr("id")?.parse().ok()
+    frame(run)?.child("wp:docPr")?.attr("id")?.parse().ok()
 }
 
-/// A run with a new picture. It names its namespaces, because the document may not.
-pub fn new_run(image: &Image, relationship: &str, number: u32) -> String {
+/// A run with a new picture in the text. It names its namespaces, because the document may not.
+fn new_inline(image: &Image, relationship: &str, number: u32) -> String {
     let Image { width, height, .. } = image;
     let Crop {
         left,
@@ -144,4 +149,16 @@ pub fn new_run(image: &Image, relationship: &str, number: u32) -> String {
     format!(
         r#"<w:r xmlns:w="{W_NS}"><w:drawing><wp:inline xmlns:wp="{DRAWING_NS}/wordprocessingDrawing" distT="0" distB="0" distL="0" distR="0"><wp:extent cx="{width}" cy="{height}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:docPr id="{number}" name="Picture {number}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="{DRAWING_NS}/main" noChangeAspect="1"/></wp:cNvGraphicFramePr><a:graphic xmlns:a="{DRAWING_NS}/main"><a:graphicData uri="{DRAWING_NS}/picture"><pic:pic xmlns:pic="{DRAWING_NS}/picture"><pic:nvPicPr><pic:cNvPr id="{number}" name="Picture {number}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:embed="{relationship}"/><a:srcRect l="{left}" t="{top}" r="{right}" b="{bottom}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="{width}" cy="{height}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>"#
     )
+}
+
+/// A run with a new picture.
+pub fn new_run(image: &Image, relationship: &str, number: u32) -> String {
+    let run = new_inline(image, relationship, number);
+    if image.float.is_none() {
+        return run;
+    }
+    let mut run = crate::xml::parse(&run).expect("written above");
+    let frame = frame_mut(&mut run).expect("written above");
+    float::place(frame, image.float.as_ref());
+    run.to_xml()
 }

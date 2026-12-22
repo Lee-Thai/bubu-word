@@ -39,7 +39,7 @@ export function usePages(
     const own = new PageLayout(view, holes.current, repeats.current, () => followPages(view));
     layout.current = own;
     const { set } = usePageRoom.getState();
-    set({ pages: ONE_PAGE, current: 0 });
+    set({ pages: ONE_PAGE, current: 0, floats: [] });
     // Also after pictures and fonts are there.
     const observer = new ResizeObserver(own.request);
     observer.observe(view.dom);

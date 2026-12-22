@@ -51,6 +51,7 @@ pub fn run() {
             image::read_clipboard_image,
             image::read_clipboard_rtf_images,
             layout::paginate,
+            layout::place_floats,
             print::print_pages,
             recovery::autosave,
             recovery::clear_autosave,

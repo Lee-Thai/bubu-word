@@ -95,6 +95,25 @@ export interface Crop {
   bottom: number;
 }
 
+export type FloatReference =
+  | "page" | "margin" | "column" | "character" | "paragraph" | "line"
+  | "leftMargin" | "rightMargin" | "topMargin" | "bottomMargin" | "insideMargin" | "outsideMargin";
+
+/** A distance in EMU, or an alignment that replaces it. */
+export interface FloatPosition {
+  from: FloatReference;
+  offset: number;
+  align?: "left" | "right" | "top" | "bottom" | "center" | "inside" | "outside";
+}
+
+export interface FloatPlace {
+  behind: boolean;
+  /** Pictures with a higher number cover the others. */
+  order: number;
+  x: FloatPosition;
+  y: FloatPosition;
+}
+
 /** Size of the visible part in EMU. The id is the path inside the package. */
 export interface DocxImage {
   type: "image";
@@ -102,6 +121,8 @@ export interface DocxImage {
   width: number;
   height: number;
   crop?: Crop;
+  /** Set when it stands in front of or behind the text instead of in it. */
+  float?: FloatPlace;
   /** The run it was read from. */
   xml?: string;
 }

@@ -58,6 +58,12 @@ it("finds the lines of a paragraph that have nothing in them", () => {
   expect(blankLines(nodeOf(text, line, line, text))).toEqual([3]);
   expect(blankLines(nodeOf(line, text, line))).toEqual([0, 4]);
   expect(blankLines(nodeOf(text, page, page))).toEqual([3]);
+  // Pictures in front of the text take no room in it.
+  const float = { type: "image", attrs: { id: "a", width: 1, height: 1, float: { behind: false } } };
+  expect(blankLines(nodeOf(float))).toEqual([1]);
+  expect(blankLines(nodeOf(float, float))).toEqual([2]);
+  expect(blankLines(nodeOf(float, text))).toEqual([]);
+  expect(blankLines(nodeOf(float, line, text))).toEqual([1]);
 });
 
 it("marks paragraphs with empty lines where a page ends", () => {

@@ -25,8 +25,8 @@ function aroundOf(element: Element, outer?: Around): Around {
   };
 }
 
-/** Pictures the editor adds only for the cursor. */
-const HELPERS = "img.ProseMirror-separator";
+/** Pictures the editor adds only for the cursor, and those that stand freely on the page. */
+const HELPERS = "img.ProseMirror-separator, .float-anchor";
 
 /**
  * Heights of the lines in a paragraph, without the space around it. Page breaks divide

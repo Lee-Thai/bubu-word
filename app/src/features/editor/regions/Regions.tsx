@@ -97,6 +97,9 @@ export function Regions({ page, boxes, onChange }: Props) {
             : { bottom: below + twipsToPx(page.footerDistance) }),
         }}
         numbers={numberStyle(index, boxes.length, page)}
+        page={page}
+        box={box}
+        index={index}
         onChange={onChange}
       />
     );

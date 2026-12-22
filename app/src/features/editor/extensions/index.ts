@@ -10,6 +10,7 @@ import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { PagedDocument, PageField } from "./page";
 import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
+import { Floats } from "../floats/extension";
 import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
 import { Tabs } from "../tabs/extension";
@@ -54,6 +55,7 @@ export const documentExtensions = [
   Lists,
   ...tableExtensions,
   ImageNode,
+  Floats,
   Toc,
   PageBreaks,
   OpaqueBlock,

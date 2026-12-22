@@ -6,7 +6,7 @@ Ngày: 2026-12-19. Trạng thái: đã chốt.
 
 - Ảnh trong tài liệu được gọi bằng đường dẫn của nó trong file .docx (`word/media/…`). Byte của ảnh nằm ở phía Rust, không đi kèm JSON của tài liệu. Webview xin từng ảnh khi cần hiện.
 - Webview hiện ảnh bằng `data:` URL. CSP không đổi. Ảnh dán vào chỉ có link hoặc đường dẫn thì bỏ, app không tự tải về.
-- Chỉ sửa được ảnh nằm cùng dòng với chữ (inline), định dạng PNG, JPEG, GIF, BMP, không xoay, không lật. Ảnh nổi (chữ bao quanh), ảnh xoay, EMF/WMF, hình vẽ hiện là "[Hình ảnh]" và được giữ nguyên khi lưu. Ảnh nổi làm ở Phase 3.
+- Chỉ sửa được ảnh nằm cùng dòng với chữ (inline), định dạng PNG, JPEG, GIF, BMP, không xoay, không lật. Ảnh nổi (chữ bao quanh), ảnh xoay, EMF/WMF, hình vẽ hiện là "[Hình ảnh]" và được giữ nguyên khi lưu. Ảnh đặt trước hoặc sau chữ đã làm ở Phase 3, xem 0013.
 - Định dạng khác (TIFF, WebP, HEIC) và ảnh JPEG có ghi chú xoay được webview vẽ lại qua canvas thành PNG hoặc JPEG rồi mới thêm vào. Rust không cần thư viện giải mã ảnh cho việc này.
 - Cắt ảnh không xoá phần bị cắt: ảnh gốc vẫn nằm trong file, giống Word. Bấm "Cỡ gốc" để lấy lại.
 - Khi ảnh đang được chọn mà gõ chữ hoặc Enter, chữ đi vào sau ảnh. Word thì thay ảnh bằng chữ; làm khác để không mất ảnh do gõ nhầm.

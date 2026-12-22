@@ -261,6 +261,7 @@ fn read_image(run: &Element, context: &Context) -> Option<Image> {
         width: picture.width,
         height: picture.height,
         crop: picture.crop,
+        float: picture.float,
         xml: run.to_xml(),
     })
 }

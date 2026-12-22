@@ -17,6 +17,8 @@
   position: absolute;
   /* Scrolling to it shows the margin around it as well. */
   scroll-margin: calc(4 * var(--space-6)) 0;
+  /* Pictures behind the text stay above the paper. */
+  isolation: isolate;
 }
 
 .paper .region-copy {
@@ -85,6 +87,11 @@
      cut off above the text can otherwise move down to the top of the paper. */
   contain: size;
   color: var(--color-doc-text);
+}
+
+/* From the lowest to the highest: headers, pictures behind the text, text, other pictures. */
+.print-sheet > .doc-image {
+  position: absolute;
 }
 
 .print-sheet:last-child {
