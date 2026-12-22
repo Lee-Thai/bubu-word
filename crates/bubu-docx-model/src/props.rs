@@ -94,6 +94,17 @@ pub struct ParagraphProps {
     /// No spacing towards neighbors of the same style.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub contextual_spacing: Option<bool>,
+    /// Stays on the page of the paragraph that follows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep_next: Option<bool>,
+    /// All lines stay on one page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub keep_lines: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub page_break_before: Option<bool>,
+    /// Never leaves a single line behind on a page. On unless switched off.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub widow_control: Option<bool>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub line: Option<LineSpacing>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -195,6 +206,10 @@ impl ParagraphProps {
             space_before,
             space_after,
             contextual_spacing,
+            keep_next,
+            keep_lines,
+            page_break_before,
+            widow_control,
             line,
             list,
             borders

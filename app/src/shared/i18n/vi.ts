@@ -384,7 +384,7 @@ export const vi = {
     words: (n: number) => `${n.toLocaleString("vi-VN")} từ`,
     characters: (n: number) => `${n.toLocaleString("vi-VN")} ký tự`,
     language: "Tiếng Việt (Việt Nam)",
-    continuous: "Cuộn liên tục",
+    page: (page: number, count: number) => `Trang ${page}/${count}`,
     zoom: "Thu phóng",
     zoomIn: "Phóng to",
     zoomOut: "Thu nhỏ",

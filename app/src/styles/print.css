@@ -1,63 +1,20 @@
-/* Only the page goes on paper. Its size and margins are in DocumentEditor.tsx and in Rust. */
+/* Only the sheets of `pages/sheets.ts` go on paper. */
 @media print {
   html,
-  body,
-  #root,
-  .app-shell,
-  .app-workspace,
-  .app-canvas {
-    display: block;
+  body {
     height: auto;
-    padding: 0;
     overflow: visible;
     background: none;
   }
 
-  .app-shell > :not(.app-workspace),
-  .app-workspace > :not(.app-canvas),
-  .opaque-section {
+  #root {
     display: none;
   }
 
-  .app-canvas > .page {
-    /* Undoes the inline styles for the screen. */
-    zoom: 1 !important;
-    min-height: 0 !important;
-    box-shadow: none;
-  }
-
   .doc-content {
-    /* Otherwise the blinking cursor is printed too. */
-    caret-color: transparent;
     --table-gridline: none;
     /* WebKit leaves backgrounds out otherwise, and with them highlighted text. */
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
-    orphans: 2;
-    widows: 2;
-  }
-
-  .doc-content tr {
-    break-inside: avoid;
-  }
-
-  .doc-content .search-match {
-    background: none;
-    outline: none;
-  }
-
-  .page-break {
-    display: block;
-    height: 0;
-    overflow: hidden;
-    break-after: page;
-  }
-
-  .doc-content td.selectedCell {
-    background-image: none;
-  }
-
-  .doc-content .ProseMirror-selectednode {
-    outline: none;
   }
 }

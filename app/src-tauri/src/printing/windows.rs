@@ -11,11 +11,6 @@ use webview2_com::Microsoft::Web::WebView2::Win32::{
 use webview2_com::PrintToPdfCompletedHandler;
 use windows::core::{Interface, Result, HSTRING};
 
-/// Paper size and margins come from the `@page` rule of the frontend.
-pub fn show_print_dialog(window: &WebviewWindow, _page: PageSetup) -> tauri::Result<()> {
-    window.print()
-}
-
 /// Opens a finished PDF in the app for it, Edge unless the user chose another. WebView2 can
 /// only print what it shows.
 pub fn print_pdf(
@@ -77,9 +72,8 @@ unsafe fn apply(settings: &ICoreWebView2PrintSettings, page: PageSetup) -> Resul
     settings.SetPageHeight(inches(page.width.max(page.height)))?;
     settings.SetMarginTop(inches(page.margin_top))?;
     settings.SetMarginBottom(inches(page.margin_bottom))?;
-    // The page brings the other half, as on macOS.
-    settings.SetMarginRight(inches(page.margin_right) / 2.0)?;
-    settings.SetMarginLeft(inches(page.margin_left) / 2.0)?;
+    settings.SetMarginRight(inches(page.margin_right))?;
+    settings.SetMarginLeft(inches(page.margin_left))?;
     // Needed for highlighted text.
     settings.SetShouldPrintBackgrounds(true)?;
     settings.SetShouldPrintHeaderAndFooter(false)

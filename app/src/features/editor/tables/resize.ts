@@ -2,6 +2,7 @@ import { Plugin, type Transaction } from "@tiptap/pm/state";
 import { TableMap } from "@tiptap/pm/tables";
 import type { EditorView } from "@tiptap/pm/view";
 import { trackDrag } from "../dragging";
+import { rowsOf } from "../pages/flow";
 import { MIN_COLUMN, setGrid, sum } from "./grid";
 
 /** How close to a border the pointer has to be, in pixels. */
@@ -22,7 +23,8 @@ interface Border {
 function borderAt(view: EditorView, event: MouseEvent): Border | null {
   const cell = (event.target as Element).closest?.("td");
   const table = cell?.closest("table");
-  if (!cell || !table || !view.dom.contains(table) || cell.closest(".opaque-block")) return null;
+  if (!cell || !table || !view.dom.contains(table)) return null;
+  if (cell.closest(".opaque-block, .page-gap")) return null;
   const box = cell.getBoundingClientRect();
   const atRight = box.right - event.clientX <= COLUMN_REACH;
   const atLeft = event.clientX - box.left <= COLUMN_REACH;
@@ -84,7 +86,7 @@ function columnDrag(view: EditorView, { tablePos, table, index }: Border, start:
 function rowDrag(view: EditorView, { tablePos, table, index }: Border, start: MouseEvent): Drag {
   const node = view.state.doc.nodeAt(tablePos)!;
   const scale = table.getBoundingClientRect().width / sum(node.attrs.grid as number[]);
-  const box = table.rows[index - 1].getBoundingClientRect();
+  const box = rowsOf(table)[index - 1].getBoundingClientRect();
   const height = (event: MouseEvent) =>
     Math.max(MIN_ROW, Math.round((box.height + event.clientY - start.clientY) / scale));
   return {

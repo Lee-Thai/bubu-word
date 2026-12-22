@@ -56,7 +56,7 @@ export const PageBreak = Node.create({
   renderHTML: () => [
     "span",
     { "data-page-break": "", class: "page-break", contenteditable: "false" },
-    ["span", vi.editor.pageBreak],
+    ["span", { class: "page-break-label" }, `┄┄┄ ${vi.editor.pageBreak} ┄┄┄`],
   ],
 
   renderText: () => "\n",

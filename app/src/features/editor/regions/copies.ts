@@ -1,0 +1,14 @@
+import type { Pages, Region } from "../../../ipc/types";
+
+/** A copy of what a header or footer shows, that cannot be edited. */
+export function copyOfRegion(region: Region, pages: Pages): HTMLElement | null {
+  const source = document.querySelector(
+    `.region[data-region="${region}"][data-pages="${pages}"] .doc-content`,
+  );
+  if (!source) return null;
+  const copy = source.cloneNode(true) as HTMLElement;
+  for (const name of ["contenteditable", "role", "aria-label", "aria-multiline"]) {
+    copy.removeAttribute(name);
+  }
+  return copy;
+}

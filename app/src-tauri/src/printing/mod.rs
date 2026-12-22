@@ -1,11 +1,11 @@
 //! Printing through the webview of the system, so paper matches the editor.
 //!
-//! The print rules in `app/src/styles/print.css` hide the interface. Margins come from
-//! here because WebKit takes them from the print job and not from CSS.
+//! The frontend lays out a sheet for every page, and `app/src/styles/print.css` hides
+//! everything else. Paper and margins come from here because WebKit takes them from the
+//! print job and not from CSS.
 
 #[cfg(target_os = "macos")]
 mod macos;
-pub mod stamp;
 #[cfg(windows)]
 mod windows;
 
@@ -14,9 +14,9 @@ use std::path::PathBuf;
 use tauri::{AppHandle, Manager};
 
 #[cfg(target_os = "macos")]
-pub use macos::{print_pdf, show_print_dialog, write_pdf};
+pub use macos::{print_pdf, write_pdf};
 #[cfg(windows)]
-pub use windows::{print_pdf, show_print_dialog, write_pdf};
+pub use windows::{print_pdf, write_pdf};
 
 /// Where a document waits for another app to print it. Only Windows needs that.
 pub fn waiting_file(app: &AppHandle) -> tauri::Result<PathBuf> {

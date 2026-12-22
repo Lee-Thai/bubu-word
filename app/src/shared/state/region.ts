@@ -12,9 +12,14 @@ export interface RegionRef {
   pages: Pages;
 }
 
+/** With the index of the page where it is edited. All pages of its kind show the same. */
+export interface RegionPlace extends RegionRef {
+  index: number;
+}
+
 interface RegionState {
   /** The header or footer that is being edited, instead of the text. */
-  active: RegionRef | null;
+  active: RegionPlace | null;
   /** Its content, or null while nothing has changed. */
   read: (() => DocxBlock[] | null) | null;
 }
@@ -40,16 +45,28 @@ function commit() {
   }
 }
 
-/** The header or footer that the page shows: that of the first or of the last page. */
-export function shownPages(region: Region): Pages {
+/** The page closest to `from` that has this kind of header, or `from` when there is none. */
+function nearest(pages: Pages, from: number): number {
   const { page, evenAndOdd } = useDocumentInfo.getState();
-  const index = region === "header" ? 0 : usePageRoom.getState().count - 1;
-  return page ? pagesOf(index, page, evenAndOdd) : "default";
+  const count = usePageRoom.getState().pages.length;
+  if (!page) return from;
+  const fits = (i: number) => i >= 0 && i < count && pagesOf(i, page, evenAndOdd) === pages;
+  for (let away = 0; away < count; away++) {
+    if (fits(from + away)) return from + away;
+    if (fits(from - away)) return from - away;
+  }
+  return from;
 }
 
-export function enterRegion(region: Region, pages: Pages = shownPages(region)) {
+/** Edits a header or footer, on the page that is on the screen unless told otherwise. */
+export function enterRegion(region: Region, pages?: Pages, index?: number) {
+  const { page, evenAndOdd } = useDocumentInfo.getState();
+  const from = index ?? useEditorBridge.getState().visiblePage?.() ?? 0;
+  const own = page ? pagesOf(from, page, evenAndOdd) : "default";
   commit();
-  useRegion.setState({ active: { region, pages } });
+  useRegion.setState({
+    active: { region, pages: pages ?? own, index: pages ? nearest(pages, from) : from },
+  });
   useUi.getState().setTab("region");
 }
 

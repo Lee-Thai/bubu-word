@@ -1,0 +1,36 @@
+# 0011. Chia trang
+
+Ngày: 22/12/2026
+
+Thay cho phần "PDF và in" của 0008 và phần số trang gần đúng của 0010.
+
+## Cách chia
+- Webview biết chữ cao bao nhiêu và xuống dòng ở đâu, nên chỉ webview đo: chiều cao từng dòng, từng hàng của bảng (`features/editor/pages/lines.ts`, `flow.ts`). Đoạn không đổi thì không đo lại.
+- Quyết định dòng nào sang trang mới là của Rust: `bubu-layout::paginate`, gọi qua lệnh `paginate`. Crate này không biết gì về webview hay .docx nên test được riêng.
+- Theo quy tắc của Word: dòng lẻ đầu và cuối trang, giữ với đoạn sau, giữ các dòng cùng nhau, ngắt trang trước đoạn, dấu ngắt trang. Bốn thuộc tính của đoạn (`keepNext`, `keepLines`, `pageBreakBefore`, `widowControl`) giờ nằm trong `ParagraphProps`. Chưa có nút để chỉnh, nhưng đọc, áp dụng và ghi lại được.
+- Phần giữ cùng nhau mà cao hơn một trang thì vẫn bị chia.
+
+## Trên màn hình
+- Chữ vẫn là một trình soạn thảo duy nhất. Khe giữa hai trang là các khối `float` đặt trước phần soạn thảo, chữ tự chảy vòng qua. Nhờ vậy không chèn gì vào giữa đoạn đang gõ, con trỏ và bộ gõ tiếng Việt không bị ảnh hưởng.
+- Bảng không chảy vòng qua `float` được, nên chèn một hàng trống không thuộc tài liệu vào giữa hai hàng.
+- Đoạn có viền trên, đoạn có số hay dấu đầu dòng và đoạn thụt treo được đẩy xuống nguyên cả đoạn khi đứng đầu trang. Số cộng với phần thụt âm rộng bằng 0, nên nếu chờ `float` đẩy thì số nằm lại trang trước.
+- Trong phần soạn thảo không dùng `float` cho việc khác: `float` sau không đứng cao hơn `float` trước nó, nên sẽ rơi xuống cuối tài liệu.
+- Dòng trống rộng 0 nên không bị `float` đẩy đi. CSS cho nó rộng 1px.
+- Đầu trang và chân trang trên từng trang là bản sao. Bấm đúp vào trang nào thì sửa ngay tại trang đó.
+- Chia lại sau mỗi lần sửa, chờ tối đa nửa giây. Lưu và in thì chia lại ngay trước đó.
+- Thanh trạng thái hiện trang có con trỏ. Cuộn khỏi con trỏ thì hiện trang đang xem, như Word.
+
+## In và PDF
+- Mỗi trang trên màn hình dựng thành một tờ riêng, gồm đúng các dòng của trang đó và đầu, chân trang. Bản in vì vậy khớp màn hình từng dòng.
+- Dòng bị cắt ở cuối trang được ẩn hẳn (`hideOutside.ts`), để PDF không có chữ đó hai lần.
+- Chỉ in một lượt. Bỏ `lopdf` và `printing/stamp.rs`.
+
+## Theo Word (đã so bằng Word 16 trên Mac)
+- File mẫu 13 trang (tiêu đề, giãn dòng khác nhau, bảng dài, ảnh, danh sách, viền, bốn thuộc tính trên): cả 13 trang bắt đầu ở cùng một dòng.
+- Khoảng cách trước đoạn bị bỏ ở đầu mọi trang trừ trang đầu, kể cả sau dấu ngắt trang.
+
+- Khác Word: nhiều đoạn có khung liền nhau cao hơn Word khoảng 0,1pt mỗi khung. File thử 110 khung rồi 110 mục danh sách: 5 trang đầu bắt đầu giống Word, từ trang 6 lệch một dòng, tổng số trang bằng nhau.
+
+## Chưa làm
+- Hàng của bảng chưa chia được giữa hai trang: cả hàng sang trang mới. Dòng tiêu đề chưa lặp lại. Thuộc phần bảng của Phase 3.
+- Đoạn nối tiếp (`continuous section`) và khổ giấy khác nhau trong một file: phần ngắt phân đoạn.

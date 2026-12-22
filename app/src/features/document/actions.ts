@@ -5,7 +5,7 @@ import {
   saveDocument,
   type OpenedDocument,
 } from "../../ipc/document";
-import { finishPdf, printDocument, startPdf } from "../../ipc/print";
+import { printPages } from "../../ipc/print";
 import { discardRecovery, findRecovery, restoreRecovery } from "../../ipc/recovery";
 import { quit } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
@@ -13,7 +13,6 @@ import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useDocumentStatus } from "../../shared/state/documentStatus";
 import { showError } from "../../shared/state/errorDialog";
 import { useEditorBridge } from "../../shared/state/editorBridge";
-import { effectivePage, usePageRoom } from "../../shared/state/pageRoom";
 import { leaveRegion } from "../../shared/state/region";
 import { cancelAutosave, dropRecoveryCopy, enqueue } from "./autosave";
 import { useDocumentStore, type UnsavedAnswer } from "./documentStore";
@@ -42,8 +41,9 @@ function show({ name, document }: OpenedDocument, dirty = false) {
 
 /** Saves and reports whether the document is now on disk. */
 async function save(saveAs: boolean): Promise<boolean> {
-  const read = useEditorBridge.getState().readDocument;
+  const { readDocument: read, settlePages } = useEditorBridge.getState();
   if (!read) return false;
+  if (settlePages) await settlePages();
   // Reading may still bring the table of contents up to date.
   const document = read();
   const { revision } = useDocumentStatus.getState();
@@ -73,22 +73,16 @@ async function resolveUnsaved(): Promise<boolean> {
 
 /** Writes a PDF, or goes to the printer when there is no name for a file. */
 async function print(suggestedName: string | null) {
-  useEditorBridge.getState().updateToc?.();
-  const { page: setup } = useDocumentInfo.getState();
-  const { layOutHeaders } = useEditorBridge.getState();
-  if (!setup || !layOutHeaders) return;
-  const { header, footer } = usePageRoom.getState();
-  const page = effectivePage(setup, header, footer);
-  if (suggestedName === null && useDocumentInfo.getState().headers.length === 0) {
-    return printDocument(page);
-  }
-  const count = await startPdf({ page, suggestedName });
-  if (count === null) return;
-  const sheets = await layOutHeaders(count);
+  const { updateToc, settlePages, layOutSheets } = useEditorBridge.getState();
+  await settlePages?.();
+  updateToc?.();
+  await settlePages?.();
+  const sheets = await layOutSheets?.();
+  if (!sheets) return;
   try {
-    await finishPdf({ page, headers: sheets?.page ?? null });
+    await printPages({ page: sheets.page, suggestedName });
   } finally {
-    sheets?.remove();
+    sheets.remove();
   }
 }
 

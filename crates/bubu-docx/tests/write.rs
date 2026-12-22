@@ -239,3 +239,41 @@ fn writes_shading_in_place_of_the_old_one() {
     ));
     assert!(!xml.contains("pct25"));
 }
+
+#[test]
+fn keeps_where_paragraphs_may_be_divided() {
+    let base = body(
+        r#"<w:p><w:pPr><w:keepNext/><w:keepLines w:val="0"/><w:pageBreakBefore/><w:widowControl w:val="0"/><w:spacing w:before="120"/></w:pPr></w:p><w:p/>"#,
+    );
+    let doc = read_docx_bytes(&base).unwrap();
+    let [first, second] = &paragraphs(&doc)[..] else {
+        panic!("expected two paragraphs");
+    };
+    let rules = |p: &Paragraph| {
+        let p = &p.props;
+        (
+            p.keep_next,
+            p.keep_lines,
+            p.page_break_before,
+            p.widow_control,
+        )
+    };
+    let expected = (Some(true), Some(false), Some(true), Some(false));
+    assert_eq!(rules(first), expected);
+    assert_eq!(rules(second), (None, None, None, None));
+
+    let saved = write_docx_bytes(&doc, &base).unwrap();
+    assert_eq!(read_docx_bytes(&saved).unwrap(), doc);
+    let xml = part(&saved, "word/document.xml");
+    let positions: Vec<usize> = [
+        "keepNext",
+        "keepLines",
+        "pageBreakBefore",
+        "widowControl",
+        "spacing",
+    ]
+    .iter()
+    .map(|name| xml.find(&format!("<w:{name}")).unwrap())
+    .collect();
+    assert!(positions.is_sorted(), "{positions:?}");
+}

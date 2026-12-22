@@ -1,0 +1,8 @@
+[package]
+name = "bubu-layout"
+version.workspace = true
+edition.workspace = true
+description = "Decides where the pages of a document end"
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }

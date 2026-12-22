@@ -9,7 +9,7 @@ mod session;
 use bubu_storage::Recovery;
 use tauri::{Emitter, Manager, WindowEvent};
 
-use commands::{app, document, image, print, recovery, system, update};
+use commands::{app, document, image, layout, print, recovery, system, update};
 use session::Session;
 
 /// Asks the frontend to close. It replies with the `quit` command.
@@ -22,7 +22,6 @@ pub fn run() {
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Session::default())
         .manage(update::PendingUpdate::default())
-        .manage(print::PendingPrint::default())
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("recovery");
             app.manage(Recovery::new(folder));
@@ -51,9 +50,8 @@ pub fn run() {
             image::image_size,
             image::read_clipboard_image,
             image::read_clipboard_rtf_images,
-            print::print_document,
-            print::start_pdf,
-            print::finish_pdf,
+            layout::paginate,
+            print::print_pages,
             recovery::autosave,
             recovery::clear_autosave,
             recovery::find_recovery,

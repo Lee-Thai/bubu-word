@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { FlowPage } from "../../ipc/layout";
 import type { PageSetup } from "../../ipc/types";
 import { MIN_TEXT } from "../document/page";
 
@@ -9,16 +10,21 @@ interface PageRoom {
   /** Height of the header on the first page, if it has its own. */
   firstHeader: number;
   footer: number;
-  /** Estimated, until pages are really laid out (phase 3). */
-  count: number;
-  set: (room: Partial<Pick<PageRoom, "header" | "firstHeader" | "footer" | "count">>) => void;
+  /** All pages. There is always at least one. */
+  pages: FlowPage[];
+  /** Index of the page with the cursor, or of the one in view when that is elsewhere. */
+  current: number;
+  set: (room: Partial<Omit<PageRoom, "set">>) => void;
 }
+
+export const ONE_PAGE: FlowPage[] = [{ start: { block: 0, line: 0 }, used: 0 }];
 
 export const usePageRoom = create<PageRoom>((set) => ({
   header: 0,
   firstHeader: 0,
   footer: 0,
-  count: 1,
+  pages: ONE_PAGE,
+  current: 0,
   set,
 }));
 

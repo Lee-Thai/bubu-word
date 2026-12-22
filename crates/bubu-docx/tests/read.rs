@@ -64,7 +64,7 @@ fn merges_runs_with_equal_formatting() {
 #[test]
 fn reads_paragraph_formatting() {
     let doc = read_docx_bytes(&body(
-        r#"<w:p><w:pPr><w:keepNext/><w:numPr><w:ilvl w:val="1"/><w:numId w:val="3"/></w:numPr><w:spacing w:before="120" w:after="60" w:line="360" w:lineRule="auto"/><w:ind w:left="720" w:hanging="360"/><w:jc w:val="both"/></w:pPr></w:p>"#,
+        r#"<w:p><w:pPr><w:keepNext/><w:numPr><w:ilvl w:val="1"/><w:numId w:val="3"/></w:numPr><w:kinsoku/><w:spacing w:before="120" w:after="60" w:line="360" w:lineRule="auto"/><w:ind w:left="720" w:hanging="360"/><w:jc w:val="both"/></w:pPr></w:p>"#,
     ))
     .unwrap();
     let props = &paragraphs(&doc)[0].props;
@@ -86,7 +86,8 @@ fn reads_paragraph_formatting() {
             level: 1
         })
     );
-    assert_eq!(props.extra, ["<w:keepNext/>"]);
+    assert_eq!(props.extra, ["<w:kinsoku/>"]);
+    assert_eq!(props.keep_next, Some(true));
 }
 
 #[test]

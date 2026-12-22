@@ -3,6 +3,7 @@
 pub mod app;
 pub mod document;
 pub mod image;
+pub mod layout;
 pub mod print;
 pub mod recovery;
 pub mod system;

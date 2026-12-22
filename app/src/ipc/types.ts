@@ -46,6 +46,10 @@ export interface ParagraphProps {
   spaceAfter?: number;
   /** No spacing towards neighbors of the same style. */
   contextualSpacing?: boolean;
+  keepNext?: boolean;
+  keepLines?: boolean;
+  pageBreakBefore?: boolean;
+  widowControl?: boolean;
   line?: LineSpacing;
   list?: ListRef;
   borders?: ParagraphBorders;

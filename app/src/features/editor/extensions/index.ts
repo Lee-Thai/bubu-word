@@ -13,6 +13,7 @@ import { ParagraphMark } from "./paragraphMark";
 import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
 import { Tabs } from "../tabs/extension";
+import { PageBreaks } from "../pages/plugin";
 import { Toc } from "../toc/node";
 import { RegionKeys } from "./region";
 import { DocUnderline, RunStyle } from "./runStyle";
@@ -54,6 +55,7 @@ export const documentExtensions = [
   ...tableExtensions,
   ImageNode,
   Toc,
+  PageBreaks,
   OpaqueBlock,
   OpaqueInline,
 ];

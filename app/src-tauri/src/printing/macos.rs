@@ -1,5 +1,5 @@
 use std::ffi::c_void;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::mpsc::Sender;
 
 use bubu_docx_model::PageSetup;
@@ -29,10 +29,6 @@ define_class!(
         }
     }
 );
-
-pub fn show_print_dialog(window: &WebviewWindow, page: PageSetup) -> tauri::Result<()> {
-    run(window, page, None)
-}
 
 // PDFDocument comes from here.
 #[link(name = "PDFKit", kind = "framework")]
@@ -87,38 +83,19 @@ pub fn write_pdf(
     path: &Path,
     done: Sender<bool>,
 ) -> tauri::Result<()> {
-    run(window, page, Some((path.to_owned(), done)))
-}
-
-fn run(
-    window: &WebviewWindow,
-    page: PageSetup,
-    pdf: Option<(PathBuf, Sender<bool>)>,
-) -> tauri::Result<()> {
+    let path = path.to_owned();
     window.with_webview(move |webview| {
         // SAFETY: Tauri runs this on the main thread with live pointers of these types.
         unsafe {
             let view = &*webview.inner().cast::<WKWebView>();
             let window = &*webview.ns_window().cast::<NSWindow>();
             let info = print_info(page);
-            if let Some((path, _)) = &pdf {
-                save_to(&info, path);
-            }
+            save_to(&info, &path);
             let operation = view.printOperationWithPrintInfo(&info);
             // WebKit prints in another process and needs the main thread meanwhile.
             operation.setCanSpawnSeparateThread(true);
-            operation.setShowsPrintPanel(pdf.is_none());
-            operation.setShowsProgressPanel(pdf.is_none());
-
-            let Some((_, done)) = pdf else {
-                operation.runOperationModalForWindow_delegate_didRunSelector_contextInfo(
-                    window,
-                    None,
-                    None,
-                    std::ptr::null_mut(),
-                );
-                return;
-            };
+            operation.setShowsPrintPanel(false);
+            operation.setShowsProgressPanel(false);
             let delegate: Retained<PrintDelegate> = msg_send![PrintDelegate::alloc(), init];
             operation.runOperationModalForWindow_delegate_didRunSelector_contextInfo(
                 window,
@@ -143,11 +120,10 @@ fn print_info(page: PageSetup) -> Retained<NSPrintInfo> {
     info.setPaperSize(NSSize::new(points(page.width), points(page.height)));
     info.setTopMargin(points(page.margin_top));
     info.setBottomMargin(points(page.margin_bottom));
-    // The page brings the other half. WebKit cuts off what is printed into the margins,
-    // such as the sides of a frame around a paragraph. Without any margin, AppKit puts in
-    // the one of the printer and the text changes its size.
-    info.setRightMargin(points(page.margin_right) / 2.0);
-    info.setLeftMargin(points(page.margin_left) / 2.0);
+    // Without any margin, AppKit puts in the one of the printer and the text changes its
+    // size, so the frontend always leaves a little.
+    info.setRightMargin(points(page.margin_right));
+    info.setLeftMargin(points(page.margin_left));
     info.setHorizontallyCentered(false);
     info.setVerticallyCentered(false);
     info

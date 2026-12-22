@@ -8,10 +8,10 @@ import { useEditorBridge } from "../../../shared/state/editorBridge";
 import {
   changeLayout, currentHeaders, enterRegion, leaveRegion, useRegion,
 } from "../../../shared/state/region";
+import { usePageRoom } from "../../../shared/state/pageRoom";
 import { withPageNumbers } from "../../../shared/document/headers";
 import { DocumentEditor } from "../DocumentEditor";
 import { testDocument, textBlock } from "../testing";
-import { estimatePages, pageWith } from "./numbers";
 
 (globalThis as Record<string, unknown>).IS_REACT_ACT_ENVIRONMENT = true;
 globalThis.ResizeObserver = class {
@@ -131,13 +131,35 @@ describe("headers and footers", () => {
     await press("mousedown", 30);
     expect(body!.state.selection.from).toBe(2);
     await press("dblclick", 30);
-    expect(useRegion.getState().active).toEqual({ region: "header", pages: "default" });
+    expect(useRegion.getState().active).toEqual({ region: "header", pages: "default", index: 0 });
     await press("dblclick", 1100);
     expect(useRegion.getState().active?.region).toBe("footer");
     await press("dblclick", 500);
     expect(useRegion.getState().active).toBeNull();
     await press("mousedown", 500);
     expect(body!.state.selection.from).toBe("Nội dung".length + 1);
+  });
+
+  it("edits the header of the page that was clicked", async () => {
+    const { container } = await open({
+      headers: [header("Trang đầu", "first"), header("Các trang khác")],
+      page: { ...testDocument([]).page, titlePage: true },
+    });
+    const blank = { start: { block: 0, line: 0 }, used: 0 };
+    await run(() => usePageRoom.setState({ pages: [blank, blank, blank] }));
+    const papers = [...container.querySelectorAll(".paper")];
+    expect(papers.map((p) => p.querySelector('[data-region="header"]')!.textContent)).toEqual([
+      "Trang đầu", "Các trang khác", "Các trang khác",
+    ]);
+    await run(() => enterRegion("header", undefined, 2));
+    expect(useRegion.getState().active).toEqual({ region: "header", pages: "default", index: 2 });
+    // The editor takes the place of the copy.
+    expect(papers[2].querySelector('[data-region="header"]')).toBeNull();
+    expect(papers[1].querySelector('[data-region="header"]')).not.toBeNull();
+    await run(() => enterRegion("header", "first"));
+    expect(useRegion.getState().active?.index).toBe(0);
+    await run(() => enterRegion("header", "default", 0));
+    expect(useRegion.getState().active?.index).toBe(1);
   });
 
   it("does not take page breaks or foreign fields", async () => {
@@ -163,24 +185,5 @@ describe("headers and footers", () => {
     await run(() => bridge().editor!.chain().selectAll().toggleCharacter("bold").run());
     const [block] = currentHeaders()[0].blocks;
     expect(block).toMatchObject({ content: [{ type: "field", code: "PAGE", props: { bold: true } }] });
-  });
-});
-
-describe("numbers on the screen", () => {
-  const { page } = testDocument([]);
-
-  it("counts the pages again after every page break", () => {
-    expect(estimatePages(0, [], 900)).toBe(1);
-    expect(estimatePages(900, [], 900)).toBe(1);
-    expect(estimatePages(1000, [], 900)).toBe(2);
-    expect(estimatePages(1200, [100, 200], 900)).toBe(4);
-  });
-
-  it("shows the number of a page that has this header", () => {
-    const title = { ...page, titlePage: true };
-    expect(pageWith("header", "default", 5, title, false)).toBe(1);
-    expect(pageWith("footer", "default", 5, title, false)).toBe(4);
-    expect(pageWith("footer", "first", 5, title, false)).toBe(0);
-    expect(pageWith("header", "even", 1, page, true)).toBe(1);
   });
 });

@@ -1,0 +1,60 @@
+import type { Node } from "@tiptap/pm/model";
+import type { FlowPage } from "../../../ipc/layout";
+import type { PageBox } from "../../../shared/document/pageBoxes";
+import type { Hole, MeasuredFlow } from "./flow";
+
+const isBreak = (node: Node) => node.type.name === "hardBreak" || node.type.name === "pageBreak";
+
+/** Offsets in a paragraph of the breaks, or of its end, that have a line for themselves. */
+export function blankLines(paragraph: Node): number[] {
+  const found: number[] = [];
+  paragraph.forEach((node, offset, i) => {
+    if (isBreak(node) && (i === 0 || isBreak(paragraph.child(i - 1)))) found.push(offset);
+  });
+  if (paragraph.lastChild?.type.name === "hardBreak") found.push(paragraph.content.size);
+  return found;
+}
+
+/** How the text gets around the places where pages end. */
+export interface Breaks {
+  /**
+   * Lines cannot be in here. Text flows around them by itself, so typing never has to
+   * wait for the layout.
+   */
+  holes: Hole[];
+  /** Room between the rows of tables, before the row with that index. */
+  gaps: { block: number; row: number; height: number }[];
+  /** Paragraphs that have to be moved as a whole, because of the line above them. */
+  moved: { block: number; margin: number }[];
+  /** Paragraphs with empty lines, which a hole would not push away. */
+  blank: number[];
+}
+
+/** Most a line can be off its measured place. */
+const TOLERANCE = 3;
+
+export function breaksOf({ blocks, sources }: MeasuredFlow, pages: FlowPage[], boxes: PageBox[]): Breaks {
+  const breaks: Breaks = { holes: [], gaps: [], moved: [], blank: [] };
+  for (let i = 1; i < pages.length; i++) {
+    const { start } = pages[i];
+    const end = boxes[i - 1].textTop + pages[i - 1].used;
+    const top = boxes[i].textTop;
+    const block = blocks[start.block];
+    if (block.type === "table" && start.line > 0) {
+      breaks.gaps.push({ block: start.block, row: start.line, height: top - end });
+      continue;
+    }
+    if (block.type === "paragraph" && start.line === 0 && sources[start.block].stiff) {
+      const last = blocks[start.block - 1];
+      const after = last?.type === "paragraph" ? last.after : 0;
+      const margin = Math.max(0, top - block.before - end - after);
+      breaks.moved.push({ block: start.block, margin });
+      continue;
+    }
+    if (block.type === "paragraph" && blankLines(sources[start.block].node).length > 0) {
+      breaks.blank.push(start.block);
+    }
+    breaks.holes.push([Math.min(end + TOLERANCE, top), top]);
+  }
+  return breaks;
+}

@@ -96,6 +96,10 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
             }
             "w:spacing" => read_spacing(e, &mut props),
             "w:contextualSpacing" => props.contextual_spacing = Some(is_on(e.val())),
+            "w:keepNext" => props.keep_next = Some(is_on(e.val())),
+            "w:keepLines" => props.keep_lines = Some(is_on(e.val())),
+            "w:pageBreakBefore" => props.page_break_before = Some(is_on(e.val())),
+            "w:widowControl" => props.widow_control = Some(is_on(e.val())),
             "w:numPr" => {
                 props.list = positive(e.child_val("w:numId")).map(|num_id| ListRef {
                     num_id,

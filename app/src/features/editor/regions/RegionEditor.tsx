@@ -13,9 +13,8 @@ import { refreshTabs } from "../tabs/extension";
 interface Props {
   at: RegionRef;
   blocks: DocxBlock[];
+  /** Others are only there to be measured and copied. */
   active: boolean;
-  /** Others are only there to be measured and printed. */
-  shown: boolean;
   style: CSSProperties;
   /** Numbers the page fields show, ready for CSS. */
   numbers: Record<string, string>;
@@ -23,7 +22,7 @@ interface Props {
 }
 
 /** One header or footer. Mount it again, with a new `key`, when the document changes it. */
-export function RegionEditor({ at, blocks, active, shown, style, numbers, onChange }: Props) {
+export function RegionEditor({ at, blocks, active, style, numbers, onChange }: Props) {
   const { region, pages } = at;
   const changed = useRef(false);
   const editor = useEditor({
@@ -84,7 +83,7 @@ export function RegionEditor({ at, blocks, active, shown, style, numbers, onChan
       data-region={region}
       data-pages={pages}
       data-active={active || undefined}
-      data-hidden={!shown || undefined}
+      data-hidden={!active || undefined}
       style={{ ...style, ...numbers } as CSSProperties}
     >
       <EditorContent editor={editor} />

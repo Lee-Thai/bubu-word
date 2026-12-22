@@ -1,12 +1,13 @@
 import { useEffect, useRef } from "react";
 import type { DocxBlock, PageSetup, Pages, Region } from "../../../ipc/types";
 import { findHeader, headerLine, REGIONS } from "../../../shared/document/headers";
+import type { PageBox } from "../../../shared/document/pageBoxes";
 import { twipsToPx } from "../../../shared/document/units";
 import { vi } from "../../../shared/i18n/vi";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { usePageRoom } from "../../../shared/state/pageRoom";
-import { shownPages, useRegion } from "../../../shared/state/region";
-import { numberStyle, pageWith } from "./numbers";
+import { useRegion } from "../../../shared/state/region";
+import { numberStyle } from "./numbers";
 import { RegionEditor } from "./RegionEditor";
 import "./regions.css";
 
@@ -22,15 +23,18 @@ const EMPTY: DocxBlock[] = [headerLine()];
 
 interface Props {
   page: PageSetup;
+  boxes: PageBox[];
   onChange: () => void;
 }
 
-/** Headers and footers in the margins of the page. */
-export function Regions({ page, onChange }: Props) {
+/**
+ * Editors of the headers and footers. Only the one that is being edited is shown, on its
+ * page. `PageFrames` copies them all, and their heights are measured here.
+ */
+export function Regions({ page, boxes, onChange }: Props) {
   const headers = useDocumentInfo((s) => s.headers);
   const evenAndOdd = useDocumentInfo((s) => s.evenAndOdd);
   const active = useRegion((s) => s.active);
-  const count = usePageRoom((s) => s.count);
   const root = useRef<HTMLDivElement>(null);
 
   const used: Pages[] = ["default"];
@@ -75,7 +79,9 @@ export function Regions({ page, onChange }: Props) {
     const isActive = active?.region === region && active.pages === pages;
     const blocks = findHeader(headers, region, pages)?.blocks;
     if (!isActive && (!blocks || !used.includes(pages))) return null;
-    const shown = active?.region === region ? isActive : shownPages(region) === pages;
+    const index = isActive ? Math.min(active.index, boxes.length - 1) : 0;
+    const box = boxes[index];
+    const below = boxes[boxes.length - 1].bottom - box.bottom;
     const content = blocks ?? EMPTY;
     return (
       <RegionEditor
@@ -83,19 +89,21 @@ export function Regions({ page, onChange }: Props) {
         at={{ region, pages }}
         blocks={content}
         active={isActive}
-        shown={shown}
         style={{
           left: twipsToPx(page.marginLeft + page.gutter),
           right: twipsToPx(page.marginRight),
-          [region === "header" ? "top" : "bottom"]: twipsToPx(
-            region === "header" ? page.headerDistance : page.footerDistance,
-          ),
+          ...(region === "header"
+            ? { top: box.top + twipsToPx(page.headerDistance) }
+            : { bottom: below + twipsToPx(page.footerDistance) }),
         }}
-        numbers={numberStyle(pageWith(region, pages, count, page, evenAndOdd), count, page)}
+        numbers={numberStyle(index, boxes.length, page)}
         onChange={onChange}
       />
     );
   };
+
+  const place = active && boxes[Math.min(active.index, boxes.length - 1)];
+  const edge = place && { top: active.region === "header" ? place.textTop : place.textBottom };
 
   return (
     <div ref={root} className="regions">
@@ -103,7 +111,11 @@ export function Regions({ page, onChange }: Props) {
         (["default", "first", "even"] as const).map((pages) => editorFor(region, pages)),
       )}
       {active && (
-        <div className={`region-edge ${active.region}`} aria-hidden>
+        <div
+          className={`region-edge ${active.region}`}
+          style={edge!}
+          aria-hidden
+        >
           <span>{vi.regions.title(active.region, active.pages, used.length > 1)}</span>
         </div>
       )}

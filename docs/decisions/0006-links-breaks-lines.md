@@ -13,7 +13,7 @@
 
 - Là ký tự `\u{c}` trong `Run.text`, cùng cách với `\n` và `\t`. XML không cho phép ký tự này nên không lẫn với chữ thật.
 - Chèn vào giữa đoạn thì tách đoạn: phần sau sang trang mới là một đoạn riêng. Không chèn được trong bảng.
-- Trên màn hình hiện bằng nét đứt. Khi in và xuất PDF là ngắt trang thật. Phân trang trên màn hình thuộc Phase 3.
+- Trên màn hình hiện bằng nét đứt. Khi in và xuất PDF là ngắt trang thật. Trên màn hình, chữ sau dấu này cũng sang trang mới (0011).
 
 ## Đường kẻ ngang
 

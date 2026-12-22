@@ -1,22 +1,30 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { DocxTable } from "../../../ipc/types";
+import type { Breaks } from "../pages/breaks";
+import type { Source } from "../pages/flow";
+import { showBreaks } from "../pages/plugin";
 import { openInEditor, testDocument, textBlock } from "../testing";
 
 // jsdom has no layout. Cells are 100 by 20 pixels, and 1 pixel is 15 twips.
 const WIDTH = 100;
 const HEIGHT = 20;
+/** The room between two pages, inside a table. */
+const GAP = 100;
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
     this: HTMLElement,
   ) {
     const row = this.closest("tr");
-    const y = row ? row.rowIndex * HEIGHT : 0;
+    const heightOf = (tr: Element) => (tr.classList.contains("page-gap") ? GAP : HEIGHT);
+    const y = [...(this.closest("table")?.rows ?? [])]
+      .slice(0, row?.rowIndex ?? 0)
+      .reduce((sum, tr) => sum + heightOf(tr), 0);
     if (this instanceof HTMLTableCellElement) {
-      return new DOMRect(this.cellIndex * WIDTH, y, this.colSpan * WIDTH, this.rowSpan * HEIGHT);
+      return new DOMRect(this.cellIndex * WIDTH, y, this.colSpan * WIDTH, this.rowSpan * heightOf(row!));
     }
-    return new DOMRect(0, y, 2 * WIDTH, row ? HEIGHT : 2 * HEIGHT);
+    return new DOMRect(0, y, 2 * WIDTH, row ? heightOf(row) : 2 * HEIGHT);
   });
 });
 
@@ -101,4 +109,19 @@ it("still drags columns, also at a corner", () => {
   release(119, 40);
   expect(grid()).toEqual([1800, 1200]);
   expect(heights()).toEqual([undefined, undefined]);
+});
+
+it("does not count the room between two pages as a row", () => {
+  const { editor, press, release, heights } = start();
+  const table = { node: editor.state.doc.child(0), pos: 0 } as Source;
+  const breaks = { gaps: [{ block: 0, row: 1, height: GAP }], moved: [], blank: [] };
+  showBreaks(editor.view, breaks as unknown as Breaks, [table]);
+  expect(editor.view.dom.querySelectorAll("tr.page-gap")).toHaveLength(1);
+  // The room itself has no borders to drag.
+  expect(press(2, 50, 21)).toBeUndefined();
+  expect(press(2, 50, 119)).toBeUndefined();
+  // The last row, below the room: 20 pixels and 10 more.
+  expect(press(3, 50, 139)).toBe(true);
+  release(50, 149);
+  expect(heights()).toEqual([undefined, { value: 450, exact: false }]);
 });

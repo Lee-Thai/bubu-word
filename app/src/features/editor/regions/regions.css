@@ -3,19 +3,23 @@
 }
 
 .region .page-field[data-kind="page"]::before,
-.header-sheet .page-field[data-kind="page"]::before {
+.region-copy .page-field[data-kind="page"]::before {
   content: var(--page-number);
 }
 
 .region .page-field[data-kind="pages"]::before,
-.header-sheet .page-field[data-kind="pages"]::before {
+.region-copy .page-field[data-kind="pages"]::before {
   content: var(--page-count);
 }
 
-.region {
+.region,
+.region-copy {
   position: absolute;
   /* Scrolling to it shows the margin around it as well. */
   scroll-margin: calc(4 * var(--space-6)) 0;
+}
+
+.paper .region-copy {
   opacity: 0.55;
 }
 
@@ -25,7 +29,6 @@
 
 .region[data-active] {
   z-index: 1;
-  opacity: 1;
 }
 
 /* The text waits in the background, as in Word. */
@@ -44,14 +47,6 @@
   right: 0;
   border-top: 1px dashed var(--color-primary);
   pointer-events: none;
-}
-
-.region-edge.header {
-  top: var(--edge-top);
-}
-
-.region-edge.footer {
-  bottom: var(--edge-bottom);
 }
 
 .region-edge span {
@@ -74,14 +69,14 @@
 }
 
 /* Laid out on the screen as well, unseen, because tabs have to be measured. */
-.header-sheets {
+.print-sheets {
   position: fixed;
   top: 0;
   left: 0;
   visibility: hidden;
 }
 
-.header-sheet {
+.print-sheet {
   position: relative;
   overflow: hidden;
   break-after: page;
@@ -89,32 +84,22 @@
   color: var(--color-doc-text);
 }
 
-.header-sheet:last-child {
+.print-sheet:last-child {
   break-after: auto;
 }
 
-.header-sheet > div {
+.print-sheet > .sheet-text {
   position: absolute;
+  /* Only downwards. Letters may reach above the first line, and frames into the margins. */
+  clip-path: inset(-100vh -100vw 0);
 }
 
-.header-sheet .page-break {
+.print-sheet .page-break-label {
   display: none;
 }
 
 @media print {
-  .regions {
-    display: none;
-  }
-
-  .page > .page-text {
-    opacity: 1 !important;
-  }
-
-  :root[data-printing="headers"] #root {
-    display: none;
-  }
-
-  .header-sheets {
+  .print-sheets {
     position: static;
     visibility: visible;
   }

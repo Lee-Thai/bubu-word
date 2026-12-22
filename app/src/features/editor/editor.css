@@ -1,11 +1,54 @@
 .page {
   position: relative;
-  box-sizing: border-box;
   flex: none;
-  background: var(--color-surface);
   color: var(--color-doc-text);
-  box-shadow: var(--shadow-page);
   cursor: text;
+}
+
+.paper {
+  position: absolute;
+  left: 0;
+  right: 0;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-page);
+}
+
+.page-text {
+  position: relative;
+  box-sizing: border-box;
+  height: 100%;
+}
+
+/* Has no height, so that its floats stand next to the text. See `pages/layout.ts`. */
+.page-holes > div {
+  float: left;
+  clear: left;
+  width: 0;
+}
+
+.page-holes > .page-hole {
+  width: 100%;
+}
+
+/* Text only gets out of a hole when it has some width, so empty lines need a little. */
+.doc-content p:not([data-marker]):has(> br.ProseMirror-trailingBreak:only-child)::before {
+  content: "";
+  display: inline-block;
+  width: 1px;
+}
+
+.doc-content .blank-line {
+  padding-left: 1px;
+}
+
+.doc-content tr.page-gap > td {
+  padding: 0;
+  border: none;
+}
+
+/* Starts a page together with the line above it. */
+.doc-content.doc-content p.page-top {
+  margin-top: var(--page-top);
 }
 
 /* A letter wider than the text area is cut off at the edge of the paper, as in Word. */
@@ -58,15 +101,16 @@
 }
 
 /*
- * Browsers put the cursor of an empty line before an inline marker. A floating marker
- * keeps the same place and moves the cursor to where the text will start.
+ * Browsers put the cursor of an empty line before an inline marker. A marker outside the
+ * line keeps the same place and moves the cursor to where the text will start. It cannot
+ * float: the ends of the pages float, and a later float never stands above them.
  */
 .doc-content p[data-marker]:has(> br.ProseMirror-trailingBreak:only-child) {
   text-indent: 0 !important;
 }
 
 .doc-content p[data-marker]:has(> br.ProseMirror-trailingBreak:only-child)::before {
-  float: left;
+  position: absolute;
   margin-left: var(--marker-indent);
 }
 
@@ -133,22 +177,26 @@
   border-top: none;
 }
 
-/* Text after the break is on the next page, so it starts on a new line here. */
+/* Stands at the end of its line, as in Word. Text after it is on the next page. */
 .page-break {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--color-text-subtle);
-  font: var(--font-size-xs) sans-serif;
-  text-indent: 0;
   cursor: default;
 }
 
-.page-break::before,
 .page-break::after {
-  content: "";
-  flex: 1;
-  border-top: 1px dashed var(--color-border-strong);
+  content: "\a";
+  white-space: pre;
+}
+
+/* Takes no room, or the break would move to a line of its own. */
+.page-break-label {
+  display: inline-block;
+  width: 0;
+  height: 1em;
+  color: var(--color-text-subtle);
+  font: var(--font-size-xs) sans-serif;
+  text-indent: 0;
+  white-space: nowrap;
+  vertical-align: baseline;
 }
 
 /*
@@ -264,7 +312,9 @@
   border: 0;
 }
 
+/* Only marks a place, and takes no room. */
 .opaque-section {
+  height: 0;
   border-top: 1px dashed var(--color-border-strong);
   color: var(--color-text-subtle);
   font-size: var(--font-size-xs);
