@@ -23,12 +23,25 @@ export type ParagraphBorders = {
   [K in "top" | "left" | "bottom" | "right" | "between"]?: ParagraphBorder;
 } & { extra?: string[] };
 
+export type TabAlign = "left" | "center" | "right" | "decimal" | "bar" | "clear";
+export type TabLeader = "dot" | "hyphen" | "underscore" | "heavy" | "middleDot";
+
+export interface TabStop {
+  /** Twips from the left margin, not from the indent of the paragraph. */
+  pos: number;
+  /** `clear` takes away a stop of the style. Tabs do not stop at a `bar`. */
+  align: TabAlign;
+  leader?: TabLeader;
+}
+
 export interface ParagraphProps {
   style?: string;
   align?: Align;
   indentLeft?: number;
   indentRight?: number;
   indentFirst?: number;
+  /** Added to those of the style. */
+  tabs?: TabStop[];
   spaceBefore?: number;
   spaceAfter?: number;
   /** No spacing towards neighbors of the same style. */
@@ -255,6 +268,8 @@ export interface DocxDocument {
   evenAndOdd: boolean;
   /** Older files line up table text with the body text, so borders stand in the margin. */
   tablesOutdented: boolean;
+  /** Distance of the tab stops every paragraph has after its own. */
+  defaultTab: number;
   /** Adds the spacing of two paragraphs. Otherwise the larger one counts. */
   spacingAdded: boolean;
 }

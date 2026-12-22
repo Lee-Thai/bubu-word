@@ -2,7 +2,7 @@
 
 use bubu_docx_model::{
     Align, LineRule, LineSpacing, ListRef, ParagraphBorder, ParagraphBorders, ParagraphProps,
-    RunProps, VertAlign,
+    RunProps, TabAlign, TabLeader, TabStop, VertAlign,
 };
 
 use crate::xml::Element;
@@ -88,6 +88,12 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
                     .map(|h| -h)
                     .or(int(e.attr("w:firstLine")));
             }
+            "w:tabs" => {
+                props.tabs = read_tabs(e);
+                if props.tabs.is_none() {
+                    props.extra.push(e.to_xml());
+                }
+            }
             "w:spacing" => read_spacing(e, &mut props),
             "w:contextualSpacing" => props.contextual_spacing = Some(is_on(e.val())),
             "w:numPr" => {
@@ -107,6 +113,45 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
         }
     }
     props
+}
+
+/// Nothing if there is a stop the model does not know.
+fn read_tabs(e: &Element) -> Option<Vec<TabStop>> {
+    let mut tabs = e
+        .elements()
+        .map(|e| {
+            let align = match e.val()? {
+                "left" | "start" => TabAlign::Left,
+                "center" => TabAlign::Center,
+                "right" | "end" => TabAlign::Right,
+                "decimal" => TabAlign::Decimal,
+                "bar" => TabAlign::Bar,
+                "clear" => TabAlign::Clear,
+                _ => return None,
+            };
+            let leader = match e.attr("w:leader") {
+                None | Some("none") => None,
+                Some("dot") => Some(TabLeader::Dot),
+                Some("hyphen") => Some(TabLeader::Hyphen),
+                Some("underscore") => Some(TabLeader::Underscore),
+                Some("heavy") => Some(TabLeader::Heavy),
+                Some("middleDot") => Some(TabLeader::MiddleDot),
+                Some(_) => return None,
+            };
+            let pos = int(e.attr("w:pos"))?;
+            Some(TabStop { pos, align, leader })
+        })
+        .collect::<Option<Vec<_>>>()?;
+    tabs.sort_by_key(|t| t.pos);
+    Some(tabs)
+}
+
+/// Word uses half an inch when the file does not say.
+pub fn default_tab(settings: Option<&Element>) -> u32 {
+    settings
+        .and_then(|s| positive(s.child_val("w:defaultTabStop")))
+        .filter(|v| *v > 0)
+        .unwrap_or(720)
 }
 
 fn read_borders(e: &Element) -> ParagraphBorders {

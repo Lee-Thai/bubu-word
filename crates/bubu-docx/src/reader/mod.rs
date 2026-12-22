@@ -56,6 +56,7 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
             .and_then(|s| s.child("w:evenAndOddHeaders"))
             .is_some_and(|e| props::is_on(e.val())),
         tables_outdented: table::tables_outdented(settings.as_ref()),
+        default_tab: props::default_tab(settings.as_ref()),
         spacing_added: props::spacing_added(settings.as_ref()),
     })
 }

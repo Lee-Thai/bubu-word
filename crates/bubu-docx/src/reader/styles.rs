@@ -1,6 +1,6 @@
 //! Styles with inheritance resolved, so the editor can display them directly.
 
-use bubu_docx_model::{ParagraphProps, RunProps, Style, StyleKind};
+use bubu_docx_model::{ParagraphProps, RunProps, Style, StyleKind, TabAlign};
 
 use super::props::{is_on, read_paragraph_props, read_run_props, ThemeFonts};
 use crate::template::{hyperlink_xml, style_xml, BUILTIN_STYLES, HYPERLINK, W_NS};
@@ -114,6 +114,9 @@ fn read_style(
     for style in base_chain(e, all) {
         paragraph.inherit(&read_paragraph_props(style.child("w:pPr"), fonts));
         run.inherit(&read_run_props(style.child("w:rPr"), fonts));
+    }
+    if let Some(tabs) = &mut paragraph.tabs {
+        tabs.retain(|t| t.align != TabAlign::Clear);
     }
     // Character styles apply on top of a paragraph, so they must not carry defaults.
     if kind == StyleKind::Paragraph {

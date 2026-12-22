@@ -73,7 +73,31 @@
   border-radius: var(--radius-sm) var(--radius-sm) 0 0;
 }
 
+/* Laid out on the screen as well, unseen, because tabs have to be measured. */
 .header-sheets {
+  position: fixed;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+}
+
+.header-sheet {
+  position: relative;
+  overflow: hidden;
+  break-after: page;
+  break-inside: avoid;
+  color: var(--color-doc-text);
+}
+
+.header-sheet:last-child {
+  break-after: auto;
+}
+
+.header-sheet > div {
+  position: absolute;
+}
+
+.header-sheet .page-break {
   display: none;
 }
 
@@ -91,26 +115,7 @@
   }
 
   .header-sheets {
-    display: block;
-  }
-
-  .header-sheet {
-    position: relative;
-    overflow: hidden;
-    break-after: page;
-    break-inside: avoid;
-    color: var(--color-doc-text);
-  }
-
-  .header-sheet:last-child {
-    break-after: auto;
-  }
-
-  .header-sheet > div {
-    position: absolute;
-  }
-
-  .header-sheet .page-break {
-    display: none;
+    position: static;
+    visibility: visible;
   }
 }

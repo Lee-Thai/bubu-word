@@ -13,7 +13,7 @@ import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { changeLayout, enterRegion } from "../../shared/state/region";
 import { Popover } from "../../shared/ui/Popover";
 import { LayoutIcon } from "./LayoutIcon";
-import { toCm } from "./length";
+import { toCm } from "../../shared/document/length";
 import { MarginMenu } from "./MarginMenu";
 import { PageNumberButton } from "./PageNumberMenu";
 import { RibbonButton, RibbonGroup } from "./RibbonButton";

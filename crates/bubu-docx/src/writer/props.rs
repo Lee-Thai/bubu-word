@@ -1,5 +1,6 @@
 use bubu_docx_model::{
-    Align, LineRule, ParagraphBorder, ParagraphBorders, ParagraphProps, RunProps, VertAlign,
+    Align, LineRule, ParagraphBorder, ParagraphBorders, ParagraphProps, RunProps, TabAlign,
+    TabLeader, TabStop, VertAlign,
 };
 
 use crate::schema_order;
@@ -32,6 +33,9 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
     }
     if let Some(borders) = &p.borders {
         known.push(("pBdr", write_borders(borders)));
+    }
+    if let Some(tabs) = p.tabs.as_deref().filter(|t| !t.is_empty()) {
+        known.push(("tabs", write_tabs(tabs)));
     }
     let mut spacing = String::new();
     if let Some(v) = p.space_before {
@@ -85,6 +89,29 @@ pub fn paragraph_props(p: &ParagraphProps, section: Option<&str>) -> String {
         known.push(("sectPr", section.to_string()));
     }
     schema_order::merge(schema_order::PARAGRAPH, known, &p.extra)
+}
+
+fn write_tabs(tabs: &[TabStop]) -> String {
+    let stops = tabs.iter().map(|tab| {
+        let align = match tab.align {
+            TabAlign::Left => "left",
+            TabAlign::Center => "center",
+            TabAlign::Right => "right",
+            TabAlign::Decimal => "decimal",
+            TabAlign::Bar => "bar",
+            TabAlign::Clear => "clear",
+        };
+        let leader = match tab.leader {
+            None => "",
+            Some(TabLeader::Dot) => " w:leader=\"dot\"",
+            Some(TabLeader::Hyphen) => " w:leader=\"hyphen\"",
+            Some(TabLeader::Underscore) => " w:leader=\"underscore\"",
+            Some(TabLeader::Heavy) => " w:leader=\"heavy\"",
+            Some(TabLeader::MiddleDot) => " w:leader=\"middleDot\"",
+        };
+        format!("<w:tab w:val=\"{align}\"{leader} w:pos=\"{}\"/>", tab.pos)
+    });
+    format!("<w:tabs>{}</w:tabs>", stops.collect::<String>())
 }
 
 fn write_borders(b: &ParagraphBorders) -> String {

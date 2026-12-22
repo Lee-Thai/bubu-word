@@ -1,6 +1,7 @@
 import StarterKit from "@tiptap/starter-kit";
 import { FocusOnClick } from "./focusOnClick";
 import { JoinedBorders } from "./borders";
+import { FormatPainter } from "./formatPainter";
 import { PageBreak } from "./inserts";
 import { Link } from "./link";
 import { Lists } from "./lists";
@@ -10,6 +11,7 @@ import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
 import { ImageNode } from "../images/node";
 import { tableExtensions } from "../tables";
+import { Tabs } from "../tabs/extension";
 import { RegionKeys } from "./region";
 import { DocUnderline, RunStyle } from "./runStyle";
 import { SharedSpacing } from "./spacing";
@@ -42,6 +44,8 @@ export const documentExtensions = [
   PageBreak,
   JoinedBorders,
   SharedSpacing,
+  Tabs,
+  FormatPainter,
   ParagraphMark,
   Lists,
   ...tableExtensions,

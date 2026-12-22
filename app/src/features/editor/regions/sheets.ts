@@ -4,6 +4,7 @@ import { TWIPS_PER_POINT } from "../../../shared/document/units";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import type { HeaderSheets } from "../../../shared/state/editorBridge";
 import { effectivePage } from "../../../shared/state/pageRoom";
+import { layOutTabs, tabCss } from "../tabs/layout";
 import { numberStyle } from "./numbers";
 
 /** Margin at the top and bottom of a sheet. Without any, printers put in their own. */
@@ -69,6 +70,10 @@ export async function layOutHeaders(count: number): Promise<HeaderSheets | null>
   }
   document.body.append(host);
   document.documentElement.dataset.printing = "headers";
+  // Page numbers have different widths, which moves tabs aligned to the right.
+  layOutTabs(host.querySelectorAll<HTMLElement>(".doc-content p"), 1, (span, look) => {
+    for (const [name, value] of Object.entries(tabCss(look))) span.style.setProperty(name, value);
+  });
   await settled();
   return {
     page: {

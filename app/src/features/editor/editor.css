@@ -20,8 +20,18 @@
   outline: none;
   white-space: pre-wrap;
   overflow-wrap: break-word;
-  /* Default tab stops are 1.27 cm apart. */
+  /* Until `tabs/layout.ts` has placed them. */
   tab-size: 48px;
+  /* What fills a tab, drawn at the baseline. */
+  --dots: 0.28em 0.14em repeat-x radial-gradient(circle, currentColor 0.05em, transparent 0.065em);
+  --leader-dot: left bottom 0.16em / var(--dots);
+  --leader-middleDot: left bottom 0.42em / var(--dots);
+  --leader-hyphen: left bottom 0.42em / 0.36em 0.07em repeat-x
+    linear-gradient(90deg, currentColor 70%, transparent 70%);
+  --leader-underscore: left bottom 0.1em / 100% 0.06em no-repeat
+    linear-gradient(currentColor, currentColor);
+  --leader-heavy: left bottom 0.08em / 100% 0.11em no-repeat
+    linear-gradient(currentColor, currentColor);
 }
 
 .doc-content p {
@@ -260,4 +270,12 @@
 
 .doc-content .ProseMirror-selectednode {
   outline: 2px solid var(--color-primary);
+}
+
+/* While the format painter waits for text. The brush is the one of its button. */
+[data-painting] .doc-content[contenteditable="true"] {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 18 18' fill='white' stroke='black'%3E%3Cpath d='M3 2.5h10v4H3zM7.8 11.5h2.4v4H7.8z'/%3E%3Cpath fill='none' d='M13 4.5h2.5V9H9v2.5'/%3E%3C/svg%3E")
+      3 3,
+    copy;
 }

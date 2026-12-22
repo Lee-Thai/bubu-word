@@ -1,16 +1,27 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { TabAlign } from "../../ipc/types";
 import { twipsToPx } from "../../shared/document/units";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
+import { useEditorBridge } from "../../shared/state/editorBridge";
 import { useUi } from "../../shared/state/ui";
+import { Handles, TabShape } from "./Handles";
+import { useTextArea } from "./useTextArea";
 import "./ruler.css";
 
 const CM = 96 / 2.54;
+const NEW_TABS = ["left", "center", "right", "decimal"] as const satisfies TabAlign[];
 
-/** Horizontal ruler in centimeters. Zero is the left margin, as in Word. */
+/**
+ * Horizontal ruler in centimeters. Zero is the left margin, or the start of the table cell
+ * with the cursor, as in Word.
+ */
 export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> }) {
   const page = useDocumentInfo((s) => s.page);
   const zoom = useUi((s) => s.zoom);
+  const editor = useEditorBridge((s) => s.editor);
+  const area = useTextArea(editor, page);
+  const [newTab, setNewTab] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
 
   // Follow the page when the canvas scrolls sideways or changes size.
@@ -33,10 +44,10 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
     };
   }, [canvas, page, zoom]);
 
-  if (!page) return <div className="ruler" />;
+  if (!page || !area) return <div className="ruler" />;
   const width = twipsToPx(page.width) * zoom;
-  const left = twipsToPx(page.marginLeft + page.gutter) * zoom;
-  const right = twipsToPx(page.marginRight) * zoom;
+  const left = twipsToPx(area.left) * zoom;
+  const right = twipsToPx(page.width - area.right) * zoom;
   const unit = CM * zoom;
   const marks = [];
   for (let n = -Math.floor(left / unit); left + n * unit <= width; n++) {
@@ -47,11 +58,30 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
     );
   }
   return (
-    <div className="ruler" role="img" aria-label={vi.ruler.label}>
+    <div className="ruler" role="group" aria-label={vi.ruler.label}>
       <div className="ruler-strip" ref={strip} style={{ width }}>
         <div className="ruler-text" style={{ left, right }} />
         {marks}
+        {editor && (
+          <Handles
+            editor={editor}
+            area={area}
+            paper={page.width}
+            zoom={zoom}
+            newTab={NEW_TABS[newTab]}
+          />
+        )}
       </div>
+      <button
+        type="button"
+        className="ruler-next-tab"
+        title={vi.ruler.nextTab(vi.tabs.aligns[NEW_TABS[newTab]])}
+        aria-label={vi.ruler.nextTab(vi.tabs.aligns[NEW_TABS[newTab]])}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => setNewTab((newTab + 1) % NEW_TABS.length)}
+      >
+        <TabShape align={NEW_TABS[newTab]} />
+      </button>
     </div>
   );
 }

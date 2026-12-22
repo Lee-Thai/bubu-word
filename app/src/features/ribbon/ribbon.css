@@ -75,6 +75,15 @@
   text-align: left;
 }
 
+.clipboard-main {
+  align-items: center;
+}
+
+.clipboard-main > .ribbon-button {
+  height: var(--control-height);
+  text-align: center;
+}
+
 .ribbon-outlined {
   height: 30px;
   border-color: var(--color-border);
@@ -161,6 +170,15 @@
 .palette-clear {
   grid-column: 1 / -1;
   width: 100%;
+}
+
+/* "More colors" and the free choice must not touch the last row of colors. */
+.palette + .palette-clear {
+  margin-top: var(--space-1);
+}
+
+.palette + .color-picker {
+  margin-top: var(--space-3);
 }
 
 .palette-color {

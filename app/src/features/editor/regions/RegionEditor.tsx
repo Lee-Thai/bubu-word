@@ -8,6 +8,7 @@ import { contentToBlocks } from "../contentToDocx";
 import { docxToContent } from "../docxToContent";
 import { regionExtensions } from "../extensions";
 import { pasteProps } from "../pasteHtml";
+import { refreshTabs } from "../tabs/extension";
 
 interface Props {
   at: RegionRef;
@@ -71,6 +72,11 @@ export function RegionEditor({ at, blocks, active, shown, style, numbers, onChan
       if (useEditorBridge.getState().editor === editor) use(null);
     };
   }, [editor, active]);
+
+  const shownNumbers = JSON.stringify(numbers);
+  useEffect(() => {
+    if (editor) refreshTabs(editor.view);
+  }, [editor, shownNumbers]);
 
   return (
     <div

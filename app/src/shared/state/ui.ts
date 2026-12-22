@@ -8,7 +8,7 @@ interface UiState {
   tab: RibbonTab;
   zoom: number;
   findPanel: "closed" | "find" | "replace";
-  dialog: "none" | "about" | "update" | "link";
+  dialog: "none" | "about" | "update" | "link" | "tabs";
   setTab: (tab: RibbonTab) => void;
   setZoom: (zoom: number) => void;
   setFindPanel: (panel: UiState["findPanel"]) => void;

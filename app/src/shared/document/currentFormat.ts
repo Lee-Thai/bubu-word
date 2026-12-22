@@ -31,7 +31,7 @@ export interface CurrentFormat {
   inherited: RunProps;
 }
 
-function marksAtSelection(state: EditorState): readonly Mark[] {
+export function marksAtSelection(state: EditorState): readonly Mark[] {
   const { empty, $from } = state.selection;
   if (empty) return state.storedMarks ?? $from.marks();
   let marks: readonly Mark[] | null = null;
@@ -43,7 +43,7 @@ function marksAtSelection(state: EditorState): readonly Mark[] {
   return marks ?? $from.marks();
 }
 
-function paragraphAtSelection(state: EditorState): Node | null {
+export function paragraphAtSelection(state: EditorState): Node | null {
   const { $from } = state.selection;
   if ($from.parent.type.name === "paragraph") return $from.parent;
   let found: Node | null = null;

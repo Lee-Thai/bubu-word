@@ -1,5 +1,7 @@
 use serde::{Deserialize, Serialize};
 
+use crate::tabs::{inherit_tabs, TabStop};
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum Align {
@@ -82,6 +84,9 @@ pub struct ParagraphProps {
     /// First line indent. Negative values are a hanging indent.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub indent_first: Option<i32>,
+    /// Added to those of the style, so a stop may be there only to clear one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tabs: Option<Vec<TabStop>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub space_before: Option<u32>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -190,6 +195,7 @@ impl ParagraphProps {
             list,
             borders
         );
+        inherit_tabs(&mut self.tabs, &base.tabs);
     }
 }
 

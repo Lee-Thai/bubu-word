@@ -6,6 +6,7 @@ import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { effectivePage, firstPageExtra, usePageRoom } from "../../shared/state/pageRoom";
+import { useFormatPainter } from "../../shared/state/painter";
 import { currentHeaders, enterRegion, leaveRegion, REPORTED, useRegion } from "../../shared/state/region";
 import { contentToBlocks } from "./contentToDocx";
 import { docxToContent } from "./docxToContent";
@@ -85,16 +86,18 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
     if (!editor) return;
     connect(editor, {
       readDocument: () => {
-        const { styles, tableStyles, numbering, page, evenAndOdd, tablesOutdented, spacingAdded } =
+        const { styles, tableStyles, numbering, page, evenAndOdd, tablesOutdented, defaultTab, spacingAdded } =
           useDocumentInfo.getState();
         return {
           blocks: contentToBlocks(editor.getJSON()), styles, tableStyles, numbering,
-          page: page!, headers: currentHeaders(), evenAndOdd, tablesOutdented, spacingAdded,
+          page: page!, headers: currentHeaders(), evenAndOdd, tablesOutdented,
+          defaultTab, spacingAdded,
         };
       },
       layOutHeaders,
     });
     useRegion.setState({ active: null, read: null });
+    useFormatPainter.getState().stop();
     return () => disconnect(editor);
   }, [editor, connect, disconnect]);
 

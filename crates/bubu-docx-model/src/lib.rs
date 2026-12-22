@@ -10,6 +10,7 @@ mod numbering;
 mod page;
 mod props;
 mod table;
+mod tabs;
 mod text;
 
 use serde::{Deserialize, Serialize};
@@ -26,6 +27,7 @@ pub use table::{
     Border, Borders, CellAlign, CellMargins, CellProps, RowHeight, Table, TableCell, TableProps,
     TableRow, TableStyle,
 };
+pub use tabs::{TabAlign, TabLeader, TabStop};
 
 /// A whole document.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -43,6 +45,8 @@ pub struct Document {
     /// Older Word files line up the text in tables with the text around them, so the
     /// border stands in the margin.
     pub tables_outdented: bool,
+    /// Distance of the tab stops every paragraph has after its own.
+    pub default_tab: u32,
     /// Adds the spacing of two paragraphs. Otherwise the larger one counts.
     pub spacing_added: bool,
 }

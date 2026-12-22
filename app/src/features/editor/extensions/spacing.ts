@@ -76,7 +76,7 @@ function shared(doc: Node): DecorationSet {
 }
 
 /** Whether all changes are inside of one line of text, as for nearly every typed letter. */
-function onlyTyped(tr: Transaction): boolean {
+export function onlyTyped(tr: Transaction): boolean {
   if (tr.steps.length !== 1) return false;
   let ranges = 0;
   let inside = true;

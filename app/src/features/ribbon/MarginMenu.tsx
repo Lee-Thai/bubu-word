@@ -3,7 +3,7 @@ import type { PageSetup } from "../../ipc/types";
 import { MARGINS, maxMargin, type Margins } from "../../shared/document/page";
 import { vi } from "../../shared/i18n/vi";
 import { changeLayout } from "../../shared/state/region";
-import { fromCm, toCm } from "./length";
+import { fromCm, toCm } from "../../shared/document/length";
 import { RibbonButton } from "./RibbonButton";
 
 const SIDES = ["marginTop", "marginBottom", "marginLeft", "marginRight"] as const;

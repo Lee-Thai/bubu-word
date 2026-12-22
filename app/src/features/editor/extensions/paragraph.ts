@@ -2,7 +2,10 @@ import { mergeAttributes, Node } from "@tiptap/core";
 import type { Node as PmNode } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import type { ParagraphBorders, ParagraphProps } from "../../../ipc/types";
+import { effectiveIndents } from "../../../shared/document/indents";
 import { selectedNodes } from "../../../shared/document/selection";
+import { effectiveTabs } from "../../../shared/document/tabs";
+import { twipsToPx } from "../../../shared/document/units";
 import { useDocumentInfo, styleByName } from "../../../shared/state/documentInfo";
 import { cssText, markCss, paragraphCss } from "../cssProps";
 import { dropDirectFormatting } from "./directFormatting";
@@ -22,13 +25,13 @@ declare module "@tiptap/core" {
 }
 
 const ATTRIBUTES = [
-  "style", "align", "indentLeft", "indentRight", "indentFirst", "spaceBefore",
+  "style", "align", "indentLeft", "indentRight", "indentFirst", "tabs", "spaceBefore",
   "spaceAfter", "contextualSpacing", "line", "list", "borders", "mark", "extra",
 ] as const;
 
 export const PLAIN: Attrs = {
   style: null, align: null, indentLeft: null, indentRight: null, indentFirst: null,
-  spaceBefore: null, spaceAfter: null, contextualSpacing: null, line: null, borders: null,
+  tabs: null, spaceBefore: null, spaceAfter: null, contextualSpacing: null, line: null, borders: null,
 };
 
 /** Attributes of normal text, whatever stands before it. */
@@ -89,6 +92,19 @@ function parseForeign(element: HTMLElement): Attrs {
   };
 }
 
+/** Bar tab stops draw a line down the paragraph and move no text. */
+function barCss(node: PmNode): Record<string, string> {
+  const bars = effectiveTabs(node.attrs).filter((t) => t.align === "bar");
+  if (bars.length === 0) return {};
+  const { left } = effectiveIndents(node);
+  const line = "linear-gradient(currentColor, currentColor)";
+  return {
+    background: bars
+      .map(({ pos }) => `${line} ${twipsToPx(pos - left)}px 0 / 1px 100% no-repeat`)
+      .join(", "),
+  };
+}
+
 /** Every block of text, including headings, quotes and list items, as in .docx. */
 export const DocParagraph = Node.create({
   name: "paragraph",
@@ -124,6 +140,7 @@ export const DocParagraph = Node.create({
       if (set.style) own["data-style"] = set.style;
       const css = cssText({
         ...paragraphCss(set),
+        ...barCss(node),
         ...(set.mark && node.content.size === 0 ? markCss(set.mark) : {}),
       });
       if (css) own.style = css;

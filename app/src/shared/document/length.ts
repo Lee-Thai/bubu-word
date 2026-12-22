@@ -1,4 +1,4 @@
-import { TWIPS_PER_CM } from "../../shared/document/page";
+import { TWIPS_PER_CM } from "./page";
 
 /** Twips as centimetres, the way they are typed here. */
 export const toCm = (twips: number) =>

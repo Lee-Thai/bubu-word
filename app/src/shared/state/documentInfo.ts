@@ -19,6 +19,7 @@ interface DocumentInfo {
   headers: HeaderFooter[];
   evenAndOdd: boolean;
   tablesOutdented: boolean;
+  defaultTab: number;
   spacingAdded: boolean;
   load: (doc: DocxDocument) => void;
   addNumbering: (def: Omit<NumberingDef, "numId" | "abstractId">) => number;
@@ -34,6 +35,7 @@ export const useDocumentInfo = create<DocumentInfo>((set, get) => ({
   headers: [],
   evenAndOdd: false,
   tablesOutdented: false,
+  defaultTab: 720,
   spacingAdded: false,
   load: ({ blocks: _, ...info }) => set({ token: crypto.randomUUID(), ...info }),
   addNumbering: (def) => {

@@ -18,7 +18,6 @@ Nền tảng: macOS (arm64) và Windows (x64), giống bubu-excel.
 | Đọc/ghi .docx | Crate Rust riêng, không phụ thuộc Tauri: `zip` + `quick-xml`, có reader và writer |
 | Ảnh | Tauri custom protocol, không nhúng Base64 vào JSON. Lưu ý URL trên Windows có dạng `http://<tên>.localhost` |
 | Font hệ thống | Liệt kê ở Rust bằng `font-kit`, truyền sang frontend. WebKit (macOS) không có `queryLocalFonts` |
-| Chính tả | API của hệ điều hành hoặc Hunspell (cần từ điển tiếng Việt) |
 | In và PDF | Hộp thoại in native, xuất PDF qua WebView |
 | Cập nhật | `tauri-plugin-updater` + `tauri-plugin-process`, ký minisign, `latest.json` trên GitHub Releases |
 | CI/CD | GitHub Actions, build khi push tag `v*` |
@@ -110,7 +109,6 @@ Làm:
 - Bố cục: Lề, Khổ giấy (A4, Letter), Hướng trang (dọc, ngang), Đầu trang và chân trang kèm số trang.
 - Trang chủ: Format Painter, thước có thụt đầu dòng và tab stops.
 - Tham chiếu: Mục lục (có số trang gần đúng cho tới Phase 3).
-- Kiểm tra chính tả có gạch chân đỏ và gợi ý khi chuột phải.
 
 Hoàn thành khi: các mục trên hoạt động, và mục lục cập nhật được khi bấm nút Cập nhật.
 
@@ -132,6 +130,8 @@ Hoàn thành khi:
 Có thể làm: chia cột kiểu báo chí (Bố cục), gộp ô nhiều tầng, virtualization (chỉ làm nếu đo được chậm với tài liệu hàng trăm trang), comments (Chèn/Xem), mở file .doc cũ (binary, cân nhắc LibreOffice headless hoặc yêu cầu người dùng lưu lại sang .docx).
 
 ### Ngoài phạm vi
+
+Kiểm tra chính tả (bỏ khỏi Phase 2, chốt 22/12/2026).
 
 Chú thích chân trang và cuối trang, VBA, trộn thư (mail merge), SmartArt, công thức toán (Equation Editor), track changes nâng cao, chế độ sáng/tối, mục "Gần đây", chú thích hình và bảng, tham chiếu chéo, mục lục từ khóa, trích dẫn và thư mục.
 

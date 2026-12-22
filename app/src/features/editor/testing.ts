@@ -52,6 +52,7 @@ export const testDocument = (blocks: DocxBlock[]): DocxDocument => ({
   headers: [],
   evenAndOdd: false,
   tablesOutdented: false,
+  defaultTab: 720,
   spacingAdded: false,
 });
 

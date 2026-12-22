@@ -14,6 +14,7 @@ import { LinkDialog, openLinkDialog } from "../features/ribbon/LinkDialog";
 import { Ribbon } from "../features/ribbon/Ribbon";
 import { paste } from "../features/ribbon/ClipboardGroup";
 import { Ruler } from "../features/ruler/Ruler";
+import { TabsDialog } from "../features/ruler/TabsDialog";
 import { StatusBar } from "../features/status-bar/StatusBar";
 import { UpdateDialog } from "../features/update/UpdateDialog";
 import { onCloseRequested } from "../ipc/system";
@@ -109,6 +110,7 @@ export function App() {
       </div>
       <StatusBar />
       <LinkDialog />
+      <TabsDialog />
       <AboutDialog />
       <UpdateDialog whenSaved={documentActions.whenSaved} />
       <DocumentDialogs />

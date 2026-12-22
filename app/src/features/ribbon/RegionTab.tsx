@@ -11,7 +11,7 @@ import {
   type RegionRef,
 } from "../../shared/state/region";
 import { LayoutIcon } from "./LayoutIcon";
-import { fromCm, toCm } from "./length";
+import { fromCm, toCm } from "../../shared/document/length";
 import { PageNumberButton } from "./PageNumberMenu";
 import { RibbonButton, RibbonGroup } from "./RibbonButton";
 import { SizeField } from "./SizeField";
