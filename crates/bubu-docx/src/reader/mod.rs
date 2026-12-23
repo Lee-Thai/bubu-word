@@ -49,7 +49,7 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
         blocks: body::read_blocks(body, &context),
         styles: styles::read_styles(styles_part.as_ref(), &fonts),
         table_styles: table_styles::read_table_styles(styles_part.as_ref(), &fonts),
-        numbering: numbering::read_numbering(numbering_part.as_ref()),
+        numbering: numbering::read_numbering(numbering_part.as_ref(), &fonts),
         page: headers::read_page(body),
         headers: headers.into_iter().map(|h| h.content).collect(),
         even_and_odd: settings

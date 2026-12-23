@@ -5,10 +5,11 @@ import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ListRef, NumberingLevel } from "../../../ipc/types";
 import { effectiveList, listLevel } from "../../../shared/document/currentFormat";
 import { selectedNodes } from "../../../shared/document/selection";
-import { INDENT_STEP, twipsToPx } from "../../../shared/document/units";
+import { INDENT_STEP } from "../../../shared/document/units";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
-import { cssText, markCss, paragraphCss } from "../cssProps";
+import { cssText } from "../cssProps";
 import { ListCounter } from "../listMarkers";
+import { markerCss } from "../markerBox";
 import { updateParagraphs } from "./paragraph";
 
 export type ListKind = "bullet" | "decimal";
@@ -49,33 +50,27 @@ export const createList = (kind: ListKind) =>
 const isKind = (list: ListRef | null, kind: ListKind) =>
   list !== null && (listLevel(list)?.format === "bullet") === (kind === "bullet");
 
-function markerDecorations(doc: Node): DecorationSet {
+/** Numbers and bullets of all list paragraphs, with how they are drawn. */
+export function markersIn(doc: Node) {
   const counter = new ListCounter(useDocumentInfo.getState().numbering);
-  const decorations: Decoration[] = [];
+  const found: { pos: number; node: Node; text: string; css: Record<string, string> }[] = [];
   doc.descendants((node, pos) => {
     if (node.type.name !== "paragraph") return true;
     const list = effectiveList(node);
     const marker = list && counter.next(list.numId, list.level);
-    if (!marker) return false;
-    // Indents come from the list level unless the paragraph sets its own.
-    const left = node.attrs.indentLeft ?? marker.level.indentLeft;
-    const first = node.attrs.indentFirst ?? marker.level.indentFirst;
-    const css = paragraphCss({ indentLeft: left, indentFirst: first });
-    css["--marker-indent"] = `${twipsToPx(first)}px`;
-    css["--marker-width"] = `${twipsToPx(Math.max(0, -first))}px`;
-    for (const [name, value] of Object.entries(markCss(node.attrs.mark ?? {}))) {
-      css[`--marker-${name}`] = value;
-    }
-    decorations.push(
-      Decoration.node(pos, pos + node.nodeSize, {
-        "data-marker": marker.text,
-        style: cssText(css),
-      }),
-    );
+    if (marker) found.push({ pos, node, text: marker.text, css: markerCss(node, marker) });
     return false;
   });
-  return DecorationSet.create(doc, decorations);
+  return found;
 }
+
+const markerDecorations = (doc: Node) =>
+  DecorationSet.create(
+    doc,
+    markersIn(doc).map(({ pos, node, text, css }) =>
+      Decoration.node(pos, pos + node.nodeSize, { "data-marker": text, style: cssText(css) }),
+    ),
+  );
 
 /** Lists are paragraph attributes, as in .docx. Markers are drawn as decorations. */
 export const Lists = Extension.create({

@@ -1,7 +1,9 @@
 mod common;
 
 use bubu_docx::{blank_docx, read_docx_bytes, DocxError};
-use bubu_docx_model::{Align, Block, Inline, LineRule, ListRef, OpaqueKind, VertAlign};
+use bubu_docx_model::{
+    Align, Block, Inline, LineRule, ListRef, NumberSuffix, OpaqueKind, VertAlign,
+};
 use common::{body, build, paragraphs, runs, zip_files, Parts};
 
 #[test]
@@ -131,6 +133,35 @@ fn reads_numbering_with_overrides() {
     assert!(!doc.numbering[0].restart);
     assert!(doc.numbering[1].restart);
     assert_eq!(doc.numbering[1].levels[0].start, 5);
+}
+
+#[test]
+fn reads_how_numbers_look() {
+    let doc = read_docx_bytes(&build(Parts {
+        body: "<w:p/>",
+        numbering: Some(
+            r#"<w:abstractNum w:abstractNumId="7"><w:lvl w:ilvl="0"><w:numFmt w:val="decimal"/><w:suff w:val="space"/><w:lvlText w:val="%1."/><w:lvlJc w:val="right"/><w:pPr><w:tabs><w:tab w:val="num" w:pos="900"/></w:tabs></w:pPr><w:rPr><w:rFonts w:ascii="Times New Roman"/><w:b/><w:i w:val="0"/><w:sz w:val="28"/></w:rPr></w:lvl>
+            <w:lvl w:ilvl="1"><w:numFmt w:val="bullet"/><w:lvlText w:val="&#xF0B7;"/><w:rPr><w:rFonts w:ascii="Symbol"/><w:sz w:val="20"/></w:rPr></w:lvl></w:abstractNum>
+            <w:num w:numId="1"><w:abstractNumId w:val="7"/></w:num>"#,
+        ),
+        ..Parts::default()
+    }))
+    .unwrap();
+    let [number, bullet] = &doc.numbering[0].levels[..] else {
+        panic!("two levels")
+    };
+    assert_eq!(number.suffix, NumberSuffix::Space);
+    assert_eq!(number.align, Some(Align::Right));
+    assert_eq!(number.tabs[0].pos, 900);
+    assert_eq!(number.run.font.as_deref(), Some("Times New Roman"));
+    assert_eq!(
+        (number.run.bold, number.run.italic),
+        (Some(true), Some(false))
+    );
+    assert_eq!(number.run.size, Some(28));
+    assert_eq!(bullet.suffix, NumberSuffix::Tab);
+    assert_eq!(bullet.run.font, None, "it has no normal bullet");
+    assert_eq!((bullet.text.as_str(), bullet.run.size), ("•", Some(20)));
 }
 
 #[test]

@@ -119,6 +119,7 @@
   content: attr(data-marker);
   display: inline-block;
   min-width: var(--marker-width);
+  margin-left: var(--marker-shift);
   color: var(--marker-color, inherit);
   font-family: var(--marker-font-family, inherit);
   font-size: var(--marker-font-size, inherit);
@@ -133,12 +134,13 @@
  * float: the ends of the pages float, and a later float never stands above them.
  */
 .doc-content p[data-marker]:has(> br.ProseMirror-trailingBreak:only-child) {
-  text-indent: 0 !important;
+  text-indent: var(--marker-end) !important;
 }
 
 .doc-content p[data-marker]:has(> br.ProseMirror-trailingBreak:only-child)::before {
   position: absolute;
-  margin-left: var(--marker-indent);
+  /* Counted from the indent of the line, like everything in it. */
+  margin-left: calc(var(--marker-start) - var(--marker-end));
 }
 
 .doc-content u[data-underline="none"] {

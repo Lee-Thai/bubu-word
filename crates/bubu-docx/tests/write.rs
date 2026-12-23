@@ -94,6 +94,7 @@ fn new_list(num_id: u32) -> NumberingDef {
             start: 1,
             indent_left: 720,
             indent_first: -360,
+            ..NumberingLevel::default()
         }],
     }
 }

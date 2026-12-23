@@ -18,7 +18,7 @@ use serde::{Deserialize, Serialize};
 
 pub use image::{Crop, Float, FloatAlign, Image, Position, Reference};
 pub use link::Link;
-pub use numbering::{NumberingDef, NumberingLevel};
+pub use numbering::{NumberSuffix, NumberingDef, NumberingLevel};
 pub use page::{HeaderFooter, NumberFormat, PageSetup, Pages, Region};
 pub use props::{
     Align, LineRule, LineSpacing, ListRef, ParagraphBorder, ParagraphBorders, ParagraphProps,

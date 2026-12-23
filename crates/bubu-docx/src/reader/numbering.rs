@@ -1,19 +1,19 @@
 //! List definitions.
 
-use bubu_docx_model::{NumberingDef, NumberingLevel};
+use bubu_docx_model::{Align, NumberSuffix, NumberingDef, NumberingLevel, TabAlign, TabStop};
 
-use super::props::{int, read_paragraph_props, ThemeFonts};
+use super::props::{int, read_paragraph_props, read_run_props, ThemeFonts};
 use crate::xml::Element;
 
-pub fn read_numbering(part: Option<&Element>) -> Vec<NumberingDef> {
+pub fn read_numbering(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<NumberingDef> {
     let Some(part) = part else { return vec![] };
     part.elements()
         .filter(|e| e.name == "w:num")
-        .filter_map(|num| read_num(num, part))
+        .filter_map(|num| read_num(num, part, fonts))
         .collect()
 }
 
-fn read_num(num: &Element, part: &Element) -> Option<NumberingDef> {
+fn read_num(num: &Element, part: &Element, fonts: &ThemeFonts) -> Option<NumberingDef> {
     let num_id = num.attr("w:numId")?.parse().ok()?;
     let abstract_id = num.child_val("w:abstractNumId")?;
     let definition = part
@@ -23,7 +23,7 @@ fn read_num(num: &Element, part: &Element) -> Option<NumberingDef> {
     let mut levels: Vec<NumberingLevel> = definition
         .elements()
         .filter(|e| e.name == "w:lvl")
-        .map(read_level)
+        .map(|level| read_level(level, fonts))
         .collect();
     let mut restart = false;
     for over in num.elements().filter(|e| e.name == "w:lvlOverride") {
@@ -32,7 +32,7 @@ fn read_num(num: &Element, part: &Element) -> Option<NumberingDef> {
             continue;
         };
         if let Some(replacement) = over.child("w:lvl") {
-            *level = read_level(replacement);
+            *level = read_level(replacement, fonts);
         }
         if let Some(start) = int(over.child_val("w:startOverride")) {
             level.start = start.max(0) as u32;
@@ -48,10 +48,17 @@ fn read_num(num: &Element, part: &Element) -> Option<NumberingDef> {
     })
 }
 
-fn read_level(level: &Element) -> NumberingLevel {
-    let props = read_paragraph_props(level.child("w:pPr"), &ThemeFonts::default());
+fn read_level(level: &Element, fonts: &ThemeFonts) -> NumberingLevel {
+    let ppr = level.child("w:pPr");
+    let props = read_paragraph_props(ppr, fonts);
+    let mut run = read_run_props(level.child("w:rPr"), fonts);
+    run.extra.clear();
     let format = level.child_val("w:numFmt").unwrap_or("decimal").to_string();
     let text = level.child_val("w:lvlText").unwrap_or("");
+    if format == "bullet" {
+        // The fonts of bullets do not have the characters they are replaced with.
+        run.font = None;
+    }
     NumberingLevel {
         text: if format == "bullet" {
             text.chars().map(readable_bullet).collect()
@@ -62,7 +69,34 @@ fn read_level(level: &Element) -> NumberingLevel {
         start: int(level.child_val("w:start")).unwrap_or(1).max(0) as u32,
         indent_left: props.indent_left.unwrap_or(0),
         indent_first: props.indent_first.unwrap_or(0),
+        suffix: match level.child_val("w:suff") {
+            Some("space") => NumberSuffix::Space,
+            Some("nothing") => NumberSuffix::Nothing,
+            _ => NumberSuffix::Tab,
+        },
+        align: match level.child_val("w:lvlJc") {
+            Some("center") => Some(Align::Center),
+            Some("right" | "end") => Some(Align::Right),
+            _ => None,
+        },
+        tabs: ppr
+            .and_then(|p| p.child("w:tabs"))
+            .map_or_else(Vec::new, read_tabs),
+        run,
     }
+}
+
+/// Old files mark the stop after a number as `num`, which is a common stop by now.
+fn read_tabs(tabs: &Element) -> Vec<TabStop> {
+    let stops = tabs.elements().filter(|e| e.val() != Some("clear"));
+    stops
+        .filter_map(|e| int(e.attr("w:pos")))
+        .map(|pos| TabStop {
+            pos,
+            align: TabAlign::Left,
+            leader: None,
+        })
+        .collect()
 }
 
 /// Maps characters of the Symbol and Wingdings fonts to ones every font has.

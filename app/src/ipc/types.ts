@@ -258,6 +258,13 @@ export interface NumberingLevel {
   start: number;
   indentLeft: number;
   indentFirst: number;
+  /** What stands between the number and the text. A tab, unless told otherwise. */
+  suffix?: "tab" | "space" | "nothing";
+  /** Which part of the number stands at the start of the line. */
+  align?: Align;
+  tabs?: TabStop[];
+  /** Covers the formatting of the paragraph mark. */
+  run?: RunProps;
 }
 
 export interface NumberingDef {
