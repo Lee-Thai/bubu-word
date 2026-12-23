@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/bubu-docx-model", "crates/bubu-docx", "crates/bubu-layout", "crates/bubu-cli", "crates/bubu-storage", "app/src-tauri"]
+members = ["crates/bubu-docx-model", "crates/bubu-docx", "crates/bubu-doc", "crates/bubu-layout", "crates/bubu-cli", "crates/bubu-storage", "app/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"

@@ -12,6 +12,9 @@ pub struct OpenFile {
     /// Package the document was read from. Saving starts from a copy of it.
     pub base: Vec<u8>,
     pub path: Option<PathBuf>,
+    /// Name of the .doc file it was made from. That file is never written to, so there is
+    /// no `path` until the document has a file of its own.
+    pub old_name: Option<String>,
     /// Pictures added since then.
     pub images: Images,
 }
@@ -21,6 +24,7 @@ impl Default for OpenFile {
         OpenFile {
             base: blank_docx(),
             path: None,
+            old_name: None,
             images: Images::new(),
         }
     }

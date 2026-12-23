@@ -26,7 +26,12 @@ pub fn autosave(
     document: Document,
     name: String,
 ) -> CommandResult<()> {
-    let OpenFile { base, path, images } = session.file().clone();
+    let OpenFile {
+        base,
+        path,
+        old_name,
+        images,
+    } = session.file().clone();
     let bytes = write_docx_with_images(&document, &base, &images)?;
     let saved_at = SystemTime::now()
         .duration_since(UNIX_EPOCH)
@@ -36,6 +41,7 @@ pub fn autosave(
         &Meta {
             name,
             path,
+            old_name,
             saved_at,
         },
     )?;
@@ -69,6 +75,7 @@ pub fn restore_recovery(
     let file = OpenFile {
         base: base.clone(),
         path: meta.path.clone(),
+        old_name: meta.old_name.clone(),
         images: Images::new(),
     };
     let opened = activate(&app, &session, file)?;

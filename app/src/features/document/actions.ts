@@ -11,7 +11,7 @@ import { quit } from "../../ipc/system";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useDocumentStatus } from "../../shared/state/documentStatus";
-import { showError } from "../../shared/state/errorDialog";
+import { showError, showMessage } from "../../shared/state/errorDialog";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { leaveRegion } from "../../shared/state/region";
 import { cancelAutosave, dropRecoveryCopy, enqueue } from "./autosave";
@@ -33,9 +33,9 @@ async function exclusive(task: () => Promise<void>, errorTitle: string) {
   }
 }
 
-function show({ name, document }: OpenedDocument, dirty = false) {
+function show({ name, isOld, document }: OpenedDocument, dirty = false) {
   useDocumentInfo.getState().load(document);
-  useDocumentStatus.getState().reset(name, dirty);
+  useDocumentStatus.getState().reset(name, dirty, isOld);
   useDocumentStore.setState({ document });
 }
 
@@ -46,10 +46,10 @@ async function save(saveAs: boolean): Promise<boolean> {
   if (settlePages) await settlePages();
   // Reading may still bring the table of contents up to date.
   const document = read();
-  const { revision } = useDocumentStatus.getState();
+  const { revision, name } = useDocumentStatus.getState();
   cancelAutosave();
   const saved = await enqueue(() =>
-    saveDocument({ document, saveAs, suggestedName: suggestName(document) }),
+    saveDocument({ document, saveAs, suggestedName: name ?? suggestName(document) }),
   );
   if (!saved) return false;
   useDocumentStatus.getState().markSaved(saved.name, revision);
@@ -100,6 +100,9 @@ export const documentActions = {
       const opened = await openDocument();
       if (!opened) return;
       show(opened);
+      if (opened.lost.length) {
+        showMessage(vi.document.lostTitle, vi.document.lostMessage(opened.lost));
+      }
       await dropRecoveryCopy();
     }, vi.document.openFailed),
 

@@ -2,6 +2,7 @@ mod commands;
 mod error;
 #[cfg(target_os = "macos")]
 mod menu;
+mod opening;
 mod printing;
 mod rtf;
 mod session;

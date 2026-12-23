@@ -31,6 +31,17 @@ impl From<std::io::Error> for CommandError {
     }
 }
 
+impl From<bubu_doc::DocError> for CommandError {
+    fn from(e: bubu_doc::DocError) -> Self {
+        let code = match e {
+            bubu_doc::DocError::Invalid => "invalidDocx",
+            bubu_doc::DocError::Encrypted => "encrypted",
+            bubu_doc::DocError::TooOld => "tooOld",
+        };
+        CommandError::new(code, e)
+    }
+}
+
 impl From<bubu_docx::DocxError> for CommandError {
     fn from(e: bubu_docx::DocxError) -> Self {
         match e {

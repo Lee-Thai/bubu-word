@@ -217,8 +217,20 @@ dependencies = [
 name = "bubu-cli"
 version = "0.1.0"
 dependencies = [
+ "bubu-doc",
  "bubu-docx",
  "bubu-docx-model",
+]
+
+[[package]]
+name = "bubu-doc"
+version = "0.1.0"
+dependencies = [
+ "bubu-docx",
+ "bubu-docx-model",
+ "cfb",
+ "flate2",
+ "zip 2.6.1",
 ]
 
 [[package]]
@@ -260,10 +272,12 @@ name = "bubu-word"
 version = "0.1.0"
 dependencies = [
  "arboard",
+ "bubu-doc",
  "bubu-docx",
  "bubu-docx-model",
  "bubu-layout",
  "bubu-storage",
+ "cfb",
  "clipboard-win",
  "font-kit",
  "objc2",
@@ -278,6 +292,7 @@ dependencies = [
  "tauri-plugin-updater",
  "webview2-com",
  "windows",
+ "zip 2.6.1",
 ]
 
 [[package]]

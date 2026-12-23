@@ -32,6 +32,7 @@ bubu-word/
 ├─ crates/
 │  ├─ bubu-docx-model/           # mô hình trung gian: đoạn, run, bảng, ảnh, style
 │  ├─ bubu-docx/                 # reader + writer .docx (không phụ thuộc Tauri)
+│  ├─ bubu-doc/                  # đổi .doc cũ sang .docx trong bộ nhớ (chỉ đọc)
 │  ├─ bubu-storage/              # ghi file an toàn, bản khôi phục
 │  ├─ bubu-cli/                  # lệnh roundtrip để kiểm đọc và ghi
 │  └─ bubu-layout/               # phân trang (Phase 3)

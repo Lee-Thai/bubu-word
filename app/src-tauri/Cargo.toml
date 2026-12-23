@@ -15,6 +15,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
 bubu-storage = { path = "../../crates/bubu-storage" }
+bubu-doc = { path = "../../crates/bubu-doc" }
 bubu-docx = { path = "../../crates/bubu-docx" }
 bubu-docx-model = { path = "../../crates/bubu-docx-model" }
 serde = { version = "1", features = ["derive"] }
@@ -23,6 +24,11 @@ bubu-layout = { path = "../../crates/bubu-layout" }
 font-kit = "0.14.3"
 arboard = { version = "3.7", default-features = false, features = ["image-data"] }
 tauri-plugin-updater = "2"
+
+[dev-dependencies]
+# For the .doc files the tests of `bubu-doc` make.
+cfb = "0.14"
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

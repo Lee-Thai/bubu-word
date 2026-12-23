@@ -1,5 +1,12 @@
 import { image } from "./image";
 
+/** Parts of a .doc file that a document made from it can lack. */
+const lostParts = {
+  comments: "bình luận (comment)",
+  shapes: "một số hình vẽ",
+  objects: "đối tượng nhúng từ app khác như bảng tính Excel (chỉ còn ảnh của nó)",
+};
+
 // All user-facing strings live here. Do not hardcode Vietnamese text in components.
 export const vi = {
   app: {
@@ -14,6 +21,11 @@ export const vi = {
     untitled: "Tài liệu mới",
     unsaved: "Chưa lưu",
     autosavedAt: (time: string) => `Đã lưu tự động lúc ${time}`,
+    oldFormat: "Khi lưu sẽ tạo file .docx mới, file .doc giữ nguyên",
+    lostTitle: "Có phần chưa đọc được",
+    lostMessage: (parts: (keyof typeof lostParts)[]) =>
+      `Bản đang mở không có: ${parts.map((part) => lostParts[part]).join(", ")}. ` +
+      "File .doc gốc vẫn còn nguyên.",
     unsavedTitle: "Lưu thay đổi?",
     unsavedMessage: (name: string) =>
       `“${name}” có thay đổi chưa lưu. Nếu không lưu, các thay đổi này sẽ mất.`,
@@ -31,7 +43,9 @@ export const vi = {
     restoreFailed: "Không khôi phục được tài liệu",
   },
   errors: {
-    invalidDocx: "File này không phải .docx hợp lệ, đã hỏng hoặc có đặt mật khẩu.",
+    invalidDocx: "File này không phải file Word (.docx, .doc) hoặc đã hỏng.",
+    encrypted: "File này có đặt mật khẩu. Hãy gỡ mật khẩu trong Word rồi mở lại.",
+    tooOld: "File này do Word 95 hoặc bản cũ hơn tạo ra nên chưa đọc được.",
     notFound: "Không tìm thấy file hoặc thư mục. Có thể nó đã bị xóa hoặc đổi tên.",
     permissionDenied: "Không có quyền đọc hoặc ghi file này, hoặc file đang mở ở app khác.",
     diskFull: "Ổ đĩa đã đầy. Hãy giải phóng dung lượng rồi thử lại.",

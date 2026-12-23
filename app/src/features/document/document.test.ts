@@ -38,8 +38,8 @@ beforeEach(() => {
     return reply ?? null;
   });
   Object.assign(replies, {
-    new_document: { name: null, document: doc("") },
-    open_document: { name: "Khác", document: doc("Khác") },
+    new_document: { name: null, isOld: false, lost: [], document: doc("") },
+    open_document: { name: "Khác", isOld: false, lost: [], document: doc("Khác") },
     save_document: { name: "Đã lưu" },
   });
   useEditorBridge.setState({ readDocument: () => doc("Hợp đồng") });
@@ -107,6 +107,43 @@ it("autosaves ten seconds after an edit, but not after a save", async () => {
   expect(calls()).toEqual(["autosave", "save_document", "clear_autosave"]);
   stop();
   vi.useRealTimers();
+});
+
+describe("a .doc file", () => {
+  const old = { name: "Đơn từ", isOld: true, lost: [], document: doc("Đơn") };
+
+  it("suggests its name for the new file and then counts as a .docx", async () => {
+    replies.open_document = old;
+    await documentActions.open();
+    expect(status()).toMatchObject({ name: "Đơn từ", isOld: true, dirty: false });
+    replies.save_document = null;
+    await documentActions.save();
+    // Cancelled, so there is still no file.
+    expect(status().isOld).toBe(true);
+    replies.save_document = { name: "Đơn mới" };
+    await documentActions.save();
+    expect(invoke).toHaveBeenCalledWith(
+      "save_document",
+      expect.objectContaining({ suggestedName: "Đơn từ", saveAs: false }),
+    );
+    expect(status()).toMatchObject({ name: "Đơn mới", isOld: false });
+  });
+
+  it("only speaks up when something is missing", async () => {
+    replies.open_document = old;
+    await documentActions.open();
+    expect(useErrorDialog.getState().error).toBeNull();
+    replies.open_document = { ...old, lost: ["comments", "shapes"] };
+    await documentActions.open();
+    expect(useErrorDialog.getState().error?.message).toMatch(/bình luận.*hình vẽ.*còn nguyên/);
+  });
+
+  it("does not leave its mark on the next document", async () => {
+    replies.open_document = old;
+    await documentActions.open();
+    await documentActions.create();
+    expect(status()).toMatchObject({ name: null, isOld: false });
+  });
 });
 
 it("suggests a valid file name from the first line", () => {
