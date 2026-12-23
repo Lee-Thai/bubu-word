@@ -1,9 +1,10 @@
 import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { formatNumber, pageNumber } from "../../../shared/document/page";
+import { formatNumber } from "../../../shared/document/page";
+import type { PageBox } from "../../../shared/document/pageBoxes";
+import { pageAround, sectionSpots } from "../../../shared/document/sections";
 import { allTocs } from "../../../shared/document/toc";
-import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { pagesIn } from "../pages/layout";
 import { entryNodes } from "./entries";
 import { headingsFor, ownBookmark } from "./headings";
@@ -60,8 +61,8 @@ function replaceLines(tr: Transaction, pos: number, old: Node, next: Node) {
 }
 
 /** Changes all tables of contents in `tr` to fit the headings. */
-export function fillTocs(tr: Transaction, pageOf: ((pos: number) => number) | null) {
-  const { page } = useDocumentInfo.getState();
+export function fillTocs(tr: Transaction, pageOf: ((pos: number) => PageBox) | null) {
+  const sections = sectionSpots(tr.doc);
   // From the last one on, so that the places of the others stay right.
   for (const { pos, node } of allTocs(tr.doc).reverse()) {
     const headings = headingsFor(tr.doc, node.attrs.code);
@@ -73,11 +74,13 @@ export function fillTocs(tr: Transaction, pageOf: ((pos: number) => number) | nu
         tr.setNodeAttribute(at, "bookmark", bookmark);
       }
       used.add(bookmark);
-      const index = pageOf?.(at) ?? 0;
-      const shown = page ? formatNumber(pageNumber(index, page), page.numberFormat) : "1";
+      const { number, section } = pageOf?.(at) ?? { number: sections[0].page?.numberStart ?? 1, section: 0 };
+      const format = sections[Math.min(section, sections.length - 1)].page?.numberFormat ?? "decimal";
+      const shown = formatNumber(number, format);
       return { level, text, bookmark, page: shown };
     });
-    replaceLines(tr, pos, node, node.copy(entryNodes(tr.doc.type.schema, entries, node)));
+    const page = pageAround(tr.doc.resolve(pos));
+    replaceLines(tr, pos, node, node.copy(entryNodes(tr.doc.type.schema, entries, node, page)));
   }
 }
 

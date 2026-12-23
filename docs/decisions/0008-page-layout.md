@@ -1,6 +1,8 @@
 # 0008. Bố cục trang, đầu trang và chân trang
 
 ## Mô hình
+(Hai dòng đầu đã thay bằng 0016.)
+
 - App hiển thị tài liệu như một phần (section) duy nhất: khổ giấy, lề, đầu trang lấy từ phần cuối. Số trang bắt đầu lấy từ phần đầu.
 - Khi ghi, chỉ trường nào người dùng đổi mới ghi, và ghi vào mọi phần. Đầu trang không sửa thì giữ nguyên từng byte trong file.
 - Trường `PAGE` và `NUMPAGES` là một loại inline riêng (`field`). Từ clipboard chỉ nhận hai mã này, vì mã khác có thể đọc file trên máy.

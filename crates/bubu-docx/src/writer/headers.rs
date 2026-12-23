@@ -1,53 +1,137 @@
-use bubu_docx_model::{Block, Document, HeaderFooter};
+use std::collections::BTreeMap;
+
+use bubu_docx_model::{Block, Document, HeaderFooter, OpaqueKind, PageSetup, Section};
 
 use super::body::write_blocks;
 use super::images::{Images, Pictures};
 use super::links::Links;
-use super::sections::Sections;
+use super::sections::{self, Reference};
 use super::toc::Tocs;
 use super::Parts;
 use crate::package::Package;
-use crate::reader::headers::{Stored, PAGES, REGIONS};
+use crate::reader::headers::{Headers, REGIONS};
 use crate::template::W_NS;
 use crate::xml::{Element, Node};
 use crate::DocxError;
 
 /// Writes the headers and footers that differ from those in the package. All others keep
-/// their bytes. Returns the references to new ones, for the first section.
-pub fn write_headers(
+/// their bytes. Returns the properties of every section, in order.
+pub fn write_sections(
     package: &mut Package,
     document: &str,
     root: &Element,
     doc: &Document,
-    stored: &[Stored],
+    stored: &Headers,
     images: &Images,
-) -> Result<Vec<(&'static str, &'static str, String)>, DocxError> {
-    let mut references = Vec::new();
-    for header in &doc.headers {
-        let same_place =
-            |s: &&Stored| (s.content.region, s.content.pages) == (header.region, header.pages);
-        if let Some(old) = stored.iter().find(same_place) {
-            if old.content != *header {
-                write(package, &old.path, root, header, images)?;
+) -> Result<Vec<String>, DocxError> {
+    let last = Section {
+        page: doc.page,
+        headers: doc.headers.clone(),
+    };
+    let breaks = doc.blocks.iter().filter_map(|b| match b {
+        Block::Opaque(o) if o.kind == OpaqueKind::Section => {
+            Some((o.xml.as_str(), o.section.as_deref()))
+        }
+        _ => None,
+    });
+    let base = root.child("w:body").and_then(|b| b.child("w:sectPr"));
+    let base = base.map(Element::to_xml);
+    let mut all: Vec<(&str, Option<&Section>)> = breaks.collect();
+    all.push((base.as_deref().unwrap_or_default(), Some(&last)));
+
+    let mut writer = Writer {
+        package,
+        document,
+        root,
+        stored,
+        images,
+        written: BTreeMap::new(),
+    };
+    let mut wanted = Vec::new();
+    let mut seen = Vec::new();
+    for (_, section) in &all {
+        let mut own = Vec::new();
+        for header in section.iter().flat_map(|s| &s.headers) {
+            let place = (header.region, header.pages);
+            // An empty one still hides the one that would be taken over.
+            if header.part.is_none() && is_empty(&header.blocks) && !seen.contains(&place) {
+                continue;
             }
-            continue;
+            seen.push(place);
+            own.push(Reference {
+                region: header.region,
+                pages: header.pages,
+                id: writer.write(header)?,
+            });
         }
-        if is_empty(&header.blocks) {
-            continue;
+        wanted.push(own);
+    }
+
+    // From the last one on, because new sections look like the one after them.
+    let mut found: Vec<String> = Vec::new();
+    for (&(xml, section), wanted) in all.iter().zip(&wanted).rev() {
+        let is_last = found.is_empty();
+        let base = match found.last() {
+            Some(next) if xml.is_empty() => sections::copy(next),
+            _ => xml.to_string(),
+        };
+        found.push(match section {
+            // Files without any section properties stay that way.
+            Some(s) if is_last && xml.is_empty() => {
+                let new = s.page != PageSetup::default() || !wanted.is_empty() || all.len() > 1;
+                let base = if new { "<w:sectPr/>" } else { "" };
+                sections::update(base, &s.page, wanted, |_| false)
+            }
+            Some(s) => {
+                let is_known = |id: &str| stored.paths.contains_key(id);
+                sections::update(&base, &s.page, wanted, is_known)
+            }
+            None => base,
+        });
+    }
+    found.reverse();
+    Ok(found)
+}
+
+struct Writer<'w, 'p> {
+    package: &'w mut Package<'p>,
+    document: &'w str,
+    root: &'w Element,
+    stored: &'w Headers,
+    images: &'w Images,
+    /// What the parts of the package hold by now.
+    written: BTreeMap<String, &'w [Block]>,
+}
+
+impl<'w> Writer<'w, '_> {
+    /// Writes a header, unless it is there already. Returns the id of its relationship.
+    fn write(&mut self, header: &'w HeaderFooter) -> Result<String, DocxError> {
+        let part = header.part.as_ref();
+        // Only what the document refers to, whatever the editor says.
+        let old = part.and_then(|part| self.stored.blocks.get_key_value(part));
+        if let Some((path, blocks)) = old {
+            let taken = self.written.get(path);
+            if taken.is_none_or(|written| *written == header.blocks) {
+                if taken.is_none() && *blocks != header.blocks {
+                    write(self.package, path, self.root, header, self.images)?;
+                }
+                self.written.insert(path.clone(), &header.blocks);
+                let mut ids = self.stored.paths.iter();
+                let id = ids.find(|(_, p)| *p == path).map(|(id, _)| id.clone());
+                return Ok(id.expect("paths come from relationships"));
+            }
         }
-        let (_, reference, kind) = REGIONS
+        let (.., kind) = REGIONS
             .into_iter()
             .find(|r| r.0 == header.region)
             .expect("every region is listed");
-        let (_, pages) = PAGES
-            .into_iter()
-            .find(|p| p.0 == header.pages)
-            .expect("every kind of page is listed");
-        let path = package.free_path(document, kind);
-        write(package, &path, root, header, images)?;
-        references.push((reference, pages, package.add_part(document, kind, &path)?));
+        let path = self.package.free_path(self.document, kind);
+        if let Some((old, _)) = old {
+            self.package.copy_relationships(old, &path)?;
+        }
+        write(self.package, &path, self.root, header, self.images)?;
+        self.package.add_part(self.document, kind, &path)
     }
-    Ok(references)
 }
 
 fn is_empty(blocks: &[Block]) -> bool {
@@ -76,7 +160,7 @@ fn write(
     let mut parts = Parts {
         pictures: Pictures::new(package, path, &root, &header.blocks, images)?,
         links: Links::new(package, path, &header.blocks)?,
-        sections: Sections::unchanged(),
+        sections: vec![].into_iter(),
         tocs: Tocs::default(),
     };
     let mut xml = write_blocks(&header.blocks, &mut parts);

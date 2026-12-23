@@ -1,14 +1,15 @@
 import type { FlowPage } from "../../../ipc/layout";
-import { pagesOf } from "../../../shared/document/page";
+import { sectionLayouts, widestPaper } from "../../../shared/document/pageBoxes";
+import { ownerOf } from "../../../shared/document/sections";
 import { TWIPS_PER_POINT, twipsToPx } from "../../../shared/document/units";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import type { PrintSheets } from "../../../shared/state/editorBridge";
-import { effectivePage, usePageRoom } from "../../../shared/state/pageRoom";
 import { copyOfRegion } from "../regions/copies";
 import { numberStyle } from "../regions/numbers";
 import { layOutTabs, tabCss } from "../tabs/layout";
 import { hideOutside } from "./hideOutside";
 import type { Layout } from "./layout";
+import { commonSides } from "./sides";
 import { clean, copyOf, copyPart, sum } from "./tableParts";
 
 /** Margin around a sheet, in twips. Without any, printers put in their own. */
@@ -41,10 +42,10 @@ function textOf({ blocks, sources, pages, boxes }: Layout, index: number): HTMLE
     } else {
       copy = copyOf(dom);
       if (block.type === "paragraph" && i === start.block && index > 0) {
-        // A page starts with its first line, without space above.
+        // A page starts with its first line, mostly without space above.
         const hidden = line > 0 ? sum(block.parts.flat().slice(0, line)) : 0;
-        copy.style.setProperty("padding-top", `${roomTop}px`, "important");
-        copy.style.setProperty("--before", "0px");
+        copy.style.setProperty("padding-top", `${roomTop + pages[index].above}px`, "important");
+        copy.style.setProperty("--before", `${pages[index].above}px`);
         copy.style.marginTop = `${-hidden}px`;
       }
     }
@@ -69,6 +70,7 @@ function textOf({ blocks, sources, pages, boxes }: Layout, index: number): HTMLE
 
 /** Copies of the pictures on a page that stand in front of its text, or behind it. */
 function floatsOf({ floats, boxes }: Layout, index: number, behind: boolean, inner: number) {
+  const paper = boxes[index];
   const here = floats.filter((float) => float.page === index && float.behind === behind);
   return here.map(({ image, left, top }) => {
     const copy = image.box.cloneNode(true) as HTMLElement;
@@ -78,8 +80,8 @@ function floatsOf({ floats, boxes }: Layout, index: number, behind: boolean, inn
     copy.removeAttribute("style");
     Object.assign(copy.style, {
       width, height,
-      left: `${left - inner}px`,
-      top: `${top - boxes[index].top - inner}px`,
+      left: `${left - paper.left - inner}px`,
+      top: `${top - paper.top - inner}px`,
     });
     return copy;
   });
@@ -90,22 +92,31 @@ function floatsOf({ floats, boxes }: Layout, index: number, behind: boolean, inn
  * everything else on paper. So it is the same as on the screen, line by line.
  */
 export async function layOutSheets(layout: Layout | null): Promise<PrintSheets | null> {
-  const { page: setup, evenAndOdd } = useDocumentInfo.getState();
-  if (!setup || !layout) return null;
-  const { header, footer } = usePageRoom.getState();
-  const page = effectivePage(setup, header, footer);
+  const { sections } = useDocumentInfo.getState();
+  if (sections.length === 0 || !layout) return null;
   const inner = twipsToPx(EDGE);
+  // One size of paper has to do for all sheets. They stand in its top left corner, and
+  // Rust cuts off the rest.
+  const papers = layout.boxes.map((box) => sections[box.section].page);
+  const paper = {
+    width: Math.max(...papers.map((p) => p.width)),
+    height: Math.max(...papers.map((p) => p.height)),
+  };
+  // The blocks of smaller pages have the rest of the room themselves.
+  const common = commonSides(sectionLayouts(sections));
+  const width = twipsToPx(widestPaper(sections));
 
   const host = document.createElement("div");
   host.className = "print-sheets";
   host.setAttribute("aria-hidden", "true");
   const rule = document.createElement("style");
-  rule.textContent = `@page { size: ${points(page.width)} ${points(page.height)}; margin: ${points(EDGE)}; }`;
+  rule.textContent = `@page { size: ${points(paper.width)} ${points(paper.height)}; margin: ${points(EDGE)}; }`;
   host.append(rule);
-  layout.pages.forEach((_, index) => {
+  layout.boxes.forEach((box, index) => {
+    const page = papers[index];
     const sheet = document.createElement("div");
     sheet.className = "print-sheet";
-    for (const [name, value] of Object.entries(numberStyle(index, layout.pages.length, setup))) {
+    for (const [name, value] of Object.entries(numberStyle(box.number, layout.boxes.length, page))) {
       sheet.style.setProperty(name, value);
     }
     Object.assign(sheet.style, {
@@ -114,21 +125,26 @@ export async function layOutSheets(layout: Layout | null): Promise<PrintSheets |
       height: points(page.height - 3 * EDGE),
     });
     const sides = {
-      left: `${twipsToPx(page.marginLeft) - inner}px`,
-      right: `${twipsToPx(page.marginRight) - inner}px`,
+      left: `${box.textLeft - box.left - inner}px`,
+      right: `${box.right - box.textRight - inner}px`,
     };
-    const box = layout.boxes[index];
     const text = textOf(layout, index);
-    Object.assign(text.style, sides, { top: `${box.textTop - box.top - inner}px` });
+    Object.assign(text.style, {
+      left: `${common.left - box.left - inner}px`,
+      right: `${common.right - (width - box.right) - inner}px`,
+      top: `${box.textTop - box.top - inner}px`,
+    });
     for (const region of ["header", "footer"] as const) {
-      const copy = copyOfRegion(region, pagesOf(index, setup, evenAndOdd));
+      const copy = copyOfRegion(
+        region, box.pages, ownerOf(sections, box.section, region, box.pages) ?? 0,
+      );
       if (!copy) continue;
       const area = document.createElement("div");
       area.className = "region-copy";
       area.append(clean(copy));
       Object.assign(area.style, sides);
-      if (region === "header") area.style.top = points(setup.headerDistance - EDGE);
-      else area.style.bottom = points(setup.footerDistance - 2 * EDGE);
+      if (region === "header") area.style.top = points(page.headerDistance - EDGE);
+      else area.style.bottom = points(page.footerDistance - 2 * EDGE);
       sheet.append(area);
     }
     const [behind, before] = [true, false].map((side) => floatsOf(layout, index, side, inner));
@@ -144,9 +160,10 @@ export async function layOutSheets(layout: Layout | null): Promise<PrintSheets |
   await settled();
   return {
     page: {
-      ...page, gutter: 0,
+      ...papers[0], ...paper, gutter: 0,
       marginTop: EDGE, marginRight: EDGE, marginBottom: EDGE, marginLeft: EDGE,
     },
+    sizes: papers.map((p) => [p.width, p.height]),
     remove: () => host.remove(),
   };
 }

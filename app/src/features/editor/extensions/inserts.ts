@@ -17,7 +17,7 @@ declare module "@tiptap/core" {
 }
 
 /** Puts the cursor next to what is selected, so that nothing gets replaced. */
-function collapse(tr: Transaction, side: "start" | "end"): ResolvedPos {
+export function collapse(tr: Transaction, side: "start" | "end"): ResolvedPos {
   const { from, to } = tr.selection;
   const $at = side === "start" ? tr.doc.resolve(from) : tr.doc.resolve(to);
   const selection = TextSelection.near($at, side === "start" ? 1 : -1);
@@ -26,7 +26,7 @@ function collapse(tr: Transaction, side: "start" | "end"): ResolvedPos {
 }
 
 /** Like `tr.split`, but text after a heading is normal again. */
-function split(tr: Transaction, { pos, parent, parentOffset }: ResolvedPos) {
+export function split(tr: Transaction, { pos, parent, parentOffset }: ResolvedPos) {
   const fresh = parentOffset === parent.content.size && isHeading(parent);
   tr.split(pos, 1, fresh ? [{ type: parent.type, attrs: FRESH }] : undefined);
 }

@@ -49,9 +49,9 @@ export const noBreaks = (): Breaks => ({ holes: [], gaps: [], moved: [], blank: 
 export function breaksOf({ blocks, sources }: MeasuredFlow, pages: FlowPage[], boxes: PageBox[]): Breaks {
   const breaks = noBreaks();
   for (let i = 1; i < pages.length; i++) {
-    const { start, header, cuts } = pages[i];
+    const { start, first, header, above, cuts } = pages[i];
     const end = boxes[i - 1].textTop + pages[i - 1].used;
-    const top = boxes[i].textTop + header;
+    const top = boxes[i].textTop + header + above;
     const block = blocks[start.block];
     const { node, pos, stiff } = sources[start.block];
     if (block.type === "table") {
@@ -61,9 +61,9 @@ export function breaksOf({ blocks, sources }: MeasuredFlow, pages: FlowPage[], b
         continue;
       }
     }
+    const last = start.line === 0 ? blocks[start.block - 1] : null;
+    const after = last?.type === "paragraph" ? last.after : 0;
     if (block.type === "paragraph" && start.line === 0 && stiff) {
-      const last = blocks[start.block - 1];
-      const after = last?.type === "paragraph" ? last.after : 0;
       const margin = Math.max(0, top - block.before - end - after);
       breaks.moved.push({ node, pos, margin });
       continue;
@@ -71,7 +71,9 @@ export function breaksOf({ blocks, sources }: MeasuredFlow, pages: FlowPage[], b
     if (block.type === "paragraph" && blankLines(node).length > 0) {
       breaks.blank.push({ node, pos });
     }
-    breaks.holes.push([Math.min(end + TOLERANCE, top), top]);
+    // The mark of a section break is below that space, and would get out of the hole.
+    const from = end + (first ? after : 0) + TOLERANCE;
+    breaks.holes.push([Math.min(from, top), top]);
   }
   addCellBreaks(breaks, { blocks, sources }, pages, boxes);
   return breaks;

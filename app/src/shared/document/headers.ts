@@ -19,9 +19,10 @@ export function withHeader(
   region: Region,
   pages: Pages,
   blocks: DocxBlock[],
+  part = findHeader(headers, region, pages)?.part,
 ): HeaderFooter[] {
   const old = findHeader(headers, region, pages);
-  const next = { region, pages, blocks };
+  const next = { ...(part && { part }), region, pages, blocks };
   return old ? headers.map((h) => (h === old ? next : h)) : [...headers, next];
 }
 
@@ -138,7 +139,7 @@ export function withFirstPage(headers: HeaderFooter[]): HeaderFooter[] {
     const usual = findHeader(headers, region, "default");
     const first = findHeader(headers, region, "first");
     if (usual && (!first || isEmpty(first.blocks))) {
-      next = withHeader(next, region, "first", usual.blocks);
+      next = withHeader(next, region, "first", usual.blocks, usual.part);
     }
   }
   return next;

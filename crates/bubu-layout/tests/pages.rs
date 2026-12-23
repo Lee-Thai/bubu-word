@@ -1,12 +1,15 @@
-use bubu_layout::{paginate, Block, Flow, Page, Paragraph, Row, Start, Table};
+use bubu_layout::{paginate, Block, Flow, Page, Paragraph, Row, Section, Start, Table};
 
 const LINE: f64 = 10.0;
 
 /// A page has room for ten lines.
 fn flow(blocks: Vec<Block>) -> Flow {
     Flow {
-        first_height: 100.0,
-        height: 100.0,
+        sections: vec![Section {
+            first_height: 100.0,
+            height: 100.0,
+            ..Section::default()
+        }],
         blocks,
     }
 }
@@ -48,9 +51,12 @@ fn starts(blocks: Vec<Block>) -> Vec<(usize, usize)> {
 fn an_empty_document_has_one_page() {
     let start = Start { block: 0, line: 0 };
     let page = Page {
+        section: 0,
+        first: true,
         start,
         used: 0.0,
         header: 0.0,
+        above: 0.0,
         divided: false,
         cuts: vec![],
     };
@@ -203,7 +209,11 @@ fn tables_end_between_rows() {
 #[test]
 fn the_first_page_can_have_less_room() {
     let pages = paginate(&Flow {
-        first_height: 50.0,
+        sections: vec![Section {
+            first_height: 50.0,
+            height: 100.0,
+            ..Section::default()
+        }],
         ..flow(vec![text(20)])
     });
     let starts: Vec<_> = pages.iter().map(|p| p.start.line).collect();

@@ -6,16 +6,18 @@ use tauri::{AppHandle, Manager, WebviewWindow};
 
 use super::document::{file_dialog, pick_save_path};
 use crate::error::{CommandError, CommandResult};
-use crate::printing;
+use crate::printing::{self, Size};
 
 /// Turns the sheets the webview has laid out into a PDF. Asks where to save it, or sends it
 /// to the printer when there is no name. Printing a PDF, and not the webview, lets the
-/// frontend take the sheets away while the dialog is still open.
+/// frontend take the sheets away while the dialog is still open. `sizes` are those of the
+/// pages, in twips. `page` is paper that all of them fit on.
 #[tauri::command(async)]
 pub fn print_pages(
     app: AppHandle,
     window: WebviewWindow,
     page: PageSetup,
+    sizes: Vec<Size>,
     suggested_name: Option<String>,
 ) -> CommandResult<()> {
     let target: Option<PathBuf> = match suggested_name {
@@ -26,11 +28,12 @@ pub fn print_pages(
         None => None,
     };
     let pdf = print_page(&app, &window, page)?;
+    let pdf = printing::cut_pages(pdf, &sizes).map_err(failed)?;
     match target {
         Some(target) => Ok(bubu_storage::write_atomic(&target, &pdf)?),
         None => {
             let draft = printing::waiting_file(&app).map_err(failed)?;
-            printing::print_pdf(&window, page, pdf, &draft).map_err(failed)
+            printing::print_pdf(&window, &sizes, pdf, &draft).map_err(failed)
         }
     }
 }

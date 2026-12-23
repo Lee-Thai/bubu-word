@@ -6,6 +6,7 @@ use bubu_docx_model::{
 };
 
 use super::field::{read_complex, read_simple};
+use super::headers::read_section;
 use super::props::{read_paragraph_props, read_run_props};
 use super::table::read_table;
 use super::toc::{read_toc, toc_container};
@@ -63,7 +64,12 @@ fn push_paragraph(e: &Element, context: &Context, blocks: &mut Vec<Block>) {
     // A section break is stored inside the last paragraph of the section. It is kept
     // apart so that editing that paragraph cannot duplicate it.
     if let Some(section) = e.child("w:pPr").and_then(|p| p.child("w:sectPr")) {
-        blocks.push(opaque(OpaqueKind::Section, section, vec![]));
+        blocks.push(Block::Opaque(OpaqueBlock {
+            kind: OpaqueKind::Section,
+            xml: section.to_xml(),
+            preview: vec![],
+            section: Some(Box::new(read_section(section, &context.headers))),
+        }));
     }
 }
 
@@ -79,6 +85,7 @@ fn opaque(kind: OpaqueKind, e: &Element, preview: Vec<Vec<String>>) -> Block {
         kind,
         xml: e.to_xml(),
         preview,
+        section: None,
     })
 }
 

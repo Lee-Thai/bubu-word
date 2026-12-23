@@ -28,6 +28,8 @@ pub struct Context<'a> {
     pub images: Vec<(String, String)>,
     /// Addresses of links, as (relationship id, url).
     pub links: Vec<(String, String)>,
+    /// What sections refer to. Only the text of the document has any.
+    pub headers: headers::Headers,
 }
 
 /// Reads a .docx file from memory.
@@ -44,15 +46,19 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
     let settings = related(&mut package, &path, "settings")?;
 
     let headers = headers::read_headers(&mut package, &path, body, &theme)?;
-    let context = part_context(&mut package, &path, &theme)?;
+    let last = headers::read_last_section(body, &headers);
+    let context = Context {
+        headers,
+        ..part_context(&mut package, &path, &theme)?
+    };
 
     Ok(Document {
         blocks: body::read_blocks(body, &context),
         styles: styles::read_styles(styles_part.as_ref(), &theme),
         table_styles: table_styles::read_table_styles(styles_part.as_ref(), &theme),
         numbering: numbering::read_numbering(numbering_part.as_ref(), &theme),
-        page: headers::read_page(body),
-        headers: headers.into_iter().map(|h| h.content).collect(),
+        page: last.page,
+        headers: last.headers,
         even_and_odd: settings
             .as_ref()
             .and_then(|s| s.child("w:evenAndOddHeaders"))
@@ -72,6 +78,7 @@ fn part_context<'a>(
     Ok(Context {
         images: shown_images(package, path)?,
         links: package.links(path)?,
+        headers: headers::Headers::default(),
         theme,
     })
 }
@@ -81,7 +88,7 @@ pub fn stored_headers(
     package: &mut Package,
     document: &str,
     body: &Element,
-) -> Result<Vec<headers::Stored>, DocxError> {
+) -> Result<headers::Headers, DocxError> {
     let theme = related(package, document, "theme")?;
     let theme = props::Theme::read(theme.as_ref());
     headers::read_headers(package, document, body, &theme)

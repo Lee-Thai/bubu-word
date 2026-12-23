@@ -7,8 +7,6 @@
 
 .paper {
   position: absolute;
-  left: 0;
-  right: 0;
   background: var(--color-surface);
   box-shadow: var(--shadow-page);
 }
@@ -39,6 +37,13 @@
 
 .doc-content .blank-line {
   padding-left: 1px;
+}
+
+/* Room beside the text of sections with smaller pages. See `pages/sides.ts`. */
+.doc-content > .page-side:not(table) {
+  border: solid transparent;
+  border-width: 0 var(--side-right) 0 var(--side-left);
+  background-clip: padding-box;
 }
 
 .doc-content tr.page-gap > td {
@@ -324,50 +329,6 @@
 
 .table-resize-guide.row {
   border-top: 1px dashed var(--color-primary);
-}
-
-.opaque-block table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.opaque-block td {
-  padding: var(--space-1) var(--space-2);
-  border: 1px solid var(--color-border-strong);
-  vertical-align: top;
-}
-
-.opaque-block.opaque-other td {
-  border: 0;
-}
-
-/* Only marks a place, and takes no room. */
-.opaque-section {
-  height: 0;
-  border-top: 1px dashed var(--color-border-strong);
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-xs);
-  text-align: right;
-}
-
-.opaque-inline {
-  background: var(--color-surface-muted);
-  border-radius: var(--radius-sm);
-}
-
-.opaque-inline.opaque-marker {
-  background: none;
-}
-
-.opaque-inline.opaque-link {
-  background: none;
-  color: var(--color-primary);
-  text-decoration: underline;
-}
-
-.opaque-inline.opaque-note {
-  background: none;
-  vertical-align: super;
 }
 
 .doc-content .ProseMirror-selectednode {

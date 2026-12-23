@@ -44,9 +44,18 @@ export interface FlowCell {
   blocks: FlowBlock[];
 }
 
-export interface Flow {
+export interface FlowSection {
+  /** Index of its first block. */
+  start: number;
+  /** It goes on below the section before, on the same page. */
+  continuous: boolean;
+  /** Room for text on the first page, and on all others. */
   firstHeight: number;
   height: number;
+}
+
+export interface Flow {
+  sections: FlowSection[];
   blocks: FlowBlock[];
 }
 
@@ -69,10 +78,16 @@ export interface FlowCut {
 export interface FlowPage {
   /** The first line or row on the page. */
   start: { block: number; line: number };
+  /** Index of the section that says how the page looks. */
+  section: number;
+  /** The first page of that section. */
+  first: boolean;
   /** From the top of the text area to the end of the last line. */
   used: number;
   /** Height of the rows that repeat above the first one. */
   header: number;
+  /** Space above the first line that counts here, as it starts a section. */
+  above: number;
   /** The first row has another part on the page before. */
   divided: boolean;
   /**

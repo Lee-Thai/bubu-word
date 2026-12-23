@@ -1,19 +1,13 @@
 import type { EditorView } from "@tiptap/pm/view";
 import type { Area } from "../../../ipc/layout";
-import type { PageSetup } from "../../../ipc/types";
-import { pageNumber } from "../../../shared/document/page";
 import { pageAt, type PageBox } from "../../../shared/document/pageBoxes";
-import { twipsToPx } from "../../../shared/document/units";
 import { pageScale } from "../tabs/layout";
 
 export interface PaperInfo {
-  setup: PageSetup;
   /** The pages that the text of the editor is on. */
   boxes: PageBox[];
   /** Where the text starts on each of them. */
   starts: number[];
-  /** Index of the first one in the document. */
-  first: number;
 }
 
 const papers = new WeakMap<EditorView, () => PaperInfo | null>();
@@ -23,7 +17,7 @@ export function setPaper(view: EditorView, info: () => PaperInfo | null) {
   papers.set(view, info);
 }
 
-/** The pages below an editor, in CSS pixels from the top left corner of the first page. */
+/** The pages below an editor, in CSS pixels from the top left corner of all pages. */
 export class Paper {
   constructor(
     private readonly info: PaperInfo,
@@ -49,15 +43,14 @@ export class Paper {
   }
 
   page(index: number): Area {
-    const { top, bottom } = this.info.boxes[index];
-    return { left: 0, top, right: twipsToPx(this.info.setup.width), bottom };
+    const { left, top, right, bottom } = this.info.boxes[index];
+    return { left, top, right, bottom };
   }
 
   /** The room between the margins. */
   text(index: number): Area {
-    const { textTop: top, textBottom: bottom } = this.info.boxes[index];
-    const { width, marginLeft, gutter, marginRight } = this.info.setup;
-    return { left: twipsToPx(marginLeft + gutter), top, right: twipsToPx(width - marginRight), bottom };
+    const { textLeft: left, textTop: top, textRight: right, textBottom: bottom } = this.info.boxes[index];
+    return { left, top, right, bottom };
   }
 
   start(index: number): number {
@@ -65,7 +58,7 @@ export class Paper {
   }
 
   isOdd(index: number): boolean {
-    return pageNumber(this.info.first + index, this.info.setup) % 2 !== 0;
+    return this.info.boxes[index].number % 2 !== 0;
   }
 }
 

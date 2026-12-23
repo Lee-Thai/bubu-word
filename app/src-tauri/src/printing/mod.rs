@@ -6,6 +6,7 @@
 
 #[cfg(target_os = "macos")]
 mod macos;
+mod sizes;
 #[cfg(windows)]
 mod windows;
 
@@ -15,6 +16,7 @@ use tauri::{AppHandle, Manager};
 
 #[cfg(target_os = "macos")]
 pub use macos::{print_pdf, write_pdf};
+pub use sizes::{cut_pages, is_mixed, Size};
 #[cfg(windows)]
 pub use windows::{print_pdf, write_pdf};
 

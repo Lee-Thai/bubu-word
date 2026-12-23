@@ -1,9 +1,7 @@
 import { useEffect, useRef, type RefObject } from "react";
 import type { Editor } from "@tiptap/react";
-import type { PageSetup } from "../../../ipc/types";
-import { pageAt, pageBoxes } from "../../../shared/document/pageBoxes";
+import type { SectionLayout } from "../../../shared/document/pageBoxes";
 import { ONE_PAGE, usePageRoom } from "../../../shared/state/pageRoom";
-import { pageScale } from "../tabs/layout";
 import { followPages } from "../toc/update";
 import { PageLayout } from "./layout";
 import { cursorInSight } from "./scroll";
@@ -20,14 +18,11 @@ function shownPage({ view, state }: Editor, layout: PageLayout): number {
   return layout.pageAtHeight((top + bottom) / 2);
 }
 
-/**
- * Keeps the pages of the text up to date. `page` has its effective margins, and `extra`
- * twips less room on the first page.
- */
+/** Keeps the pages of the text up to date. */
 export function usePages(
   editor: Editor | null,
-  page: PageSetup,
-  extra: number,
+  sections: SectionLayout[],
+  evenAndOdd: boolean,
   holes: RefObject<HTMLElement | null>,
   repeats: RefObject<HTMLElement | null>,
 ): RefObject<PageLayout | null> {
@@ -65,15 +60,9 @@ export function usePages(
     };
   }, [editor, holes, repeats]);
 
-  useEffect(() => layout.current?.setPage(page, extra), [editor, page, extra]);
+  useEffect(
+    () => layout.current?.setSections(sections, evenAndOdd),
+    [editor, sections, evenAndOdd],
+  );
   return layout;
-}
-
-/** Index of the page in the middle of the window. */
-export function visiblePage(editor: Editor, page: PageSetup, extra: number): number {
-  const paper = editor.view.dom.closest(".page");
-  const scale = paper ? pageScale(paper) : 0;
-  if (!paper || scale === 0) return 0;
-  const boxes = pageBoxes(page, extra, usePageRoom.getState().pages.length);
-  return pageAt(boxes, (window.innerHeight / 2 - paper.getBoundingClientRect().top) / scale);
 }

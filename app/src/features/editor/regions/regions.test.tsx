@@ -6,7 +6,7 @@ import type { DocxDocument, HeaderFooter } from "../../../ipc/types";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 import { useEditorBridge } from "../../../shared/state/editorBridge";
 import {
-  changeLayout, currentHeaders, enterRegion, leaveRegion, useRegion,
+  changeLayout, currentSections, enterRegion, leaveRegion, linkRegion, useRegion,
 } from "../../../shared/state/region";
 import { ONE_PAGE, usePageRoom } from "../../../shared/state/pageRoom";
 import { withPageNumbers } from "../../../shared/document/headers";
@@ -28,6 +28,7 @@ Element.prototype.scrollIntoView = scrollTo;
 const header = (text: string, pages: HeaderFooter["pages"] = "default"): HeaderFooter => ({
   region: "header", pages, blocks: [textBlock(text)],
 });
+const currentHeaders = () => currentSections()[0].headers;
 const bridge = useEditorBridge.getState;
 const layout = () => useDocumentInfo.getState();
 
@@ -131,7 +132,7 @@ describe("headers and footers", () => {
     await press("mousedown", 30);
     expect(body!.state.selection.from).toBe(2);
     await press("dblclick", 30);
-    expect(useRegion.getState().active).toEqual({ region: "header", pages: "default", index: 0 });
+    expect(useRegion.getState().active).toMatchObject({ region: "header", pages: "default", index: 0 });
     await press("dblclick", 1100);
     expect(useRegion.getState().active?.region).toBe("footer");
     await press("dblclick", 500);
@@ -145,13 +146,13 @@ describe("headers and footers", () => {
       headers: [header("Trang đầu", "first"), header("Các trang khác")],
       page: { ...testDocument([]).page, titlePage: true },
     });
-    await run(() => usePageRoom.setState({ pages: [...ONE_PAGE, ...ONE_PAGE, ...ONE_PAGE] }));
+    await run(() => usePageRoom.setState({ pages: [0, 1, 2].map((i) => ({ ...ONE_PAGE[0], first: i === 0 })) }));
     const papers = [...container.querySelectorAll(".paper")];
     expect(papers.map((p) => p.querySelector('[data-region="header"]')!.textContent)).toEqual([
       "Trang đầu", "Các trang khác", "Các trang khác",
     ]);
     await run(() => enterRegion("header", undefined, 2));
-    expect(useRegion.getState().active).toEqual({ region: "header", pages: "default", index: 2 });
+    expect(useRegion.getState().active).toMatchObject({ region: "header", pages: "default", index: 2 });
     // The editor takes the place of the copy.
     expect(papers[2].querySelector('[data-region="header"]')).toBeNull();
     expect(papers[1].querySelector('[data-region="header"]')).not.toBeNull();
@@ -184,5 +185,68 @@ describe("headers and footers", () => {
     await run(() => bridge().editor!.chain().selectAll().toggleCharacter("bold").run());
     const [block] = currentHeaders()[0].blocks;
     expect(block).toMatchObject({ content: [{ type: "field", code: "PAGE", props: { bold: true } }] });
+  });
+
+  it("takes headers over from the section before until it gets its own", async () => {
+    const { page } = testDocument([]);
+    const { container } = await open({
+      blocks: [
+        textBlock("a"),
+        { type: "opaque", kind: "section", xml: "", preview: [], section: { page, headers: [header("Một")] } },
+        textBlock("b"),
+      ],
+    });
+    await run(() =>
+      usePageRoom.setState({ pages: [0, 1].map((section) => ({ ...ONE_PAGE[0], section, first: true })) }),
+    );
+    const shown = () =>
+      [...container.querySelectorAll('.paper [data-region="header"], .region[data-active]')].map((el) => el.textContent);
+    expect(shown()).toEqual(["Một", "Một"]);
+
+    await run(() => enterRegion("header", undefined, 1));
+    expect(useRegion.getState().active).toMatchObject({ section: 1, owner: 0 });
+    expect(layout().section).toBe(1);
+    await run(() => linkRegion(false));
+    expect(useRegion.getState().active).toMatchObject({ section: 1, owner: 1 });
+    await type("!");
+    await run(leaveRegion);
+    expect(shown()).toEqual(["Một", "Một!"]);
+    const saved = bridge().readDocument!();
+    expect(saved.headers).toMatchObject([{ region: "header" }]);
+    expect(saved.blocks[1]).toMatchObject({ section: { headers: [header("Một")] } });
+
+    await run(() => enterRegion("header", undefined, 1));
+    await run(() => linkRegion(true));
+    expect(useRegion.getState().active).toMatchObject({ section: 1, owner: 0 });
+    await type("?");
+    await run(leaveRegion);
+    // Now both are the same one again.
+    expect(shown()).toEqual(["Một?", "Một?"]);
+    await run(() => bridge().body!.commands.undo());
+    await run(() => bridge().body!.commands.undo());
+    expect(shown()).toEqual(["Một", "Một!"]);
+  });
+});
+
+describe("the end of a page", () => {
+  it("lets the mark of a section break be clicked, below the last line", async () => {
+    const { page } = testDocument([]);
+    const { container } = await open({
+      blocks: [
+        textBlock("Một"),
+        { type: "opaque", kind: "section", xml: "", preview: [], section: { page, headers: [] } },
+        textBlock("Hai"),
+      ],
+    });
+    await run(() => usePageRoom.setState({ pages: [...ONE_PAGE, ...ONE_PAGE] }));
+    const paper = container.querySelector<HTMLElement>(".page")!;
+    const width = parseFloat(paper.style.width);
+    paper.getBoundingClientRect = () => new DOMRect(0, 0, width, 5000);
+    const press = (target: Element) =>
+      run(() => target.dispatchEvent(
+        new MouseEvent("mousedown", { bubbles: true, cancelable: true, clientX: width / 2, clientY: 400 }),
+      ));
+    await press(container.querySelector(".opaque-section span")!);
+    expect(bridge().body!.state.selection.toJSON().type).toBe("node");
   });
 });

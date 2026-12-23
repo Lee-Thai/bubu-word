@@ -201,6 +201,8 @@ export interface DocxOpaqueBlock {
   kind: OpaqueKind;
   xml: string;
   preview: string[][];
+  /** What a section break says about the text above it. Its `xml` is empty when it is new. */
+  section?: Section;
 }
 
 /** Width in eighths of a point. The styles `nil` and `none` mean no border. */
@@ -327,9 +329,20 @@ export interface PageSetup {
   footerDistance: number;
   /** The first page has a header and footer of its own. */
   titlePage: boolean;
-  /** Number of the first page, unless it is 1. */
+  /** Number of the first page. Without it, the pages of the section before go on. */
   numberStart?: number;
   numberFormat: NumberFormat;
+  /** Where the section starts, on the next page unless it says something else. */
+  start?: SectionStart;
+}
+
+export type SectionStart = "nextPage" | "continuous" | "evenPage" | "oddPage";
+
+/** A part of the document with paper, headers and footers of its own. */
+export interface Section {
+  page: PageSetup;
+  /** Only its own. Those that are missing are taken over from the section before. */
+  headers: HeaderFooter[];
 }
 
 export type NumberFormat = "decimal" | "lowerRoman" | "upperRoman" | "lowerLetter" | "upperLetter";
@@ -341,6 +354,8 @@ export interface HeaderFooter {
   region: Region;
   pages: Pages;
   blocks: DocxBlock[];
+  /** The part of the file it was read from. Copies keep it, for the raw XML inside. */
+  part?: string;
 }
 
 export interface DocxDocument {
@@ -348,6 +363,7 @@ export interface DocxDocument {
   styles: DocxStyle[];
   tableStyles: TableStyle[];
   numbering: NumberingDef[];
+  /** Of the last section. Those before it are in the blocks that end them. */
   page: PageSetup;
   headers: HeaderFooter[];
   /** Even pages have a header and footer of their own. */

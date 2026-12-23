@@ -1,6 +1,7 @@
 use std::path::Path;
 use std::sync::mpsc::Sender;
 
+use super::Size;
 use bubu_docx_model::PageSetup;
 use tauri::webview::PlatformWebview;
 use tauri::WebviewWindow;
@@ -15,7 +16,7 @@ use windows::core::{Interface, Result, HSTRING};
 /// only print what it shows.
 pub fn print_pdf(
     _window: &WebviewWindow,
-    _page: PageSetup,
+    _sizes: &[Size],
     pdf: Vec<u8>,
     draft: &Path,
 ) -> tauri::Result<()> {

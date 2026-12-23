@@ -2,6 +2,7 @@ use std::ffi::c_void;
 use std::path::Path;
 use std::sync::mpsc::Sender;
 
+use super::{is_mixed, Size};
 use bubu_docx_model::PageSetup;
 use objc2::rc::Retained;
 use objc2::runtime::{AnyObject, NSObject, ProtocolObject};
@@ -37,23 +38,28 @@ extern "C" {}
 /// Shows the print dialog for a finished PDF.
 pub fn print_pdf(
     window: &WebviewWindow,
-    page: PageSetup,
+    sizes: &[Size],
     pdf: Vec<u8>,
     _draft: &Path,
 ) -> tauri::Result<()> {
     /// The PDF already has the margins, so nothing is scaled.
     const SCALE_NONE: isize = 0;
+    // The paper of the first page. Pages that lie the other way are turned to fit on it.
+    let (width, height) = sizes.first().copied().unwrap_or_default();
+    let turn = is_mixed(sizes);
     window.with_webview(move |webview| {
         // SAFETY: Tauri runs this on the main thread with a live window. The methods are
         // those of PDFDocument, with the types of its header.
         unsafe {
             let window = &*webview.ns_window().cast::<NSWindow>();
             let info = print_info(PageSetup {
+                width,
+                height,
                 margin_top: 0,
                 margin_right: 0,
                 margin_bottom: 0,
                 margin_left: 0,
-                ..page
+                ..PageSetup::default()
             });
             let document: *mut AnyObject = msg_send![class!(PDFDocument), alloc];
             let document: Option<Retained<AnyObject>> =
@@ -63,7 +69,7 @@ pub fn print_pdf(
                 &*document,
                 printOperationForPrintInfo: &*info,
                 scalingMode: SCALE_NONE,
-                autoRotate: false
+                autoRotate: turn
             ];
             let Some(operation) = operation else { return };
             operation.runOperationModalForWindow_delegate_didRunSelector_contextInfo(

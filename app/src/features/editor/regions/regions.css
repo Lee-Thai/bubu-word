@@ -29,6 +29,11 @@
   visibility: hidden;
 }
 
+.region-probe {
+  position: absolute;
+  visibility: hidden;
+}
+
 .region[data-active] {
   z-index: 1;
 }
@@ -45,8 +50,8 @@
 
 .region-edge {
   position: absolute;
-  left: 0;
-  right: 0;
+  /* The label covers the text below it. */
+  z-index: 1;
   border-top: 1px dashed var(--color-primary);
   pointer-events: none;
 }

@@ -12,6 +12,7 @@ import { copyPart } from "./tableParts";
 
 const boxes: PageBox[] = [0, 1000].map((top) => ({
   top, bottom: top + 900, textTop: top + 100, textBottom: top + 800,
+  left: 0, right: 794, textLeft: 96, textRight: 698, section: 0, number: 1, pages: "default",
 }));
 
 const lines = (count: number): FlowBlock => ({
@@ -51,7 +52,7 @@ const cut = (row: number, cell: number, block: number, line: number): FlowCut =>
   row, cell, at: { block, line }, end: 640, top: 2, originPage: 0, origin: 603,
 });
 const page = (line: number, rest: Partial<FlowPage> = {}): FlowPage => ({
-  start: { block: 0, line }, used: 700, header: 0, divided: false, cuts: [], ...rest,
+  start: { block: 0, line }, section: 0, first: false, used: 700, header: 0, above: 0, divided: false, cuts: [], ...rest,
 });
 
 const textsOf = (table: HTMLElement) =>

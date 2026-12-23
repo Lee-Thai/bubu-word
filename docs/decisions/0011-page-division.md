@@ -23,14 +23,15 @@ Thay cho phần "PDF và in" của 0008 và phần số trang gần đúng của
 ## In và PDF
 - Mỗi trang trên màn hình dựng thành một tờ riêng, gồm đúng các dòng của trang đó và đầu, chân trang. Bản in vì vậy khớp màn hình từng dòng.
 - Dòng bị cắt ở cuối trang được ẩn hẳn (`hideOutside.ts`), để PDF không có chữ đó hai lần.
-- Chỉ in một lượt. Bỏ `lopdf` và `printing/stamp.rs`.
+- Chỉ in một lượt. Bỏ `lopdf` (0016 dùng lại cho việc khác) và `printing/stamp.rs`.
 
 ## Theo Word (đã so bằng Word 16 trên Mac)
 - File mẫu 13 trang (tiêu đề, giãn dòng khác nhau, bảng dài, ảnh, danh sách, viền, bốn thuộc tính trên): cả 13 trang bắt đầu ở cùng một dòng.
-- Khoảng cách trước đoạn bị bỏ ở đầu mọi trang trừ trang đầu, kể cả sau dấu ngắt trang.
+- Khoảng cách trước đoạn bị bỏ ở đầu mọi trang trừ trang đầu, kể cả sau dấu ngắt trang. Đầu phân đoạn thì khác, xem 0016.
 
 - Khác Word: nhiều đoạn có khung liền nhau cao hơn Word khoảng 0,1pt mỗi khung. File thử 110 khung rồi 110 mục danh sách: 5 trang đầu bắt đầu giống Word, từ trang 6 lệch một dòng, tổng số trang bằng nhau.
 
 ## Chưa làm
 - Hàng của bảng chia giữa hai trang, dòng tiêu đề lặp lại: đã làm, xem 0012.
-- Đoạn nối tiếp (`continuous section`) và khổ giấy khác nhau trong một file: phần ngắt phân đoạn.
+- Đoạn nối tiếp (`continuous section`) và khổ giấy khác nhau trong một file: đã làm, xem 0016.
+- Thu phóng khác 100% thì chữ có thể xuống dòng hơi khác, nên trang trên màn hình có khi lệch một dòng so với bản in. Ở 100% thì khớp. Bản in và PDF luôn chia theo 100%.

@@ -12,5 +12,5 @@ mod pieces;
 mod rows;
 
 pub use floats::{place, Area, Floating, Surroundings};
-pub use flow::{Block, Cell, Flow, Paragraph, Row, Table};
+pub use flow::{Block, Cell, Flow, Paragraph, Row, Section, Table};
 pub use pages::{paginate, Cut, Page, Start};

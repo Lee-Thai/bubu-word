@@ -10,6 +10,7 @@ import type {
   DocxTableCell,
   DocxTableRow,
   ParagraphProps,
+  Section,
   TableProps,
 } from "../../ipc/types";
 import { present, runProps } from "./runProps";
@@ -89,12 +90,13 @@ const paragraph = (node: JSONContent) => ({
 export function contentToBlocks(content: JSONContent): DocxBlock[] {
   return (content.content ?? []).map((node): DocxBlock => {
     if (node.type === "opaqueBlock") {
-      const { kind, xml, preview } = node.attrs as {
+      const { kind, xml, preview, section } = node.attrs as {
         kind: never;
         xml: string;
         preview: string[][];
+        section: Section | null;
       };
-      return { type: "opaque", kind, xml, preview };
+      return { type: "opaque", kind, xml, preview, ...(section && { section }) };
     }
     if (node.type === "table") return table(node);
     if (node.type === "toc") {

@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::Block;
 
-/// Paper, margins and page numbers. Lengths are twips.
+/// Paper, margins and page numbers of one section. Lengths are twips.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct PageSetup {
@@ -19,10 +19,12 @@ pub struct PageSetup {
     pub footer_distance: u32,
     /// The first page has a header and footer of its own.
     pub title_page: bool,
-    /// Number of the first page, unless it is 1.
+    /// Number of the first page. Without it, the pages of the section before go on.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub number_start: Option<u32>,
     pub number_format: NumberFormat,
+    /// Where the section starts. Says nothing about the first one.
+    pub start: SectionStart,
 }
 
 impl Default for PageSetup {
@@ -41,8 +43,30 @@ impl Default for PageSetup {
             title_page: false,
             number_start: None,
             number_format: NumberFormat::Decimal,
+            start: SectionStart::NextPage,
         }
     }
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SectionStart {
+    #[default]
+    NextPage,
+    /// On the same page, below the section before.
+    Continuous,
+    /// On the next page with an even or odd number.
+    EvenPage,
+    OddPage,
+}
+
+/// A part of the document with paper, headers and footers of its own.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Section {
+    pub page: PageSetup,
+    /// Only its own. Those that are missing are taken over from the section before.
+    pub headers: Vec<HeaderFooter>,
 }
 
 /// How page numbers look. The rare other formats are shown as decimal.
@@ -80,4 +104,8 @@ pub struct HeaderFooter {
     pub region: Region,
     pub pages: Pages,
     pub blocks: Vec<Block>,
+    /// The part of the package it was read from. A copy keeps the name, because raw XML
+    /// inside refers to things next to that part.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub part: Option<String>,
 }

@@ -9,6 +9,7 @@ import type { Source } from "./flow";
 
 const boxes: PageBox[] = [0, 1000, 2000].map((top) => ({
   top, bottom: top + 900, textTop: top + 100, textBottom: top + 800,
+  left: 0, right: 794, textLeft: 96, textRight: 698, section: 0, number: 1, pages: "default",
 }));
 const paragraph = (before = 0, after = 0): FlowBlock => ({
   type: "paragraph", before, after, parts: [[10, 10]],
@@ -21,7 +22,7 @@ const nodeOf = (...content: object[]): Node => schema.nodeFromJSON({ type: "para
 const text = { type: "text", text: "ab" };
 const source = (stiff = false, node = nodeOf(text)) => ({ stiff, node }) as Source;
 const page = (block: number, line: number, used: number): FlowPage => ({
-  start: { block, line }, used, header: 0, divided: false, cuts: [],
+  start: { block, line }, section: 0, first: false, used, header: 0, above: 0, divided: false, cuts: [],
 });
 
 it("leaves holes in the text from the last line to the next page", () => {
@@ -31,6 +32,12 @@ it("leaves holes in the text from the last line to the next page", () => {
     ...noBreaks(),
     holes: [[753, 1100], [1803, 2100]],
   });
+});
+
+it("leaves the space above a section break out of the hole", () => {
+  const flow = { blocks: [paragraph(0, 20), paragraph()], sources: [source(), source()] };
+  const breaks = breaksOf(flow, [page(0, 0, 650), { ...page(1, 0, 20), first: true }], boxes);
+  expect(breaks.holes).toEqual([[773, 1100]]);
 });
 
 it("moves the rows of a table apart", () => {
@@ -48,6 +55,9 @@ it("moves a paragraph together with the line above it", () => {
   const breaks = breaksOf(flow, [page(0, 0, 600), page(1, 0, 20)], boxes);
   // Its own space above goes into the margin of the page.
   expect(breaks.moved).toMatchObject([{ margin: 365 }]);
+  // It stays at the start of a section.
+  const kept = breaksOf(flow, [page(0, 0, 600), { ...page(1, 0, 35), above: 15 }], boxes);
+  expect(kept.moved).toMatchObject([{ margin: 380 }]);
   expect(breaks.holes).toEqual([]);
 });
 

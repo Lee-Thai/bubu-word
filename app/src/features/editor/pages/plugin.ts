@@ -6,8 +6,10 @@ import { blankLines, type Breaks } from "./breaks";
 import type { Hole } from "./flow";
 import { drawHoles } from "./holes";
 import { holdsScroll } from "./scroll";
+import { sideDecorations } from "./sides";
 
 const key = new PluginKey<DecorationSet>("pages");
+const sidesKey = new PluginKey<DecorationSet>("pageSides");
 
 /** A row that only takes room. It is no part of the document. */
 function gapRow(columns: number, height: number) {
@@ -102,7 +104,7 @@ export function showBreaks(view: EditorView, { gaps, moved, blank, cells }: Brea
   return true;
 }
 
-/** Holds what `showBreaks` made until the next layout. */
+/** Holds what `showBreaks` made until the next layout, and the margins of the sections. */
 export const PageBreaks = Extension.create({
   name: "pageBreaks",
 
@@ -117,6 +119,14 @@ export const PageBreaks = Extension.create({
         decorations: (state) => key.getState(state),
         handleScrollToSelection: holdsScroll,
       },
+    }),
+    new Plugin<DecorationSet>({
+      key: sidesKey,
+      state: {
+        init: (_, state) => sideDecorations(state.doc),
+        apply: (tr, old) => (tr.docChanged ? sideDecorations(tr.doc) : old),
+      },
+      props: { decorations: (state) => sidesKey.getState(state) },
     }),
   ],
 });

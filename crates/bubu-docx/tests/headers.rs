@@ -3,7 +3,7 @@ mod common;
 use bubu_docx::{blank_docx, read_docx_bytes, write_docx_bytes, write_docx_with_images, Images};
 use bubu_docx_model::{
     Block, Document, Field, HeaderFooter, Image, Inline, NumberFormat, Pages, Paragraph, Region,
-    Run, RunProps,
+    Run, RunProps, Section,
 };
 use common::{build, part, Parts, NS};
 
@@ -33,7 +33,25 @@ fn header(region: Region, pages: Pages, blocks: Vec<Block>) -> HeaderFooter {
         region,
         pages,
         blocks,
+        part: None,
     }
+}
+
+/// The headers without the parts they are from.
+fn contents(headers: &[HeaderFooter]) -> Vec<HeaderFooter> {
+    let mut headers = headers.to_vec();
+    headers.iter_mut().for_each(|h| h.part = None);
+    headers
+}
+
+/// What the break after the first section says.
+fn first_section(doc: &mut Document) -> &mut Section {
+    let mut blocks = doc.blocks.iter_mut();
+    let found = blocks.find_map(|b| match b {
+        Block::Opaque(o) => o.section.as_deref_mut(),
+        _ => None,
+    });
+    found.expect("there is a section break")
 }
 
 fn plain(header: &HeaderFooter) -> String {
@@ -74,12 +92,11 @@ fn two_sections() -> Vec<u8> {
 }
 
 #[test]
-fn reads_headers_of_the_last_section_with_those_before_it() {
-    let doc = read_docx_bytes(&two_sections()).unwrap();
-    assert_eq!(doc.headers.len(), 2);
-    assert_eq!(plain(&doc.headers[0]), "Công ty A");
-    assert_eq!(doc.headers[1].region, Region::Footer);
-    let Block::Paragraph(p) = &doc.headers[1].blocks[0] else {
+fn reads_every_section_with_its_own_headers() {
+    let mut doc = read_docx_bytes(&two_sections()).unwrap();
+    assert_eq!(doc.headers.len(), 1);
+    assert_eq!(doc.headers[0].region, Region::Footer);
+    let Block::Paragraph(p) = &doc.headers[0].blocks[0] else {
         panic!("the gallery is still there");
     };
     let bold = RunProps {
@@ -99,16 +116,25 @@ fn reads_headers_of_the_last_section_with_those_before_it() {
     assert!(page.title_page && doc.even_and_odd);
     assert_eq!(
         (page.gutter, page.margin_top, page.number_start),
-        (100, 1440, Some(3))
+        (100, 1440, None)
     );
-    assert_eq!(page.number_format, NumberFormat::LowerRoman);
+    let first = first_section(&mut doc);
+    assert_eq!(first.headers.len(), 2);
+    assert_eq!(plain(&first.headers[0]), "Công ty A");
+    let page = first.page;
+    assert!(!page.title_page);
+    assert_eq!((page.width, page.margin_top), (11906, 1000));
+    assert_eq!(
+        (page.number_start, page.number_format),
+        (Some(3), NumberFormat::LowerRoman)
+    );
 }
 
 #[test]
 fn unchanged_headers_keep_their_bytes() {
     let base = two_sections();
     let mut doc = read_docx_bytes(&base).unwrap();
-    doc.headers[0].blocks = vec![text("Công ty B")];
+    first_section(&mut doc).headers[0].blocks = vec![text("Công ty B")];
     let saved = write_docx_bytes(&doc, &base).unwrap();
     for name in ["word/footer1.xml", "word/footer2.xml", "word/settings.xml"] {
         assert_eq!(part(&saved, name), part(&base, name));
@@ -121,42 +147,13 @@ fn unchanged_headers_keep_their_bytes() {
 fn rewritten_page_numbers_stay_fields() {
     let base = two_sections();
     let mut doc = read_docx_bytes(&base).unwrap();
-    doc.headers[1].blocks.push(text("thêm"));
+    doc.headers[0].blocks.push(text("thêm"));
     let saved = write_docx_bytes(&doc, &base).unwrap();
     let xml = part(&saved, "word/footer2.xml");
     assert!(
         xml.contains(r#"<w:instrText xml:space="preserve"> PAGE   \* MERGEFORMAT </w:instrText>"#)
     );
     assert_eq!(read_docx_bytes(&saved).unwrap().headers, doc.headers);
-}
-
-#[test]
-fn page_changes_reach_every_section() {
-    let base = two_sections();
-    let mut doc = read_docx_bytes(&base).unwrap();
-    // Letter, still landscape.
-    (doc.page.width, doc.page.height) = (15840, 12240);
-    doc.page.margin_left = 1701;
-    doc.page.title_page = false;
-    doc.page.number_start = None;
-    let saved = write_docx_bytes(&doc, &base).unwrap();
-    let xml = part(&saved, "word/document.xml");
-    for expected in [
-        r#"<w:pgSz w:w="12240" w:h="15840"/>"#,
-        r#"<w:pgSz w:w="15840" w:h="12240" w:orient="landscape"/>"#,
-        r#"w:top="1000" w:right="1000" w:bottom="1000" w:left="1701""#,
-        // Not touched, so it still fixes the place of the text.
-        r#"w:top="-1440""#,
-        r#"<w:pgNumType w:fmt="lowerRoman"/>"#,
-    ] {
-        assert!(xml.contains(expected), "missing {expected}");
-    }
-    assert!(!xml.contains("titlePg"));
-    assert_eq!(read_docx_bytes(&saved).unwrap().page, doc.page);
-
-    (doc.page.width, doc.page.height) = (12240, 15840);
-    let saved = write_docx_bytes(&doc, &base).unwrap();
-    assert!(!part(&saved, "word/document.xml").contains("landscape"));
 }
 
 #[test]
@@ -194,7 +191,9 @@ fn adds_headers_to_a_new_document() {
     assert!(types.contains("/word/footer1.xml"));
     // The empty one is not worth a file.
     doc.headers.remove(1);
-    assert_eq!(read_docx_bytes(&saved).unwrap(), doc);
+    let read = read_docx_bytes(&saved).unwrap();
+    assert_eq!(contents(&read.headers), doc.headers);
+    assert_eq!(read.page, doc.page);
 }
 
 #[test]
@@ -208,7 +207,8 @@ fn replaces_a_reference_that_leads_nowhere() {
     let saved = write_docx_bytes(&doc, &base).unwrap();
     let xml = part(&saved, "word/document.xml");
     assert_eq!(xml.matches("<w:headerReference").count(), 1);
-    assert_eq!(read_docx_bytes(&saved).unwrap().headers, doc.headers);
+    let read = read_docx_bytes(&saved).unwrap();
+    assert_eq!(contents(&read.headers), doc.headers);
 }
 
 #[test]
@@ -235,7 +235,7 @@ fn a_picture_works_in_the_text_and_in_a_header() {
     let copied = doc.blocks[1].clone();
     doc.headers = vec![header(Region::Footer, Pages::Default, vec![copied])];
     let again = write_docx_bytes(&doc, &saved).unwrap();
-    let footer = read_docx_bytes(&again).unwrap().headers.remove(1);
+    let footer = read_docx_bytes(&again).unwrap().headers.remove(0);
     let Block::Paragraph(p) = &footer.blocks[0] else {
         panic!("no paragraph");
     };

@@ -1,4 +1,7 @@
 import { Node } from "@tiptap/core";
+import type { Section } from "../../../ipc/types";
+import { effectivePage } from "../../../shared/document/page";
+import { twipsToPx } from "../../../shared/document/units";
 import { vi } from "../../../shared/i18n/vi";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 
@@ -22,6 +25,13 @@ export const attribute = (name: string, fallback: unknown) => ({
   }),
 });
 
+/** The name of a section break stands in the margin, and must not be wider. */
+function sectionName(section: Section | null) {
+  const name = vi.editor.sectionBreak;
+  const style = section && `max-width: ${twipsToPx(effectivePage(section.page, 0, 0).marginLeft)}px`;
+  return ["span", { title: name, ...(style && { style }) }, name] as const;
+}
+
 /** A table or other block the editor shows but cannot change yet. */
 export const OpaqueBlock = Node.create<Scoped>({
   name: "opaqueBlock",
@@ -32,7 +42,10 @@ export const OpaqueBlock = Node.create<Scoped>({
   addOptions: () => ({ scope: "" }),
 
   addAttributes() {
-    return { kind: attribute("kind", "other"), xml: attribute("xml", ""), preview: attribute("preview", []) };
+    return {
+      kind: attribute("kind", "other"), xml: attribute("xml", ""), preview: attribute("preview", []),
+      section: attribute("section", null),
+    };
   },
 
   parseHTML() {
@@ -40,14 +53,16 @@ export const OpaqueBlock = Node.create<Scoped>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const { kind, preview } = node.attrs as { kind: string; preview: string[][] };
+    const { kind, preview, section } = node.attrs as {
+      kind: string; preview: string[][]; section: Section | null;
+    };
     const attrs = {
       ...HTMLAttributes,
       "data-opaque": "",
       "data-token": tokenOf(this.options),
       class: `opaque-block opaque-${kind}`,
     };
-    if (kind === "section") return ["div", attrs, vi.editor.sectionBreak];
+    if (kind === "section") return ["div", attrs, sectionName(section)];
     if (kind === "marker") return ["div", attrs];
     const rows = preview.map((cells) => ["tr", ...cells.map((cell) => ["td", cell])]);
     return [

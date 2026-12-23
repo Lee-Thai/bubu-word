@@ -80,7 +80,7 @@ async function print(suggestedName: string | null) {
   const sheets = await layOutSheets?.();
   if (!sheets) return;
   try {
-    await printPages({ page: sheets.page, suggestedName });
+    await printPages({ page: sheets.page, sizes: sheets.sizes, suggestedName });
   } finally {
     sheets.remove();
   }

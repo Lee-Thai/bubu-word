@@ -9,6 +9,7 @@ import {
   type ImageAttrs,
   MAX_IMAGE,
 } from "../../../shared/document/images";
+import { pageAround } from "../../../shared/document/sections";
 import { paragraphStyle, useDocumentInfo } from "../../../shared/state/documentInfo";
 import { validFloat } from "../floats/valid";
 import { availableWidth } from "../tables/grid";
@@ -17,7 +18,8 @@ import { fitted, NO_CROP, type Size, WHOLE } from "./geometry";
 
 /** The room for a picture at a place: between the margins, or inside the table cell. */
 export function roomAt($pos: ResolvedPos): Size {
-  const { page, styles } = useDocumentInfo.getState();
+  const { page: current, styles } = useDocumentInfo.getState();
+  const page = pageAround($pos) ?? current;
   const attrs = $pos.parent.attrs;
   const style = paragraphStyle(styles, attrs.style)?.paragraph;
   const indent = (side: "indentLeft" | "indentRight") =>

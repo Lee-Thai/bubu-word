@@ -4,11 +4,23 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Flow {
+    /// In the order of the document. The first one starts with the first block.
+    pub sections: Vec<Section>,
+    pub blocks: Vec<Block>,
+}
+
+/// Blocks on pages of the same kind.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Section {
+    /// Index of its first block.
+    pub start: usize,
+    /// It goes on below the section before, on the same page.
+    pub continuous: bool,
     /// Room for text on the first page, which can have a taller header.
     pub first_height: f64,
     /// Room for text on all other pages.
     pub height: f64,
-    pub blocks: Vec<Block>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

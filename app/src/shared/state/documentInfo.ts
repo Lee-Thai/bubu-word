@@ -5,6 +5,7 @@ import type {
   HeaderFooter,
   NumberingDef,
   PageSetup,
+  Section,
   TableStyle,
 } from "../../ipc/types";
 
@@ -14,7 +15,14 @@ interface DocumentInfo {
   styles: DocxStyle[];
   tableStyles: TableStyle[];
   numbering: NumberingDef[];
-  /** Page and headers belong to the editor content, which keeps them up to date here. */
+  /**
+   * All sections, with only the headers they have themselves. They belong to the editor
+   * content, which keeps them up to date here.
+   */
+  sections: Section[];
+  /** Index of the section with the cursor, or of the one whose header is being edited. */
+  section: number;
+  /** Paper of that section, and all headers that it shows. */
   page: PageSetup | null;
   headers: HeaderFooter[];
   evenAndOdd: boolean;
@@ -31,13 +39,19 @@ export const useDocumentInfo = create<DocumentInfo>((set, get) => ({
   styles: [],
   tableStyles: [],
   numbering: [],
+  sections: [],
+  section: 0,
   page: null,
   headers: [],
   evenAndOdd: false,
   tablesOutdented: false,
   defaultTab: 720,
   spacingAdded: false,
-  load: ({ blocks: _, ...info }) => set({ token: crypto.randomUUID(), ...info }),
+  load: ({ blocks, page, headers, ...info }) => {
+    const inner = blocks.flatMap((b) => (b.type === "opaque" && b.section ? [b.section] : []));
+    const sections = [...inner, { page, headers }];
+    set({ token: crypto.randomUUID(), ...info, sections, section: 0, ...sections[0] });
+  },
   addNumbering: (def) => {
     const { numbering } = get();
     const numId = Math.max(0, ...numbering.map((n) => n.numId)) + 1;

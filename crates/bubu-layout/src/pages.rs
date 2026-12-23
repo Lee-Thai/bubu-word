@@ -18,10 +18,16 @@ pub struct Start {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Page {
     pub start: Start,
+    /// Index of the section that says how the page looks: the one of its first block.
+    pub section: usize,
+    /// The first page of that section.
+    pub first: bool,
     /// From the top of the page to the end of the last line on it.
     pub used: f64,
     /// Height of the rows that repeat above the first one.
     pub header: f64,
+    /// Space above the first line that counts here, as it starts a section.
+    pub above: f64,
     /// The first row has another part on the page before.
     pub divided: bool,
     /// Cells with text that moves here from the page before, one by one. Without any, there
@@ -62,6 +68,7 @@ struct Break {
 }
 
 struct Pages<'a> {
+    flow: &'a Flow,
     pieces: Vec<Piece>,
     /// Same indexes as `blocks`.
     tables: Vec<Option<Rows<'a>>>,
@@ -73,26 +80,39 @@ pub fn paginate(flow: &Flow) -> Vec<Page> {
         &Block::Paragraph(_) => None,
         Block::Table(table) => Some(Rows::new(table)),
     };
+    let mut found = pieces(&flow.blocks).0;
+    for section in flow
+        .sections
+        .iter()
+        .filter(|s| !s.continuous && s.start > 0)
+    {
+        // Nothing is kept together with what is in another section.
+        if let Some(first) = found.iter_mut().find(|p| p.at.block >= section.start) {
+            first.must_start = true;
+        }
+    }
     let doc = Pages {
-        pieces: pieces(&flow.blocks).0,
+        flow,
+        pieces: found,
         tables: flow.blocks.iter().map(rows).collect(),
     };
     let mut pages = Vec::new();
     let mut at = Break::default();
     loop {
-        let room = match pages.len() {
-            0 => flow.first_height,
-            _ => flow.height,
-        };
+        let (section, first, room) = doc.section(&at);
         let header = doc.header(&at, room);
         let start = doc.pieces.get(at.piece).map(|p| p.at);
         let cuts = doc.cuts(&at, header);
         let divided = at.divided;
-        let next = doc.fill(at, pages.len(), header, room);
+        let above = doc.above(&at, first);
+        let next = doc.fill(at, pages.len(), header, above, room);
         pages.push(Page {
             start: start.unwrap_or(Start { block: 0, line: 0 }),
+            section,
+            first,
             used: next.y,
             header,
+            above,
             divided,
             cuts,
         });
@@ -104,10 +124,53 @@ pub fn paginate(flow: &Flow) -> Vec<Page> {
 }
 
 impl<'a> Pages<'a> {
+    /// The section of a page that starts at a break, whether this is its first page, and
+    /// the room for text.
+    fn section(&self, at: &Break) -> (usize, bool, f64) {
+        let piece = at.piece;
+        let sections = &self.flow.sections;
+        let block = self.pieces.get(piece).map_or(0, |p| p.at.block);
+        let index = sections.iter().rposition(|s| s.start <= block);
+        let Some(index) = index else {
+            return (0, piece == 0 && !at.divided, f64::INFINITY);
+        };
+        let section = &sections[index];
+        let before = piece.checked_sub(1).map(|p| self.pieces[p].at.block);
+        let first = !at.divided && before.is_none_or(|block| block < section.start);
+        let room = if first {
+            section.first_height
+        } else {
+            section.height
+        };
+        (index, first, room)
+    }
+
     /// The table and row of a piece.
     fn row(&self, piece: usize) -> Option<(&Rows<'a>, usize)> {
         let at = self.pieces.get(piece)?.at;
         Some((self.tables[at.block].as_ref()?, at.line))
+    }
+
+    /// Space above the first line of a page. Word leaves it out, even after a page break,
+    /// but not where the document or a section starts.
+    fn above(&self, at: &Break, first: bool) -> f64 {
+        let Some(piece) = self.pieces.get(at.piece) else {
+            return 0.0;
+        };
+        if at.piece == 0 {
+            return piece.after + piece.own;
+        }
+        let starts = |s: &&crate::Section| !s.continuous && s.start <= piece.at.block;
+        let section = self
+            .flow
+            .sections
+            .iter()
+            .rfind(|s| s.start <= piece.at.block);
+        if first && section.as_ref().is_some_and(starts) && self.row(at.piece).is_none() {
+            piece.own
+        } else {
+            0.0
+        }
     }
 
     /// Height of the rows that repeat at the top of a page.
@@ -145,7 +208,7 @@ impl<'a> Pages<'a> {
     }
 
     /// Fills a page from a break on, and returns the one at its end.
-    fn fill(&self, at: Break, page: usize, header: f64, room: f64) -> Break {
+    fn fill(&self, at: Break, page: usize, header: f64, above: f64, room: f64) -> Break {
         let first = at.piece;
         let mut y = header;
         let mut open = at.open;
@@ -165,12 +228,9 @@ impl<'a> Pages<'a> {
             };
             let mut before = piece.after + piece.own;
             if i == first {
-                // Only the first page starts with space above its text. Word leaves it out
-                // everywhere else, even after a page break.
                 before = match self.row(i) {
-                    _ if first == 0 => before,
-                    Some(_) => piece.own,
-                    None => 0.0,
+                    Some(_) if first > 0 => piece.own,
+                    _ => above,
                 };
             } else {
                 if piece.must_start {

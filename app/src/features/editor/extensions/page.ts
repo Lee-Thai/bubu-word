@@ -1,13 +1,14 @@
 import { Node } from "@tiptap/core";
 import { closeHistory } from "@tiptap/pm/history";
+import type { Section } from "../../../ipc/types";
 import { fieldKind } from "../../../shared/document/headers";
-import type { Layout } from "../../../shared/state/region";
+import { sectionSpots } from "../../../shared/document/sections";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
     page: {
-      /** Changes paper, margins, headers and footers of the document. */
-      setLayout: (change: Partial<Layout>) => ReturnType;
+      /** Changes paper, margins, headers and footers. There is one entry for every section. */
+      setSections: (sections: Section[]) => ReturnType;
       /** Number of the page, or number of pages, at the cursor. */
       insertPageField: (code: "PAGE" | "NUMPAGES") => ReturnType;
     };
@@ -15,8 +16,8 @@ declare module "@tiptap/core" {
 }
 
 /**
- * The document itself. Page and headers are its attributes, so undo covers them as well.
- * Headers are edited with the same schema, and have neither.
+ * The document itself. Page and headers of the last section are its attributes, those of the
+ * others are in the breaks that end them. So undo covers them as well. Headers are edited with the same schema, and have neither.
  */
 export const PagedDocument = Node.create({
   name: "doc",
@@ -29,15 +30,20 @@ export const PagedDocument = Node.create({
   }),
 
   addCommands: () => ({
-    setLayout:
-      (change) =>
+    setSections:
+      (sections) =>
       ({ tr, dispatch }) => {
         if (!dispatch) return true;
         // A step of its own to undo, not part of what was typed before.
         closeHistory(tr);
-        for (const [name, value] of Object.entries(change)) {
-          if (value !== tr.doc.attrs[name]) tr.setDocAttribute(name, value);
-        }
+        sectionSpots(tr.doc).forEach(({ pos, page, headers }, i) => {
+          const next = sections[i];
+          if (!next || (next.page === page && next.headers === headers)) return;
+          const section: Section = { page: next.page, headers: next.headers };
+          if (pos !== null) return void tr.setNodeAttribute(pos, "section", section);
+          if (section.page !== page) tr.setDocAttribute("page", section.page);
+          if (section.headers !== headers) tr.setDocAttribute("headers", section.headers);
+        });
         return true;
       },
   }),

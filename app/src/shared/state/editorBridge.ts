@@ -6,6 +6,8 @@ import type { DocxDocument, PageSetup } from "../../ipc/types";
 export interface PrintSheets {
   /** The paper, with the margins the sheets leave to the printer. */
   page: PageSetup;
+  /** Width and height of every page, in twips. No larger than the paper. */
+  sizes: [number, number][];
   remove: () => void;
 }
 

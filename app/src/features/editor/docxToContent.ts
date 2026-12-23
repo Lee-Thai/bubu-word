@@ -56,8 +56,8 @@ function tableToNode({ props, grid, rows }: DocxTable): JSONContent {
 function blockToNode(block: DocxBlock): JSONContent {
   if (block.type === "table") return tableToNode(block);
   if (block.type === "opaque") {
-    const { kind, xml, preview } = block;
-    return { type: "opaqueBlock", attrs: { kind, xml, preview } };
+    const { kind, xml, preview, section = null } = block;
+    return { type: "opaqueBlock", attrs: { kind, xml, preview, section } };
   }
   if (block.type === "toc") {
     const { code, sdt = null, entries } = block;

@@ -16,16 +16,16 @@ use bubu_docx_model::{Block, Document};
 pub use images::Images;
 
 use crate::package::Package;
-use crate::reader::headers::read_page;
 use crate::reader::{stored_headers, stored_tocs};
-use crate::xml::{Element, Node};
+use crate::xml::Node;
 use crate::DocxError;
 
 /// What the body refers to in other parts of the package.
 struct Parts {
     pictures: images::Pictures,
     links: links::Links,
-    sections: sections::Sections,
+    /// Properties of the sections, in order. Only the text of the document has any.
+    sections: std::vec::IntoIter<String>,
     tocs: toc::Tocs,
 }
 
@@ -47,23 +47,22 @@ pub fn write_docx_with_images(
     let path = package.document_path()?;
     let mut root = package.part(&path)?.ok_or(DocxError::MissingDocumentPart)?;
     let body = root.child("w:body").ok_or(DocxError::MissingDocumentPart)?;
-    let old_page = read_page(body);
     let stored = stored_headers(&mut package, &path, body)?;
     let has_toc = doc.blocks.iter().any(|b| matches!(b, Block::Toc(_)));
     let stored_tocs = match has_toc {
         true => stored_tocs(&mut package, &path, body)?,
         false => vec![],
     };
-    let references = headers::write_headers(&mut package, &path, &root, doc, &stored, images)?;
-    for header in &stored {
-        if let Some(part) = package.part(&header.path)? {
+    let sections = headers::write_sections(&mut package, &path, &root, doc, &stored, images)?;
+    for header in stored.blocks.keys() {
+        if let Some(part) = package.part(header)? {
             headers::add_namespaces(&mut root, &part);
         }
     }
     let mut parts = Parts {
         pictures: images::Pictures::new(&mut package, &path, &root, &doc.blocks, images)?,
         links: links::Links::new(&mut package, &path, &doc.blocks)?,
-        sections: sections::Sections::new(old_page, doc.page, references),
+        sections: sections.into_iter(),
         tocs: toc::Tocs::new(doc, stored_tocs),
     };
     let body = root
@@ -75,9 +74,8 @@ pub fn write_docx_with_images(
         })
         .ok_or(DocxError::MissingDocumentPart)?;
 
-    let last_section = body.child("w:sectPr").map(Element::to_xml);
     let mut xml = body::write_blocks(&doc.blocks, &mut parts);
-    xml.push_str(&parts.sections.last(last_section));
+    xml.extend(parts.sections.last());
     body.children = vec![Node::Raw(xml)];
     package.set_part(&path, &root);
     // Raw XML came back from the editor: never save a file that cannot be opened again.

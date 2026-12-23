@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
-import type { PageSetup } from "../../../ipc/types";
-import { pagesOf } from "../../../shared/document/page";
+import type { Section } from "../../../ipc/types";
 import type { PageBox } from "../../../shared/document/pageBoxes";
+import { ownerOf } from "../../../shared/document/sections";
 import { twipsToPx } from "../../../shared/document/units";
 import type { RegionPlace } from "../../../shared/state/region";
 import { layOutTabs, pageScale, tabCss } from "../tabs/layout";
@@ -12,17 +12,15 @@ import { numberStyle } from "./numbers";
 const DELAY = 100;
 
 interface Props {
-  page: PageSetup;
+  sections: Section[];
   boxes: PageBox[];
-  evenAndOdd: boolean;
   /** Left out here, because its editor is in the same place. */
   active: RegionPlace | null;
 }
 
 /** The sheets of paper behind the text, each with a copy of its header and footer. */
-export function PageFrames({ page, boxes, evenAndOdd, active }: Props) {
+export function PageFrames({ sections, boxes, active }: Props) {
   const root = useRef<HTMLDivElement>(null);
-  const count = boxes.length;
 
   useEffect(() => {
     const area = root.current;
@@ -32,8 +30,8 @@ export function PageFrames({ page, boxes, evenAndOdd, active }: Props) {
     const copy = () => {
       timer = 0;
       for (const slot of area.querySelectorAll<HTMLElement>(".region-copy")) {
-        const { region, pages } = slot.dataset;
-        const content = copyOfRegion(region as "header", pages as "default");
+        const { region, pages, owner } = slot.dataset;
+        const content = copyOfRegion(region as "header", pages as "default", Number(owner));
         slot.replaceChildren(...(content ? [content] : []));
       }
       const scale = pageScale(area);
@@ -49,24 +47,24 @@ export function PageFrames({ page, boxes, evenAndOdd, active }: Props) {
       clearTimeout(timer);
       observer.disconnect();
     };
-  }, [count, page, evenAndOdd, active]);
+  }, [boxes, sections, active]);
 
-  const sides = {
-    left: twipsToPx(page.marginLeft + page.gutter),
-    right: twipsToPx(page.marginRight),
-  };
   return (
     <div ref={root} className="page-frames" aria-hidden>
       {boxes.map((box, index) => {
-        const pages = pagesOf(index, page, evenAndOdd);
+        const { page } = sections[box.section];
+        const { pages, left } = box;
+        const sides = { left: box.textLeft - left, right: box.right - box.textRight };
         return (
           <div
             key={index}
             className="paper"
             style={{
               top: box.top,
+              left,
+              width: box.right - left,
               height: box.bottom - box.top,
-              ...numberStyle(index, count, page),
+              ...numberStyle(box.number, boxes.length, page),
             }}
           >
             {(["header", "footer"] as const).map(
@@ -77,6 +75,7 @@ export function PageFrames({ page, boxes, evenAndOdd, active }: Props) {
                     className="region-copy"
                     data-region={region}
                     data-pages={pages}
+                    data-owner={ownerOf(sections, box.section, region, pages) ?? 0}
                     style={{
                       ...sides,
                       ...(region === "header"

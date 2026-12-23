@@ -7,7 +7,10 @@ import { showMessage } from "../../shared/state/errorDialog";
 import {
   changeLayout,
   enterRegion,
+  isLinked,
   leaveRegion,
+  linkRegion,
+  type RegionPlace,
   type RegionRef,
 } from "../../shared/state/region";
 import { LayoutIcon } from "./LayoutIcon";
@@ -42,13 +45,12 @@ function setTitlePage(titlePage: boolean, { region, pages }: RegionRef) {
 
 interface Props {
   editor: Editor;
-  active: RegionRef;
+  active: RegionPlace;
 }
 
 /** Tools for the header or footer that is being edited. */
 export function RegionTab({ editor, active }: Props) {
   const page = useDocumentInfo((s) => s.page);
-  const headers = useDocumentInfo((s) => s.headers);
   const evenAndOdd = useDocumentInfo((s) => s.evenAndOdd);
   if (!page) return null;
   const t = vi.regions;
@@ -60,7 +62,7 @@ export function RegionTab({ editor, active }: Props) {
   return (
     <>
       <RibbonGroup label={t.insert}>
-        <PageNumberButton page={page} headers={headers} />
+        <PageNumberButton />
         <div className="ribbon-column">
           <RibbonButton
             label={t.currentNumber}
@@ -97,15 +99,28 @@ export function RegionTab({ editor, active }: Props) {
         )}
       </RibbonGroup>
       <RibbonGroup label={t.options}>
-        <label className="layout-check">
-          <input
-            type="checkbox"
-            checked={page.titlePage}
-            onMouseDown={(e) => e.preventDefault()}
-            onChange={(e) => setTitlePage(e.target.checked, active)}
-          />
-          {t.firstDiffers}
-        </label>
+        <div className="ribbon-column">
+          <label className="layout-check">
+            <input
+              type="checkbox"
+              checked={page.titlePage}
+              onMouseDown={(e) => e.preventDefault()}
+              onChange={(e) => setTitlePage(e.target.checked, active)}
+            />
+            {t.firstDiffers}
+          </label>
+          {active.section > 0 && (
+            <label className="layout-check">
+              <input
+                type="checkbox"
+                checked={isLinked(active)}
+                onMouseDown={(e) => e.preventDefault()}
+                onChange={(e) => linkRegion(e.target.checked)}
+              />
+              {t.linked}
+            </label>
+          )}
+        </div>
       </RibbonGroup>
       <RibbonGroup label={t.distance}>
         <div className="ribbon-column">

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { TabAlign } from "../../ipc/types";
+import { widestPaper } from "../../shared/document/pageBoxes";
 import { twipsToPx } from "../../shared/document/units";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
@@ -20,7 +21,10 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
   const page = useDocumentInfo((s) => s.page);
   const zoom = useUi((s) => s.zoom);
   const editor = useEditorBridge((s) => s.editor);
-  const area = useTextArea(editor, page);
+  const widest = useDocumentInfo((s) => (s.sections.length > 0 ? widestPaper(s.sections) : 0));
+  const area = useTextArea(editor, page, widest);
+  /** From the edge of the widest page to that of the one with the cursor. */
+  const inset = page ? twipsToPx((widest - page.width) / 2) * zoom : 0;
   const [newTab, setNewTab] = useState(0);
   const strip = useRef<HTMLDivElement>(null);
 
@@ -32,7 +36,7 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
       const paper = area.querySelector(".page");
       if (!paper || !strip.current) return;
       const left = paper.getBoundingClientRect().left - area.getBoundingClientRect().left;
-      strip.current.style.transform = `translateX(${left}px)`;
+      strip.current.style.transform = `translateX(${left + inset}px)`;
     };
     follow();
     area.addEventListener("scroll", follow);
@@ -42,7 +46,7 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
       area.removeEventListener("scroll", follow);
       observer.disconnect();
     };
-  }, [canvas, page, zoom]);
+  }, [canvas, page, zoom, inset]);
 
   if (!page || !area) return <div className="ruler" />;
   const width = twipsToPx(page.width) * zoom;

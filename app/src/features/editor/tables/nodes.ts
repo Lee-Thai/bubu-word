@@ -1,4 +1,5 @@
 import { mergeAttributes, Node } from "@tiptap/core";
+import type { Node as PmNode } from "@tiptap/pm/model";
 import { tableStyle } from "../../../shared/document/tables";
 import { twipsToPx } from "../../../shared/document/units";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
@@ -32,6 +33,17 @@ function parseOwn(element: HTMLElement): Record<string, unknown> | null {
 
 const span = (value: string | null) => Math.min(Math.max(Number(value) || 1, 1), 63);
 
+/** Where a table stands between the margins, in CSS pixels. The indent only counts on the left. */
+export function tablePlace(table: PmNode) {
+  const { grid, align, indent } = table.attrs;
+  const outdent = useDocumentInfo.getState().tablesOutdented ? cellMargins(table).left : 0;
+  return {
+    align: align as string | null,
+    indent: twipsToPx((indent ?? 0) - outdent),
+    width: twipsToPx((grid as number[]).reduce((sum, w) => sum + w, 0)),
+  };
+}
+
 /** Widths live in the grid of the table, as in .docx, and not in the cells. */
 export const TableNode = Node.create({
   name: "table",
@@ -55,16 +67,12 @@ export const TableNode = Node.create({
   ],
 
   renderHTML({ node, HTMLAttributes }) {
-    const { grid, align, indent, style } = node.attrs;
-    const css: Record<string, string> = {
-      width: `${twipsToPx((grid as number[]).reduce((sum, w) => sum + w, 0))}px`,
-    };
+    const { grid, style } = node.attrs;
+    const { align, indent, width } = tablePlace(node);
+    const css: Record<string, string> = { width: `${width}px` };
     if (align === "center" || align === "right") css["margin-left"] = "auto";
     if (align === "center") css["margin-right"] = "auto";
-    if (!css["margin-left"]) {
-      const outdent = useDocumentInfo.getState().tablesOutdented ? cellMargins(node).left : 0;
-      css["margin-left"] = `${twipsToPx((indent ?? 0) - outdent)}px`;
-    }
+    css["margin-left"] ??= `${indent}px`;
     const own: Record<string, string> = { "data-t": ownData(node.attrs), style: cssText(css) };
     const styleId = tableStyle(style)?.id;
     if (styleId) own["data-table-style"] = styleId;

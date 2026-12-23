@@ -1,7 +1,7 @@
 //! Tables that go over the end of a page. What is expected here is what Word 16 for Mac did
 //! with the same tables: A4 with margins of an inch, Times New Roman 12 and lines of 1pt.
 
-use bubu_layout::{paginate, Block, Cell, Flow, Page, Paragraph, Row, Table};
+use bubu_layout::{paginate, Block, Cell, Flow, Page, Paragraph, Row, Section, Table};
 
 const LINE: f64 = 13.8;
 /// Half of the lines around the table.
@@ -78,8 +78,11 @@ fn below(lines: usize, rows: Vec<Row>) -> Vec<Page> {
         below: EDGE,
     }));
     paginate(&Flow {
-        first_height: ROOM,
-        height: ROOM,
+        sections: vec![Section {
+            first_height: ROOM,
+            height: ROOM,
+            ..Section::default()
+        }],
         blocks,
     })
 }
@@ -302,8 +305,11 @@ fn many_small_tables_add_up_to_their_real_height() {
     });
     let blocks = std::iter::repeat_n([table, Block::Paragraph(text(1))], 5);
     let pages = paginate(&Flow {
-        first_height: ROOM,
-        height: ROOM,
+        sections: vec![Section {
+            first_height: ROOM,
+            height: ROOM,
+            ..Section::default()
+        }],
         blocks: blocks.flatten().collect(),
     });
     assert_eq!(pages.len(), 1);

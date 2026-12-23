@@ -123,7 +123,11 @@ const same = (a: TabLook, b: TabLook) =>
 function place({ paragraph, tabs, stops, start, left, indent, aligned }: Line, scale: number) {
   const changed: Tab[] = [];
   // Padding of a paragraph is only above and below the text.
-  const { left: edge, width } = paragraph.getBoundingClientRect();
+  const { left: outer, width: whole } = paragraph.getBoundingClientRect();
+  // The border is what the section leaves free at the sides. See `pages/sides.ts`.
+  const { borderLeftWidth, borderRightWidth } = getComputedStyle(paragraph);
+  const [side, other] = [borderLeftWidth, borderRightWidth].map((w) => (parseFloat(w) || 0) * scale);
+  const [edge, width] = [outer + side, whole - side - other];
   const firstLine = start.getBoundingClientRect();
   let before: { rect: DOMRect; end: number } | null = null;
   for (const tab of tabs) {

@@ -25,3 +25,7 @@ export function selectedNodes(
 /** Only the text of the document has pages, not a header or a table in it. */
 export const canBreakPage = (state: EditorState) =>
   state.doc.attrs.page !== null && !isInTable(state);
+
+/** A section ends between two paragraphs, so not in a table of contents either. */
+export const canBreakSection = (state: EditorState) =>
+  canBreakPage(state) && state.selection.$from.depth <= 1;

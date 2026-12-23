@@ -13,14 +13,13 @@ const HANDLES = 8;
  */
 export function textAreas(
   { pages, boxes }: Pick<Layout, "pages" | "boxes">,
-  width: number,
   floats: Area[] = [],
 ): string {
   const isCut = (index: number) => (pages[index]?.cuts.length ?? 0) > 0;
-  const areas = boxes.map(({ textTop, textBottom }, i) => {
+  const areas = boxes.map(({ left, right, textTop, textBottom }, i) => {
     const top = isCut(i) ? cutLines({ pages, boxes }, i).start : textTop - BLEED;
     const bottom = isCut(i + 1) ? cutLines({ pages, boxes }, i + 1).end : textBottom + BLEED;
-    return `M0 ${top}H${width}V${bottom}H0Z`;
+    return `M${left} ${top}H${right}V${bottom}H${left}Z`;
   });
   for (const { left, top, right, bottom } of floats) {
     if (bottom <= top) continue;

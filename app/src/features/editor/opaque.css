@@ -1,0 +1,79 @@
+/* Parts of a document that are kept but not edited. */
+.opaque-block table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.opaque-block td {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  vertical-align: top;
+}
+
+.opaque-block.opaque-other td {
+  border: 0;
+}
+
+/* Only marks a place, and takes no room. */
+.opaque-section {
+  position: relative;
+  height: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.opaque-section::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  border-top: 1px dashed var(--color-border-strong);
+}
+
+/* In the margin, as lines of text may be right above and below the break. */
+.opaque-section span {
+  position: absolute;
+  top: 0;
+  right: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 2px var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-subtle);
+  color: var(--color-text-subtle);
+  font: var(--font-size-xs) / 1.2 sans-serif;
+  text-indent: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.opaque-section.ProseMirror-selectednode {
+  outline: none;
+}
+
+.opaque-section.ProseMirror-selectednode::before,
+.opaque-section.ProseMirror-selectednode span {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+}
+
+.opaque-inline {
+  background: var(--color-surface-muted);
+  border-radius: var(--radius-sm);
+}
+
+.opaque-inline.opaque-marker {
+  background: none;
+}
+
+.opaque-inline.opaque-link {
+  background: none;
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.opaque-inline.opaque-note {
+  background: none;
+  vertical-align: super;
+}

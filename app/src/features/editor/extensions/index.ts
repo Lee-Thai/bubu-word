@@ -19,6 +19,7 @@ import { PageBreaks } from "../pages/plugin";
 import { Toc } from "../toc/node";
 import { RegionKeys } from "./region";
 import { DocUnderline, RunStyle } from "./runStyle";
+import { Sections } from "./sections";
 import { SharedSpacing } from "./spacing";
 
 /** Schema and behavior of the document editor. Only what .docx can store is enabled. */
@@ -48,6 +49,7 @@ export const documentExtensions = [
   RunStyle,
   Link,
   PageBreak,
+  Sections,
   JoinedBorders,
   SharedSpacing,
   Tabs,

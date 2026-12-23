@@ -57,16 +57,18 @@ export function measureParagraph(
   const rect = dom.getBoundingClientRect();
   const divided = isDivided(rect.top, rect.bottom);
   const height = rect.height / scale - above - below;
+  // Sections with smaller pages leave some room free at the sides.
+  const width = rect.width / scale - px(css.borderLeftWidth) - px(css.borderRightWidth);
 
   let lines = known.get(node);
   const outdated =
     !lines ||
-    Math.abs(lines.width - rect.width / scale) > 0.01 ||
+    Math.abs(lines.width - width) > 0.01 ||
     (!divided && (lines.height === null || Math.abs(lines.height - height) > 0.05));
   if (outdated) {
     const parts = measureLines(dom, scale);
     lines = {
-      width: rect.width / scale,
+      width,
       height: divided ? null : height,
       parts: divided ? parts : fitLines(parts, height),
     };

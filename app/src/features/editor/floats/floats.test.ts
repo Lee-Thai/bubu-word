@@ -68,11 +68,13 @@ function laidOut(...blocks: DocxBlock[]) {
   page.getBoundingClientRect = rect(0, 0, 794, 2010);
   view.dom.getBoundingClientRect = rect(0, 0, 794, 2010);
   Object.defineProperty(view.dom, "offsetWidth", { value: 794 });
-  const boxes = [0, 1010].map((top) => ({
+  const boxes = [0, 1010].map((top, i) => ({
     top, bottom: top + 1000, textTop: top + 96, textBottom: top + 904,
+    left: 0, right: 794, textLeft: 96, textRight: 698,
+    section: 0, number: i + 1, pages: "default" as const,
   }));
   setPaper(view, () => ({
-    setup: testDocument([]).page, boxes, starts: boxes.map((b) => b.textTop), first: 0,
+    boxes, starts: boxes.map((b) => b.textTop),
   }));
   view.dom.querySelectorAll("p").forEach((p, i) => {
     p.getBoundingClientRect = rect(96, i === 0 ? 96 : 1106, 602, 20);
@@ -275,22 +277,22 @@ it("copies tables without free pictures and headers with them", () => {
   view.dispatch(view.state.tr.setSelection(NodeSelection.create(view.state.doc, 2)));
   expect(copyOf(view.dom).querySelectorAll(".float-anchor")).toHaveLength(1);
   expect(copyOf(view.dom).querySelectorAll(".doc-image")).toHaveLength(0);
-  document.body.innerHTML = '<div class="region" data-region="header" data-pages="default"></div>';
+  document.body.innerHTML = '<div class="region" data-region="header" data-pages="default" data-owner="1"></div>';
   const content = document.createElement("div");
   content.className = "doc-content";
   content.append(view.dom.cloneNode(true));
   document.body.firstElementChild!.append(content);
-  const region = copyOfRegion("header", "default")!;
+  const region = copyOfRegion("header", "default", 1)!;
   expect(region.querySelectorAll(".doc-image")).toHaveLength(1);
   expect(region.querySelectorAll(".selected")).toHaveLength(0);
 });
 
 it("shows pictures outside of the text", () => {
-  const box = { top: 0, bottom: 1000, textTop: 96, textBottom: 904 };
+  const box = { left: 0, right: 794, top: 0, bottom: 1000, textTop: 96, textBottom: 904 } as never;
   const pages = [{ start: 0, end: 500, header: 0, cuts: [] }] as never;
   const float = { left: 10, top: 20, right: 60, bottom: 70 };
   const gone = { left: 10, top: 20, right: 60, bottom: 20 };
-  const path = textAreas({ pages, boxes: [box] }, 794, [float, gone]);
+  const path = textAreas({ pages, boxes: [box] }, [float, gone]);
   expect(path).toContain("M2 12H68V78H2Z");
   expect(path.match(/M2 12/g)).toHaveLength(1);
 });
