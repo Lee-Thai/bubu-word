@@ -1,21 +1,20 @@
 import type { Node } from "@tiptap/pm/model";
 import type { FlowPage } from "../../../ipc/layout";
 import type { PageBox } from "../../../shared/document/pageBoxes";
+import { floatOf } from "../floats/box";
 import type { Spot } from "./blocks";
 import { addCellBreaks } from "./cellBreaks";
 import type { Hole, MeasuredFlow } from "./flow";
 
 const isBreak = (node: Node) => node.type.name === "hardBreak" || node.type.name === "pageBreak";
 
-/** A picture that stands freely on the page takes no room in the line. */
-const isFloat = (node: Node) => node.type.name === "image" && !!node.attrs.float;
-
 /** Offsets in a paragraph of the breaks, or of its end, that have a line for themselves. */
 export function blankLines(paragraph: Node): number[] {
   const found: number[] = [];
   let last: Node | null = null;
   paragraph.forEach((node, offset) => {
-    if (isFloat(node)) return;
+    // What stands freely on the page takes no room in the line.
+    if (floatOf(node)) return;
     if (isBreak(node) && (!last || isBreak(last))) found.push(offset);
     last = node;
   });

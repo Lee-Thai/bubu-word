@@ -4,7 +4,7 @@ import type { EditorView } from "@tiptap/pm/view";
 import type { FloatPlace, FloatPosition } from "../../../ipc/types";
 import { EMU_PER_PX, type ImageAttrs } from "../../../shared/document/images";
 import type { Handle, Size } from "../images/geometry";
-import { imageViewOf } from "../images/view";
+import { floatOf, floatViewOf, placeFloat } from "./box";
 import { type Paper, paperOf } from "./paper";
 import { firstPageOf, lineOf, originOf } from "./surroundings";
 
@@ -20,7 +20,8 @@ const MOST = 2 ** 32 - 1;
 export function orderBeyond(doc: Node, side: "top" | "bottom"): number {
   const orders: number[] = [];
   doc.descendants((node) => {
-    if (node.type.name === "image" && node.attrs.float) orders.push(node.attrs.float.order);
+    const attrs = floatOf(node);
+    if (attrs) orders.push(attrs.float.order);
   });
   if (orders.length === 0) return FIRST_ORDER;
   return side === "top"
@@ -118,13 +119,13 @@ export function moveFloat(view: EditorView, pos: number, x: number, y: number, f
   } else {
     tr.setNodeMarkup(pos, undefined, { ...attrs, float });
   }
-  const level = imageViewOf(view.nodeDOM(pos))?.box.style.zIndex;
+  const level = floatViewOf(view.nodeDOM(pos))?.box.style.zIndex;
   view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, at)));
 
   // The next layout does this, too, but long documents take a moment.
-  const image = imageViewOf(view.nodeDOM(at));
+  const image = floatViewOf(view.nodeDOM(at));
   const area = { left, top, right: left + width, bottom: top + height };
-  if (image) image.place(area, paper.area(image.dom.getBoundingClientRect()), page, Number(level) || 0);
+  if (image) placeFloat(image, area, paper.area(image.dom.getBoundingClientRect()), page, Number(level) || 0);
 }
 
 /** How far the top left corner moves when a handle on its side is dragged. */

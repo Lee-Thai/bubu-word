@@ -63,10 +63,11 @@ async function reset(view: EditorView) {
   }
 }
 
-/** Puts the cursor behind a selected picture, so typing does not replace it. */
+/** Puts the cursor behind a selected picture or drawing, so typing does not replace it. */
 function leaveImage(view: EditorView): boolean {
-  const selection = selectedImage(view);
-  if (!selection) return false;
+  const { selection } = view.state;
+  if (!(selection instanceof NodeSelection)) return false;
+  if (!["image", "drawing"].includes(selection.node.type.name)) return false;
   view.dispatch(view.state.tr.setSelection(TextSelection.create(view.state.doc, selection.to)));
   return true;
 }
@@ -103,9 +104,8 @@ const imagePlugin = () =>
       },
       handlePaste: handlePicturePaste,
       handleKeyDown(view, event) {
-        const format = imageFormat(view.state);
-        if (!format || event.isComposing) return false;
-        if (format.cropping && (event.key === "Enter" || event.key === "Escape")) {
+        if (event.isComposing) return false;
+        if (imageFormat(view.state)?.cropping && (event.key === "Enter" || event.key === "Escape")) {
           view.dispatch(view.state.tr.setMeta(cropKey, null));
           return true;
         }

@@ -2,18 +2,19 @@ import { Node } from "@tiptap/core";
 import { vi } from "../../../shared/i18n/vi";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 
-interface Options {
+export interface Scoped {
   /** Which header or footer, or nothing for the text of the document. */
   scope: string;
 }
 
 /** Raw XML refers to its part of the file, so it only fits there. */
-const tokenOf = ({ scope }: Options) => useDocumentInfo.getState().token + scope;
+export const tokenOf = ({ scope }: Scoped) => useDocumentInfo.getState().token + scope;
 
-const ownOnly = (options: Options) => (el: HTMLElement | string) =>
+export const ownOnly = (options: Scoped) => (el: HTMLElement | string) =>
   (el as HTMLElement).getAttribute("data-token") === tokenOf(options) ? null : false;
 
-const json = (name: string, fallback: unknown) => ({
+/** Kept as JSON in the clipboard. */
+export const attribute = (name: string, fallback: unknown) => ({
   default: fallback,
   parseHTML: (el: HTMLElement) => JSON.parse(el.getAttribute(`data-${name}`) ?? "null"),
   renderHTML: (attrs: Record<string, unknown>) => ({
@@ -22,7 +23,7 @@ const json = (name: string, fallback: unknown) => ({
 });
 
 /** A table or other block the editor shows but cannot change yet. */
-export const OpaqueBlock = Node.create<Options>({
+export const OpaqueBlock = Node.create<Scoped>({
   name: "opaqueBlock",
   group: "block",
   atom: true,
@@ -31,7 +32,7 @@ export const OpaqueBlock = Node.create<Options>({
   addOptions: () => ({ scope: "" }),
 
   addAttributes() {
-    return { kind: json("kind", "other"), xml: json("xml", ""), preview: json("preview", []) };
+    return { kind: attribute("kind", "other"), xml: attribute("xml", ""), preview: attribute("preview", []) };
   },
 
   parseHTML() {
@@ -58,7 +59,7 @@ export const OpaqueBlock = Node.create<Options>({
 });
 
 /** Images, links, fields and other inline content kept as it is. */
-export const OpaqueInline = Node.create<Options>({
+export const OpaqueInline = Node.create<Scoped>({
   name: "opaqueInline",
   group: "inline",
   inline: true,
@@ -68,7 +69,7 @@ export const OpaqueInline = Node.create<Options>({
   addOptions: () => ({ scope: "" }),
 
   addAttributes() {
-    return { kind: json("kind", "other"), xml: json("xml", ""), text: json("text", "") };
+    return { kind: attribute("kind", "other"), xml: attribute("xml", ""), text: attribute("text", "") };
   },
 
   parseHTML() {

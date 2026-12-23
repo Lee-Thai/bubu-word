@@ -8,8 +8,9 @@ import {
 } from "../../../shared/document/images";
 import { fitted } from "../images/geometry";
 import { roomAt } from "../images/insert";
-import { imageViewOf } from "../images/view";
 import { arrangeFloats, floatsIn } from "./arrange";
+import { besideText } from "./besideText";
+import { floatOf, floatViewOf } from "./box";
 import { moveFloat, orderBeyond, positionsAt } from "./move";
 import { paperOf } from "./paper";
 
@@ -60,7 +61,7 @@ function nudge(view: EditorView, event: KeyboardEvent): boolean {
   if (!arrow || event.metaKey || event.ctrlKey || event.altKey) return false;
   if (!(selection instanceof NodeSelection) || !isFloat(selection.node)) return false;
   if (imageFormat(view.state)?.cropping) return false;
-  const at = imageViewOf(view.nodeDOM(selection.from))?.at;
+  const at = floatViewOf(view.nodeDOM(selection.from))?.at;
   const step = event.shiftKey ? LONG_STEP : STEP;
   if (at) moveFloat(view, selection.from, at.x + arrow[0] * step, at.y + arrow[1] * step, false);
   return true;
@@ -77,7 +78,7 @@ function skipPlaces(view: EditorView, event: KeyboardEvent) {
   const isArrow = event.key.startsWith("Arrow");
   if (!(selection instanceof TextSelection) || (!selection.empty && !(isArrow && event.shiftKey))) return;
   let { $head } = selection;
-  while (isFloat(back ? $head.nodeBefore : $head.nodeAfter)) {
+  while (floatOf(back ? $head.nodeBefore : $head.nodeAfter)) {
     $head = doc.resolve($head.pos + (back ? -1 : 1));
   }
   if ($head.pos === selection.head) return;
@@ -140,6 +141,7 @@ export const Floats = Extension.create({
   },
 
   addProseMirrorPlugins: () => [
+    besideText(),
     new Plugin({
       view: () => ({
         update(view, before) {

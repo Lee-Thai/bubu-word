@@ -91,7 +91,7 @@ export function measureLines(paragraph: HTMLElement, scale: number): number[][] 
         if (rects.length > 0) addText(rects, aroundOf(node, around));
         else if (shown && (!line || broken)) add(0, base.lineHeight, 0, 0, base.lineHeight);
         broken = shown;
-      } else if (node.matches("img")) {
+      } else if (node.matches("img, .doc-shape")) {
         const rect = node.getBoundingClientRect();
         const bottom = rect.bottom / scale + BELOW * fontSize;
         add(rect.top / scale, bottom, rect.left / scale, rect.right / scale, base.lineHeight);

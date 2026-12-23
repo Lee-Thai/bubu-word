@@ -1,11 +1,11 @@
 import type { Node } from "@tiptap/pm/model";
 import { NodeSelection } from "@tiptap/pm/state";
 import type { Decoration, EditorView, NodeView } from "@tiptap/pm/view";
-import type { Area } from "../../../ipc/layout";
 import { EMU_PER_PX, type ImageAttrs } from "../../../shared/document/images";
 import { vi } from "../../../shared/i18n/vi";
 import { useUi } from "../../../shared/state/ui";
 import { trackDrag } from "../dragging";
+import { type FloatView, holds, registerFloat } from "../floats/box";
 import { dragFloat } from "../floats/drag";
 import { cornerShift, moveFloat, shifted } from "../floats/move";
 import { focusInPlace } from "../focusInPlace";
@@ -17,9 +17,6 @@ const percent = (part: number) => `${(part * 100) / WHOLE}%`;
 
 type Shape = Pick<ImageAttrs, "width" | "height" | "crop">;
 
-/** Handles are drawn a little outside of the picture. */
-const HANDLE_ROOM = 8;
-
 function element(className: string, ...children: HTMLElement[]) {
   const el = document.createElement("span");
   el.className = className;
@@ -27,13 +24,8 @@ function element(className: string, ...children: HTMLElement[]) {
   return el;
 }
 
-const views = new WeakMap<object, ImageView>();
-
-export const imageViewOf = (dom: unknown) =>
-  typeof dom === "object" && dom ? views.get(dom) : undefined;
-
 /** A picture in the page, with handles while it is selected. */
-export class ImageView implements NodeView {
+export class ImageView implements NodeView, FloatView {
   /** The picture itself, or for a free one only its place in the text. */
   dom: HTMLElement;
   readonly box: HTMLElement;
@@ -75,8 +67,8 @@ export class ImageView implements NodeView {
         event.stopPropagation();
         useUi.getState().setTab("image");
       });
+      registerFloat(this);
     }
-    views.set(this.dom, this);
     this.load();
     this.update(node, decorations);
   }
@@ -102,20 +94,6 @@ export class ImageView implements NodeView {
     return el;
   }
 
-  /** Puts a free picture on its page, from the place it has in the text. */
-  place(to: Area, anchor: Area, page: Area, level: number) {
-    this.at = { x: to.left, y: to.top };
-    const { style } = this.box;
-    style.left = `${to.left - anchor.left}px`;
-    style.top = `${to.top - anchor.top}px`;
-    style.zIndex = `${level}`;
-    // The paper ends there, but the handles are always complete.
-    const sides = [page.top - to.top, to.right - page.right, to.bottom - page.bottom, page.left - to.left];
-    const cut = sides.map((side) => (side > 0 ? `${side}px` : `${-HANDLE_ROOM}px`));
-    style.clipPath = sides.some((side) => side > 0) ? `inset(${cut.join(" ")})` : "";
-    style.visibility = "";
-  }
-
   /** Selects a free picture, and moves it along with the mouse. */
   grab(event: MouseEvent) {
     const pos = this.getPos();
@@ -131,6 +109,10 @@ export class ImageView implements NodeView {
       if (now === undefined || !this.at) return;
       moveFloat(this.view, now, this.at.x + dx, this.at.y + dy, true);
     });
+  }
+
+  isAt(x: number, y: number) {
+    return holds(this.box.getBoundingClientRect(), x, y);
   }
 
   private drag(handle: Handle, start: MouseEvent) {

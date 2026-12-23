@@ -110,7 +110,7 @@ impl Walker<'_> {
     }
 
     fn run(&mut self, r: &Element, link: Option<&Link>, out: &mut Vec<Inline>) -> Option<()> {
-        let props = read_run_props(r.child("w:rPr"), self.context.fonts);
+        let props = read_run_props(r.child("w:rPr"), self.context.theme);
         for part in r.elements() {
             if self.ended() {
                 return None;
@@ -278,7 +278,7 @@ pub fn read_toc(elements: &[&Element], context: &Context) -> Option<Found> {
         }
         link_all(&mut content);
         toc.entries.push(Paragraph {
-            props: read_paragraph_props(props, context.fonts),
+            props: read_paragraph_props(props, context.theme),
             content,
         });
         xml.push_str(&p.to_xml());

@@ -18,7 +18,7 @@ Chữ và định dạng, kiểu, đoạn, danh sách và đánh số, bảng (g
 - Phông TCVN3 (`.VnTime`) và VNI: giữ nguyên chữ và tên phông, không chuyển sang Unicode.
 
 ## Hiển thị
-Hình vẽ và khung chữ được chuyển sang `.docx` và giữ khi lưu, nhưng trình soạn thảo vẫn hiện "[Hình ảnh]" như với file `.docx` (xem 0013).
+Hình vẽ và khung chữ được chuyển sang `.docx`, hiện như với file `.docx` (xem 0015).
 
 ## Kiểm chứng
 - File do Word ghi: so với bản Word tự chuyển sang `.docx`, các phần đầu trang, khổ giấy, đánh số giống hệt; chỗ khác còn lại là cách ghi (định dạng nằm trong kiểu bảng hay ghi thẳng).

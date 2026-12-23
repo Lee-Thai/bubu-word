@@ -9,7 +9,7 @@ use super::field::{read_complex, read_simple};
 use super::props::{read_paragraph_props, read_run_props};
 use super::table::read_table;
 use super::toc::{read_toc, toc_container};
-use super::Context;
+use super::{shapes, Context};
 use crate::picture::Picture;
 use crate::xml::{Element, Node};
 
@@ -116,7 +116,7 @@ fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
         }
         match e.name.as_str() {
             "w:pPr" | "w:proofErr" => {}
-            "w:r" => match read_complex(&p.children[index..], context.fonts) {
+            "w:r" => match read_complex(&p.children[index..], context.theme) {
                 Some((field, length)) => {
                     content.push(Inline::Field(field));
                     skip = index + length;
@@ -131,7 +131,7 @@ fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
                     }
                 }
                 if name == "w:fldSimple" {
-                    if let Some(field) = read_simple(e, context.fonts) {
+                    if let Some(field) = read_simple(e, context.theme) {
                         content.push(Inline::Field(field));
                         continue;
                     }
@@ -149,12 +149,13 @@ fn read_paragraph(p: &Element, context: &Context) -> Paragraph {
                     kind,
                     xml: e.to_xml(),
                     text,
+                    drawing: None,
                 }));
             }
         }
     }
     Paragraph {
-        props: read_paragraph_props(p.child("w:pPr"), context.fonts),
+        props: read_paragraph_props(p.child("w:pPr"), context.theme),
         content,
     }
 }
@@ -202,7 +203,7 @@ fn read_link(e: &Element, context: &Context) -> Option<Vec<Run>> {
 /// Reads a run. Children the editor cannot handle become opaque runs of their own.
 fn read_run(r: &Element, context: &Context, out: &mut Vec<Inline>) {
     let rpr = r.child("w:rPr");
-    let props = read_run_props(rpr, context.fonts);
+    let props = read_run_props(rpr, context.theme);
     for e in r.elements() {
         let line_break = matches!(e.attr("w:type"), None | Some("textWrapping"));
         match e.name.as_str() {
@@ -243,6 +244,7 @@ fn read_run(r: &Element, context: &Context, out: &mut Vec<Inline>) {
                     kind,
                     xml: run.to_xml(),
                     text: String::new(),
+                    drawing: shapes::read(&run, context).map(Box::new),
                 }));
             }
         }

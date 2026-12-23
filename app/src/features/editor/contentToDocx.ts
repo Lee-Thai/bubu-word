@@ -2,6 +2,7 @@ import type { JSONContent } from "@tiptap/react";
 import type {
   CellProps,
   DocxBlock,
+  DocxDrawing,
   DocxImage,
   DocxInline,
   DocxLink,
@@ -29,6 +30,12 @@ function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
     if (node.type === "opaqueInline") {
       const { kind, xml, text } = node.attrs as { kind: never; xml: string; text: string };
       out.push({ type: "opaque", kind, xml, text });
+      lastKey = "";
+      continue;
+    }
+    if (node.type === "drawing") {
+      const { xml, drawing } = node.attrs as { xml: string; drawing: DocxDrawing };
+      out.push({ type: "opaque", kind: "image", xml, text: "", drawing });
       lastKey = "";
       continue;
     }

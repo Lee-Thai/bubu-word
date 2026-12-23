@@ -1,9 +1,6 @@
 import type { EditorView } from "@tiptap/pm/view";
-import type { ImageView } from "../images/view";
 import { floatsIn } from "./arrange";
-
-const holds = ({ left, top, right, bottom }: DOMRect, x: number, y: number) =>
-  x >= left && x <= right && y >= top && y <= bottom;
+import { type FloatView, holds } from "./box";
 
 /** Whether a letter is at a point of the window. */
 function isText(x: number, y: number): boolean {
@@ -19,12 +16,12 @@ function isText(x: number, y: number): boolean {
  * The picture behind the text at a point. The text above it gets all clicks, so that one
  * between the letters has to look for it.
  */
-export function pictureBehind(view: EditorView, x: number, y: number): ImageView | null {
+export function pictureBehind(view: EditorView, x: number, y: number): FloatView | null {
   if (!view.editable) return null;
   const hit = floatsIn(view).filter(
-    ({ image, attrs }) => attrs.float!.behind && holds(image.box.getBoundingClientRect(), x, y),
+    ({ image, attrs }) => attrs.float.behind && image.isAt(x, y),
   );
   if (hit.length === 0 || isText(x, y)) return null;
-  const top = hit.reduce((a, b) => (b.attrs.float!.order >= a.attrs.float!.order ? b : a));
+  const top = hit.reduce((a, b) => (b.attrs.float.order >= a.attrs.float.order ? b : a));
   return top.image;
 }

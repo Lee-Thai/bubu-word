@@ -90,7 +90,7 @@
 }
 
 /* From the lowest to the highest: headers, pictures behind the text, text, other pictures. */
-.print-sheet > .doc-image {
+.print-sheet > :is(.doc-image, .doc-shape) {
   position: absolute;
 }
 

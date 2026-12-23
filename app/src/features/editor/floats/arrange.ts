@@ -1,25 +1,25 @@
 import type { EditorView } from "@tiptap/pm/view";
 import { type Area, placeFloats } from "../../../ipc/layout";
-import { EMU_PER_PX, type ImageAttrs } from "../../../shared/document/images";
-import { type ImageView, imageViewOf } from "../images/view";
+import { EMU_PER_PX } from "../../../shared/document/images";
+import { type FloatAttrs, floatOf, type FloatView, floatViewOf, placeFloat } from "./box";
 import { paperOf } from "./paper";
 import { surroundingsOf } from "./surroundings";
 
-/** A picture that stands freely on a page. */
+/** A picture or drawing that stands freely on a page. */
 export interface PlacedFloat extends Area {
-  image: ImageView;
+  image: FloatView;
   /** Index of the page. What is outside of it is cut off. */
   page: number;
   behind: boolean;
 }
 
-/** Views and attributes of all free pictures, in the order they have in the text. */
-export function floatsIn(view: EditorView): { image: ImageView; attrs: ImageAttrs }[] {
-  const found: { image: ImageView; attrs: ImageAttrs }[] = [];
+/** Views and attributes of all free pictures and drawings, in the order they have in the text. */
+export function floatsIn(view: EditorView): { image: FloatView; attrs: FloatAttrs }[] {
+  const found: { image: FloatView; attrs: FloatAttrs }[] = [];
   view.state.doc.descendants((node, pos) => {
-    if (node.type.name !== "image" || !node.attrs.float) return;
-    const image = imageViewOf(view.nodeDOM(pos));
-    if (image) found.push({ image, attrs: node.attrs as ImageAttrs });
+    const attrs = floatOf(node);
+    const image = attrs && floatViewOf(view.nodeDOM(pos));
+    if (image) found.push({ image, attrs });
   });
   return found;
 }
@@ -41,7 +41,7 @@ export async function arrangeFloats(view: EditorView): Promise<PlacedFloat[] | n
       floats.map(({ attrs }, i) => ({
         width: attrs.width / EMU_PER_PX,
         height: attrs.height / EMU_PER_PX,
-        float: attrs.float!,
+        float: attrs.float,
         around: around[i],
         emu: 1 / EMU_PER_PX,
       })),
@@ -61,8 +61,8 @@ export async function arrangeFloats(view: EditorView): Promise<PlacedFloat[] | n
     return {
       image,
       page: around[i].index,
-      behind: attrs.float!.behind,
-      order: attrs.float!.order,
+      behind: attrs.float.behind,
+      order: attrs.float.order,
       left,
       top,
       right: left + attrs.width / EMU_PER_PX,
@@ -74,7 +74,7 @@ export async function arrangeFloats(view: EditorView): Promise<PlacedFloat[] | n
   const lowest = placed.filter(({ behind }) => behind).length;
   placed.forEach((float, i) => {
     const anchor = now.area(float.image.dom.getBoundingClientRect());
-    float.image.place(float, anchor, now.page(float.page), float.behind ? i - lowest : i + 1);
+    placeFloat(float.image, float, anchor, now.page(float.page), float.behind ? i - lowest : i + 1);
   });
   return placed;
 }

@@ -127,6 +127,44 @@ export interface DocxImage {
   xml?: string;
 }
 
+/** Clockwise from the left: left, top, right, bottom. All lengths of drawings are in EMU. */
+export interface ShapeText {
+  blocks: DocxBlock[];
+  insets: [number, number, number, number];
+  anchor: "top" | "center" | "bottom";
+}
+
+export interface ShapeStroke {
+  color: string;
+  width: number;
+  dash: "solid" | "dot" | "dash" | "dashDot";
+  startArrow: boolean;
+  endArrow: boolean;
+}
+
+export interface DocxShape {
+  kind: "line" | "rect" | "roundRect" | "ellipse";
+  /** From the corner of the drawing. Lines start here and may go to the left or up. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** In 1/60000 of a degree. */
+  rotation: number;
+  fill?: string;
+  stroke?: ShapeStroke;
+  text?: ShapeText;
+}
+
+/** Lines and boxes drawn in Word, for display. */
+export interface DocxDrawing {
+  width: number;
+  height: number;
+  /** Set when it does not stand in the text. */
+  float?: FloatPlace;
+  shapes: DocxShape[];
+}
+
 /** An address outside the file, the name of a bookmark inside, or both. */
 export interface DocxLink {
   url?: string;
@@ -150,7 +188,7 @@ export type DocxInline =
   | { type: "text"; text: string; props: RunProps; link?: DocxLink }
   | DocxImage
   | DocxField
-  | { type: "opaque"; kind: OpaqueKind; xml: string; text: string };
+  | { type: "opaque"; kind: OpaqueKind; xml: string; text: string; drawing?: DocxDrawing };
 
 export interface DocxParagraph {
   type: "paragraph";

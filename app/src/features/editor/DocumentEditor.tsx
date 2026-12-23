@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
 import type { DocxDocument } from "../../ipc/types";
 import { pageAt, pageBoxes } from "../../shared/document/pageBoxes";
+import { imageFormat } from "../../shared/document/images";
 import { twipsToPx } from "../../shared/document/units";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
@@ -144,7 +145,7 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
   };
 
   /** A free picture has the mouse for itself. */
-  const isOnFloat = (e: MouseEvent) => !!(e.target as Element).closest(".doc-image.floating");
+  const isOnFloat = (e: MouseEvent) => !!(e.target as Element).closest(".floating");
   const floatBehind = (e: MouseEvent) => {
     const { editor: current } = useEditorBridge.getState();
     return current && e.button === 0 ? pictureBehind(current.view, e.clientX, e.clientY) : null;
@@ -179,7 +180,10 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
         if (y > boxes[index].textTop + pages[index].used) goBelow(e, index);
       }}
       onDoubleClick={(e) => {
-        if (floatBehind(e)) return useUi.getState().setTab("image");
+        if (floatBehind(e)) {
+          if (editor && imageFormat(editor.state)) useUi.getState().setTab("image");
+          return;
+        }
         const { index, area } = placeAt(e);
         const here = region?.region === area && region?.index === index;
         if (area === "text") leaveRegion();

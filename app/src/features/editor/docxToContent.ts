@@ -16,7 +16,8 @@ function marksOf({ props, link }: Extract<DocxInline, { type: "text" }>) {
 
 function inlineToNodes(inline: DocxInline): JSONContent[] {
   if (inline.type === "opaque") {
-    const { kind, xml, text } = inline;
+    const { kind, xml, text, drawing } = inline;
+    if (drawing) return [{ type: "drawing", attrs: { xml, drawing } }];
     return [{ type: "opaqueInline", attrs: { kind, xml, text } }];
   }
   if (inline.type === "image") {

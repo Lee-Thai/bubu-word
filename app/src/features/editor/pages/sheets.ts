@@ -72,7 +72,7 @@ function floatsOf({ floats, boxes }: Layout, index: number, behind: boolean, inn
   const here = floats.filter((float) => float.page === index && float.behind === behind);
   return here.map(({ image, left, top }) => {
     const copy = image.box.cloneNode(true) as HTMLElement;
-    copy.className = "doc-image";
+    copy.classList.remove("floating", "selected", "cropping");
     copy.querySelectorAll(".image-whole, .image-handles").forEach((el) => el.remove());
     const { width, height } = image.box.style;
     copy.removeAttribute("style");

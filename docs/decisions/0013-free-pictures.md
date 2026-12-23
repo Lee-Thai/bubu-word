@@ -6,7 +6,7 @@ Tiếp theo 0005. Chữ chảy vòng quanh ảnh thì không làm (xem `docs/pla
 
 ## Phạm vi
 - Ảnh nằm trước hoặc sau chữ (`wp:anchor` có `wrapNone`). Hiện từ file Word, kéo để di chuyển, đổi cỡ, cắt, căn trái, giữa, phải, đổi lớp trên dưới, in, xuất PDF, lưu lại. Có cả trong đầu trang và cuối trang.
-- Vẫn hiện "[Hình ảnh]" và giữ nguyên khi lưu: ảnh có chữ chảy quanh, ảnh xoay hoặc lật, EMF/WMF, hình VML của file cũ, ảnh đặt vị trí theo phần trăm.
+- Vẫn hiện "[Hình ảnh]" và giữ nguyên khi lưu: ảnh có chữ chảy quanh, ảnh xoay hoặc lật, EMF/WMF, ảnh VML của file cũ, ảnh đặt vị trí theo phần trăm. Đường kẻ và khung chữ xem 0015.
 
 ## Quy tắc (đo bằng Word 16 trên Mac)
 - Ảnh thuộc về một chỗ trong chữ (điểm neo), nằm cùng trang với dòng chứa điểm neo.

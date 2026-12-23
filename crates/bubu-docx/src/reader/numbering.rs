@@ -2,18 +2,18 @@
 
 use bubu_docx_model::{Align, NumberSuffix, NumberingDef, NumberingLevel, TabAlign, TabStop};
 
-use super::props::{int, read_paragraph_props, read_run_props, ThemeFonts};
+use super::props::{int, read_paragraph_props, read_run_props, Theme};
 use crate::xml::Element;
 
-pub fn read_numbering(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<NumberingDef> {
+pub fn read_numbering(part: Option<&Element>, theme: &Theme) -> Vec<NumberingDef> {
     let Some(part) = part else { return vec![] };
     part.elements()
         .filter(|e| e.name == "w:num")
-        .filter_map(|num| read_num(num, part, fonts))
+        .filter_map(|num| read_num(num, part, theme))
         .collect()
 }
 
-fn read_num(num: &Element, part: &Element, fonts: &ThemeFonts) -> Option<NumberingDef> {
+fn read_num(num: &Element, part: &Element, theme: &Theme) -> Option<NumberingDef> {
     let num_id = num.attr("w:numId")?.parse().ok()?;
     let abstract_id = num.child_val("w:abstractNumId")?;
     let definition = part
@@ -23,7 +23,7 @@ fn read_num(num: &Element, part: &Element, fonts: &ThemeFonts) -> Option<Numberi
     let mut levels: Vec<NumberingLevel> = definition
         .elements()
         .filter(|e| e.name == "w:lvl")
-        .map(|level| read_level(level, fonts))
+        .map(|level| read_level(level, theme))
         .collect();
     let mut restart = false;
     for over in num.elements().filter(|e| e.name == "w:lvlOverride") {
@@ -32,7 +32,7 @@ fn read_num(num: &Element, part: &Element, fonts: &ThemeFonts) -> Option<Numberi
             continue;
         };
         if let Some(replacement) = over.child("w:lvl") {
-            *level = read_level(replacement, fonts);
+            *level = read_level(replacement, theme);
         }
         if let Some(start) = int(over.child_val("w:startOverride")) {
             level.start = start.max(0) as u32;
@@ -48,10 +48,10 @@ fn read_num(num: &Element, part: &Element, fonts: &ThemeFonts) -> Option<Numberi
     })
 }
 
-fn read_level(level: &Element, fonts: &ThemeFonts) -> NumberingLevel {
+fn read_level(level: &Element, theme: &Theme) -> NumberingLevel {
     let ppr = level.child("w:pPr");
-    let props = read_paragraph_props(ppr, fonts);
-    let mut run = read_run_props(level.child("w:rPr"), fonts);
+    let props = read_paragraph_props(ppr, theme);
+    let mut run = read_run_props(level.child("w:rPr"), theme);
     run.extra.clear();
     let format = level.child_val("w:numFmt").unwrap_or("decimal").to_string();
     let text = level.child_val("w:lvlText").unwrap_or("");

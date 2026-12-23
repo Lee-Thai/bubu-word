@@ -5,7 +5,7 @@
 
 use bubu_docx_model::{HeaderFooter, NumberFormat, PageSetup, Pages, Region};
 
-use super::props::{int, is_on, positive, ThemeFonts};
+use super::props::{int, is_on, positive, Theme};
 use super::{body, part_context};
 use crate::package::Package;
 use crate::xml::{Element, Node};
@@ -40,7 +40,7 @@ pub fn read_headers(
     package: &mut Package,
     document: &str,
     body: &Element,
-    fonts: &ThemeFonts,
+    theme: &Theme,
 ) -> Result<Vec<Stored>, DocxError> {
     let sections = sections(body);
     let mut found = Vec::new();
@@ -60,7 +60,7 @@ pub fn read_headers(
             let Ok(Some(root)) = package.part(&path) else {
                 continue;
             };
-            let context = part_context(package, &path, fonts)?;
+            let context = part_context(package, &path, theme)?;
             let blocks = body::read_blocks(&unwrapped(&root), &context);
             found.push(Stored {
                 path,

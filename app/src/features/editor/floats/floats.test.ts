@@ -4,12 +4,12 @@ import { describe, expect, it, vi } from "vitest";
 import type { Floating } from "../../../ipc/layout";
 import type { DocxBlock, DocxImage, DocxParagraph, FloatPlace } from "../../../ipc/types";
 import { imageFormat } from "../../../shared/document/images";
-import { imageViewOf } from "../images/view";
 import { copyOf } from "../pages/tableParts";
 import { textAreas } from "../pages/textAreas";
 import { copyOfRegion } from "../regions/copies";
 import { openInEditor, testDocument } from "../testing";
 import { arrangeFloats } from "./arrange";
+import { floatViewOf } from "./box";
 import { cornerShift, moveFloat, shifted } from "./move";
 import { setPaper } from "./paper";
 import { validFloat } from "./valid";
@@ -215,7 +215,7 @@ describe("on the pages", () => {
   it("moves with the arrow keys, step by step", () => {
     const { view, images, press, editor } = laidOut(paragraph(text("a"), picture({ float: place() })));
     editor.commands.setNodeSelection(2);
-    imageViewOf(view.nodeDOM(2))!.at = { x: 106, y: 116 };
+    floatViewOf(view.nodeDOM(2))!.at = { x: 106, y: 116 };
     expect(press("ArrowRight")).toBe(true);
     expect(press("ArrowRight")).toBe(true);
     expect(press("ArrowDown", { shiftKey: true })).toBe(true);

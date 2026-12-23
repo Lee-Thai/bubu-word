@@ -135,6 +135,7 @@ fn marker(e: &Element) -> Inline {
         kind: OpaqueKind::Marker,
         xml: e.to_xml(),
         text: String::new(),
+        drawing: None,
     })
 }
 

@@ -9,6 +9,7 @@ mod link;
 mod numbering;
 mod page;
 mod props;
+mod shape;
 mod table;
 mod tabs;
 mod text;
@@ -24,6 +25,7 @@ pub use props::{
     Align, LineRule, LineSpacing, ListRef, ParagraphBorder, ParagraphBorders, ParagraphProps,
     RunProps, Style, StyleKind, VertAlign,
 };
+pub use shape::{Dash, Drawing, Shape, ShapeKind, ShapeText, Stroke, TextAnchor};
 pub use table::{
     Border, Borders, CellAlign, CellMargins, CellProps, RowHeight, Table, TableCell, TableProps,
     TableRow, TableStyle,
@@ -176,4 +178,7 @@ pub struct OpaqueInline {
     pub xml: String,
     #[serde(default)]
     pub text: String,
+    /// What it looks like, if the editor can draw it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<Box<Drawing>>,
 }

@@ -12,6 +12,7 @@ import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
 import { Floats } from "../floats/extension";
 import { ImageNode } from "../images/node";
+import { DrawingNode } from "../shapes/node";
 import { tableExtensions } from "../tables";
 import { Tabs } from "../tabs/extension";
 import { PageBreaks } from "../pages/plugin";
@@ -60,12 +61,13 @@ export const documentExtensions = [
   PageBreaks,
   OpaqueBlock,
   OpaqueInline,
+  DrawingNode,
 ];
 
 /** The same for a header or footer. Raw XML can only be pasted where it was copied. */
 export const regionExtensions = (scope: string) => [
   ...documentExtensions.map((extension) =>
-    extension === OpaqueBlock || extension === OpaqueInline
+    extension === OpaqueBlock || extension === OpaqueInline || extension === DrawingNode
       ? extension.configure({ scope })
       : extension,
   ),

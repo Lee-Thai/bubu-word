@@ -11,8 +11,8 @@
  * The editor puts these empty elements around pictures. The line could break at
  * them, which gave a picture as wide as the text an empty line above and below.
  */
-img.ProseMirror-separator:has(+ :is(.doc-image, .float-anchor)),
-:is(.doc-image, .float-anchor) + img.ProseMirror-separator {
+img.ProseMirror-separator:has(+ :is(.doc-image, .doc-shape, .float-anchor)),
+:is(.doc-image, .doc-shape, .float-anchor) + img.ProseMirror-separator {
   display: none !important;
 }
 

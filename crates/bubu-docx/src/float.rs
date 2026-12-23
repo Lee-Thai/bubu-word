@@ -9,7 +9,10 @@ const ANCHOR: &str = "wp:anchor";
 
 /// The part of a drawing that says how it stands on the page.
 pub fn frame(run: &Element) -> Option<&Element> {
-    let drawing = run.child("w:drawing")?;
+    frame_of(run.child("w:drawing")?)
+}
+
+pub fn frame_of(drawing: &Element) -> Option<&Element> {
     drawing.child(INLINE).or_else(|| drawing.child(ANCHOR))
 }
 
@@ -35,14 +38,23 @@ fn is_on(e: &Element, name: &str) -> bool {
     matches!(e.attr(name), Some("1" | "true"))
 }
 
-/// Where the drawing is: `Some(None)` in the text. Nothing for pictures that the text flows
-/// around, and for places in ways the editor does not know.
+/// Where a picture is, as [`position_of`] says. Nothing if the text flows around it.
 pub fn read(frame: &Element) -> Option<Option<Float>> {
+    let float = position_of(frame)?;
+    match float.is_some() && frame.child("wp:wrapNone").is_none() {
+        true => None,
+        false => Some(float),
+    }
+}
+
+/// Where a drawing is: `Some(None)` in the text. Nothing for places in ways the editor does
+/// not know.
+pub fn position_of(frame: &Element) -> Option<Option<Float>> {
     if frame.name == INLINE {
         return Some(None);
     }
     let hidden = frame.child("wp:docPr").is_some_and(|p| is_on(p, "hidden"));
-    if frame.child("wp:wrapNone").is_none() || is_on(frame, "simplePos") || hidden {
+    if is_on(frame, "simplePos") || hidden {
         return None;
     }
     let position = |name| {
