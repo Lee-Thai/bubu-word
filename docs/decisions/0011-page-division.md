@@ -30,8 +30,11 @@ Thay cho phần "PDF và in" của 0008 và phần số trang gần đúng của
 - Khoảng cách trước đoạn bị bỏ ở đầu mọi trang trừ trang đầu, kể cả sau dấu ngắt trang. Đầu phân đoạn thì khác, xem 0016.
 
 - Khác Word: nhiều đoạn có khung liền nhau cao hơn Word khoảng 0,1pt mỗi khung. File thử 110 khung rồi 110 mục danh sách: 5 trang đầu bắt đầu giống Word, từ trang 6 lệch một dòng, tổng số trang bằng nhau.
+- Khác Word: ở đoạn căn đều hai bên, Word (chế độ tương thích 15) ép khoảng trắng một chút để nhét thêm chữ vào cuối dòng, WebKit thì không. Có đoạn dài hơn Word một dòng.
+- Khác Word: file không có kiểu "Normal Table" thì Word chừa lề ô trái phải 10 twip, app để 0. File do Word tạo luôn có kiểu này nên không gặp.
+- Hợp đồng giả 29 trang: tổng số trang bằng Word, 72/77 tiêu đề nằm cùng trang, 5 tiêu đề lệch một trang vì hai điểm trên.
 
 ## Chưa làm
 - Hàng của bảng chia giữa hai trang, dòng tiêu đề lặp lại: đã làm, xem 0012.
 - Đoạn nối tiếp (`continuous section`) và khổ giấy khác nhau trong một file: đã làm, xem 0016.
-- Thu phóng khác 100% thì chữ có thể xuống dòng hơi khác, nên trang trên màn hình có khi lệch một dòng so với bản in. Ở 100% thì khớp. Bản in và PDF luôn chia theo 100%.
+- Thu phóng khác 100% làm chữ xuống dòng hơi khác: đã sửa, xem 0017.

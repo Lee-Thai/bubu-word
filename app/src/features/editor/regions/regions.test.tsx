@@ -43,8 +43,9 @@ async function open(change: Partial<DocxDocument> = {}) {
     container.remove();
   });
   const onChange = vi.fn();
-  await act(async () => root.render(<DocumentEditor document={doc} zoom={1} onChange={onChange} />));
-  return { container, onChange };
+  const show = (zoom: number) => root.render(<DocumentEditor document={doc} zoom={zoom} onChange={onChange} />);
+  await act(async () => show(1));
+  return { container, onChange, show };
 }
 
 const run = (change: () => unknown) => act(async () => void change());
@@ -248,5 +249,19 @@ describe("the end of a page", () => {
       ));
     await press(container.querySelector(".opaque-section span")!);
     expect(bridge().body!.state.selection.toJSON().type).toBe("node");
+  });
+});
+
+describe("zoom", () => {
+  it("scales the page as a picture, so that lines break as on paper", async () => {
+    const { container, show } = await open();
+    const paper = container.querySelector<HTMLElement>(".page")!;
+    const { width, height } = paper.style;
+    expect(paper.style.transform).toBe("");
+    await act(async () => show(0.5));
+    expect(paper.style.transform).toBe("scale(0.5)");
+    // The text has the same room as before. Only what is around the page is smaller.
+    expect([paper.style.width, paper.style.height]).toEqual([width, height]);
+    expect(parseFloat(paper.parentElement!.style.width)).toBeCloseTo(parseFloat(width) / 2, 2);
   });
 });

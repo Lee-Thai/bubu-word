@@ -1,6 +1,6 @@
 .page {
   position: relative;
-  flex: none;
+  transform-origin: 0 0;
   color: var(--color-doc-text);
   cursor: text;
 }

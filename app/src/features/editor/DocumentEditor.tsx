@@ -156,65 +156,68 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
   };
 
   const last = boxes[boxes.length - 1];
+  // Scaled as a picture. With `zoom`, letters get other widths and lines break elsewhere.
   return (
-    <div
-      className="page"
-      data-region={region?.region}
-      style={{ zoom, width, height: last.bottom }}
-      onMouseDownCapture={(e) => {
-        if (hasOwnMouse(e)) return;
-        const picture = floatBehind(e);
-        if (picture) return picture.grab(e.nativeEvent);
-        // A paragraph that goes on after a page break also covers the room before it. The
-        // editor would go to the closest text, which can be on the next page.
-        const { index, y, area } = placeAt(e);
-        if (region || area !== "text" || e.button !== 0 || index === pages.length - 1) return;
-        if (y <= boxes[index].textTop + pages[index].used) return;
-        e.preventDefault();
-        e.stopPropagation();
-        goBelow(e, index);
-      }}
-      onMouseDown={(e) => {
-        const inText = (e.target as Element).closest('.doc-content[contenteditable="true"]');
-        if (inText || !editor) return;
-        // Neither the margins nor what is in the background take the cursor away.
-        e.preventDefault();
-        const { index, y, area } = placeAt(e);
-        if (region || area !== "text") return;
-        if (y > boxes[index].textTop + pages[index].used) goBelow(e, index);
-      }}
-      onDoubleClick={(e) => {
-        if (floatBehind(e)) {
-          if (editor && imageFormat(editor.state)) useUi.getState().setTab("image");
-          return;
-        }
-        const { index, area } = placeAt(e);
-        const here = region?.region === area && region?.index === index;
-        if (area === "text") leaveRegion();
-        else if (area && !here) enterRegion(area, undefined, index);
-      }}
-    >
-      <style>{styles}</style>
-      <PageFrames sections={sections} boxes={boxes} active={region} />
-      <Regions
-        sections={sections}
-        layouts={layouts}
-        boxes={boxes}
-        evenAndOdd={evenAndOdd}
-        onChange={onChange}
-      />
+    <div className="page-room" style={{ width: width * zoom, height: last.bottom * zoom }}>
       <div
-        className="page-text"
-        style={{
-          paddingLeft: sides.left,
-          paddingRight: sides.right,
-          clipPath: textAreas({ pages, boxes }, floats),
+        className="page"
+        data-region={region?.region}
+        style={{ width, height: last.bottom, transform: zoom === 1 ? undefined : `scale(${zoom})` }}
+        onMouseDownCapture={(e) => {
+          if (hasOwnMouse(e)) return;
+          const picture = floatBehind(e);
+          if (picture) return picture.grab(e.nativeEvent);
+          // A paragraph that goes on after a page break also covers the room before it. The
+          // editor would go to the closest text, which can be on the next page.
+          const { index, y, area } = placeAt(e);
+          if (region || area !== "text" || e.button !== 0 || index === pages.length - 1) return;
+          if (y <= boxes[index].textTop + pages[index].used) return;
+          e.preventDefault();
+          e.stopPropagation();
+          goBelow(e, index);
+        }}
+        onMouseDown={(e) => {
+          const inText = (e.target as Element).closest('.doc-content[contenteditable="true"]');
+          if (inText || !editor) return;
+          // Neither the margins nor what is in the background take the cursor away.
+          e.preventDefault();
+          const { index, y, area } = placeAt(e);
+          if (region || area !== "text") return;
+          if (y > boxes[index].textTop + pages[index].used) goBelow(e, index);
+        }}
+        onDoubleClick={(e) => {
+          if (floatBehind(e)) {
+            if (editor && imageFormat(editor.state)) useUi.getState().setTab("image");
+            return;
+          }
+          const { index, area } = placeAt(e);
+          const here = region?.region === area && region?.index === index;
+          if (area === "text") leaveRegion();
+          else if (area && !here) enterRegion(area, undefined, index);
         }}
       >
-        <div ref={holes} className="page-holes" aria-hidden />
-        <EditorContent className="page-content" style={{ paddingTop: boxes[0].textTop }} editor={editor} />
+        <style>{styles}</style>
+        <PageFrames sections={sections} boxes={boxes} active={region} />
+        <Regions
+          sections={sections}
+          layouts={layouts}
+          boxes={boxes}
+          evenAndOdd={evenAndOdd}
+          onChange={onChange}
+        />
+        <div
+          className="page-text"
+          style={{
+            paddingLeft: sides.left,
+            paddingRight: sides.right,
+            clipPath: textAreas({ pages, boxes }, floats),
+          }}
+        >
+          <div ref={holes} className="page-holes" aria-hidden />
+          <EditorContent className="page-content" style={{ paddingTop: boxes[0].textTop }} editor={editor} />
+        </div>
+        <div ref={repeats} className="doc-content page-repeats" aria-hidden />
       </div>
-      <div ref={repeats} className="doc-content page-repeats" aria-hidden />
     </div>
   );
 }

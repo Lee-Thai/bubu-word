@@ -30,10 +30,9 @@ img.ProseMirror-separator:has(+ :is(.doc-image, .doc-shape, .float-anchor)),
   position: relative;
 }
 
+/* No `will-change` here. WebKit then draws the page at 100% and enlarges that, which blurs the text. */
 .doc-image.floating {
   position: absolute;
-  /* On a layer of its own. Otherwise WebKit leaves parts of the handles behind. */
-  will-change: transform;
   cursor: move;
 }
 
