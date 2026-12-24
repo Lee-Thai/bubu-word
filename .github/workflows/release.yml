@@ -23,10 +23,14 @@ jobs:
       max-parallel: 1
       matrix:
         include:
+          # GitHub often has no free arm64 Mac, so an Intel one builds the arm64 app.
+          # See docs/decisions/0018-mac-runner.md.
           - name: macOS arm64
-            os: macos-latest
+            os: macos-26-intel
+            target: aarch64-apple-darwin
           - name: Windows x64
             os: windows-latest
+            target: x86_64-pc-windows-msvc
     # Actions are pinned because this job can read the signing key.
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -52,7 +56,7 @@ jobs:
           node-version: 22
 
       - name: Install Rust
-        run: rustup toolchain install stable --profile minimal
+        run: rustup toolchain install stable --profile minimal --target ${{ matrix.target }}
 
       - name: Install frontend dependencies
         working-directory: app
@@ -68,4 +72,4 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: Bubu Word ${{ github.ref_name }}
           releaseDraft: true
-          args: --config src-tauri/tauri.release.conf.json
+          args: --target ${{ matrix.target }} --config src-tauri/tauri.release.conf.json

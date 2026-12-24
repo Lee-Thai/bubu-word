@@ -16,10 +16,14 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # GitHub often has no free arm64 Mac, so an Intel one builds the arm64 app.
+          # See docs/decisions/0018-mac-runner.md.
           - name: macOS arm64
-            os: macos-latest
+            os: macos-26-intel
+            target: aarch64-apple-darwin
           - name: Windows x64
             os: windows-latest
+            target: x86_64-pc-windows-msvc
     steps:
       - uses: actions/checkout@v4
 
@@ -30,6 +34,8 @@ jobs:
           cache-dependency-path: app/package-lock.json
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
 
       - uses: Swatinem/rust-cache@v2
 
@@ -50,4 +56,4 @@ jobs:
 
       - name: Build app (no installer)
         working-directory: app
-        run: npx tauri build --no-bundle
+        run: npx tauri build --no-bundle --target ${{ matrix.target }}
