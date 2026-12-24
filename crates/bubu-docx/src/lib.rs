@@ -4,6 +4,7 @@
 //! [`blank_docx`]) and replaces only what the editor changed.
 
 mod error;
+mod float;
 mod image_file;
 mod package;
 mod picture;

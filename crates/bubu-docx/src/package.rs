@@ -143,6 +143,15 @@ impl<'a> Package<'a> {
             .expect("there are more numbers than files")
     }
 
+    /// Gives a new part the relationships of the one it is a copy of, so that raw XML in it
+    /// still finds what it refers to.
+    pub fn copy_relationships(&mut self, from: &str, to: &str) -> Result<(), DocxError> {
+        if let Some(rels) = self.part(&rels_path(from))? {
+            self.set_part(&rels_path(to), &rels);
+        }
+        Ok(())
+    }
+
     /// Path of the part a relationship of the main document leads to.
     pub fn target(&mut self, document: &str, id: &str) -> Result<Option<String>, DocxError> {
         let rels = self.part(&rels_path(document))?;

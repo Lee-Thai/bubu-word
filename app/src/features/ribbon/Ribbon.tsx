@@ -37,7 +37,7 @@ export function Ribbon() {
       ) : tab === "image" && image ? (
         <ImageTab editor={editor} image={image} align={format.align} />
       ) : tab === "layout" ? (
-        <LayoutTab />
+        <LayoutTab editor={editor} />
       ) : tab === "references" ? (
         <ReferencesTab />
       ) : tab === "region" && region ? (

@@ -5,6 +5,7 @@ mod field;
 pub mod headers;
 mod numbering;
 mod props;
+mod shapes;
 mod styles;
 mod table;
 mod table_styles;
@@ -22,11 +23,13 @@ const MAX_IMAGE_SIZE: u64 = 256 * 1024 * 1024;
 
 /// What the readers of the body need to know about the rest of the package.
 pub struct Context<'a> {
-    pub fonts: &'a props::ThemeFonts,
+    pub theme: &'a props::Theme,
     /// Pictures the editor can show, as (relationship id, path).
     pub images: Vec<(String, String)>,
     /// Addresses of links, as (relationship id, url).
     pub links: Vec<(String, String)>,
+    /// What sections refer to. Only the text of the document has any.
+    pub headers: headers::Headers,
 }
 
 /// Reads a .docx file from memory.
@@ -37,21 +40,25 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
     let body = root.child("w:body").ok_or(DocxError::MissingDocumentPart)?;
 
     let theme = related(&mut package, &path, "theme")?;
-    let fonts = props::ThemeFonts::read(theme.as_ref());
+    let theme = props::Theme::read(theme.as_ref());
     let styles_part = related(&mut package, &path, "styles")?;
     let numbering_part = related(&mut package, &path, "numbering")?;
     let settings = related(&mut package, &path, "settings")?;
 
-    let headers = headers::read_headers(&mut package, &path, body, &fonts)?;
-    let context = part_context(&mut package, &path, &fonts)?;
+    let headers = headers::read_headers(&mut package, &path, body, &theme)?;
+    let last = headers::read_last_section(body, &headers);
+    let context = Context {
+        headers,
+        ..part_context(&mut package, &path, &theme)?
+    };
 
     Ok(Document {
         blocks: body::read_blocks(body, &context),
-        styles: styles::read_styles(styles_part.as_ref(), &fonts),
-        table_styles: table_styles::read_table_styles(styles_part.as_ref(), &fonts),
-        numbering: numbering::read_numbering(numbering_part.as_ref()),
-        page: headers::read_page(body),
-        headers: headers.into_iter().map(|h| h.content).collect(),
+        styles: styles::read_styles(styles_part.as_ref(), &theme),
+        table_styles: table_styles::read_table_styles(styles_part.as_ref(), &theme),
+        numbering: numbering::read_numbering(numbering_part.as_ref(), &theme),
+        page: last.page,
+        headers: last.headers,
         even_and_odd: settings
             .as_ref()
             .and_then(|s| s.child("w:evenAndOddHeaders"))
@@ -66,12 +73,13 @@ pub fn read_docx_bytes(bytes: &[u8]) -> Result<Document, DocxError> {
 fn part_context<'a>(
     package: &mut Package,
     path: &str,
-    fonts: &'a props::ThemeFonts,
+    theme: &'a props::Theme,
 ) -> Result<Context<'a>, DocxError> {
     Ok(Context {
         images: shown_images(package, path)?,
         links: package.links(path)?,
-        fonts,
+        headers: headers::Headers::default(),
+        theme,
     })
 }
 
@@ -80,10 +88,10 @@ pub fn stored_headers(
     package: &mut Package,
     document: &str,
     body: &Element,
-) -> Result<Vec<headers::Stored>, DocxError> {
+) -> Result<headers::Headers, DocxError> {
     let theme = related(package, document, "theme")?;
-    let fonts = props::ThemeFonts::read(theme.as_ref());
-    headers::read_headers(package, document, body, &fonts)
+    let theme = props::Theme::read(theme.as_ref());
+    headers::read_headers(package, document, body, &theme)
 }
 
 /// What the writer compares with, to write unchanged tables of contents as they were.
@@ -93,8 +101,8 @@ pub fn stored_tocs(
     body: &Element,
 ) -> Result<Vec<toc::Stored>, DocxError> {
     let theme = related(package, document, "theme")?;
-    let fonts = props::ThemeFonts::read(theme.as_ref());
-    let context = part_context(package, document, &fonts)?;
+    let theme = props::Theme::read(theme.as_ref());
+    let context = part_context(package, document, &theme)?;
     Ok(toc::stored(body, &context))
 }
 

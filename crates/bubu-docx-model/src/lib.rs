@@ -9,6 +9,7 @@ mod link;
 mod numbering;
 mod page;
 mod props;
+mod shape;
 mod table;
 mod tabs;
 mod text;
@@ -16,14 +17,15 @@ mod toc;
 
 use serde::{Deserialize, Serialize};
 
-pub use image::{Crop, Image};
+pub use image::{Crop, Float, FloatAlign, Image, Position, Reference};
 pub use link::Link;
-pub use numbering::{NumberingDef, NumberingLevel};
-pub use page::{HeaderFooter, NumberFormat, PageSetup, Pages, Region};
+pub use numbering::{NumberSuffix, NumberingDef, NumberingLevel};
+pub use page::{HeaderFooter, NumberFormat, PageSetup, Pages, Region, Section, SectionStart};
 pub use props::{
     Align, LineRule, LineSpacing, ListRef, ParagraphBorder, ParagraphBorders, ParagraphProps,
     RunProps, Style, StyleKind, VertAlign,
 };
+pub use shape::{Dash, Drawing, Shape, ShapeKind, ShapeText, Stroke, TextAnchor};
 pub use table::{
     Border, Borders, CellAlign, CellMargins, CellProps, RowHeight, Table, TableCell, TableProps,
     TableRow, TableStyle,
@@ -40,6 +42,7 @@ pub struct Document {
     pub styles: Vec<Style>,
     pub table_styles: Vec<TableStyle>,
     pub numbering: Vec<NumberingDef>,
+    /// Of the last section. Those before it are in the blocks that end them.
     pub page: PageSetup,
     pub headers: Vec<HeaderFooter>,
     /// Even pages have a header and footer of their own.
@@ -54,10 +57,19 @@ pub struct Document {
 }
 
 impl Document {
+    /// The headers and footers of all sections, in order.
+    pub fn all_headers(&self) -> impl Iterator<Item = &HeaderFooter> {
+        let inner = self.blocks.iter().filter_map(|block| match block {
+            Block::Opaque(o) => o.section.as_deref(),
+            _ => None,
+        });
+        inner.flat_map(|s| &s.headers).chain(&self.headers)
+    }
+
     /// Calls `f` for every paragraph, also inside tables, headers and footers.
     pub fn visit_paragraphs<'a>(&'a self, f: &mut dyn FnMut(&'a Paragraph)) {
         visit_paragraphs(&self.blocks, f);
-        for header in &self.headers {
+        for header in self.all_headers() {
             visit_paragraphs(&header.blocks, f);
         }
     }
@@ -70,7 +82,7 @@ impl Document {
             }
         };
         visit_blocks(&self.blocks, &mut visit);
-        for header in &self.headers {
+        for header in self.all_headers() {
             visit_blocks(&header.blocks, &mut visit);
         }
     }
@@ -168,6 +180,10 @@ pub struct OpaqueBlock {
     /// Read-only text, as rows of cells.
     #[serde(default)]
     pub preview: Vec<Vec<String>>,
+    /// What a section break says, for the text above it. Its `xml` is empty when it is new,
+    /// and then everything else is as in the next section.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<Box<Section>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -176,4 +192,7 @@ pub struct OpaqueInline {
     pub xml: String,
     #[serde(default)]
     pub text: String,
+    /// What it looks like, if the editor can draw it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub drawing: Option<Box<Drawing>>,
 }

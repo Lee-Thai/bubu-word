@@ -15,13 +15,14 @@ import {
   TableMap,
 } from "@tiptap/pm/tables";
 import type { Border, CellAlign } from "../../../ipc/types";
-import type { BorderPreset, LineChange } from "../../../shared/document/tables";
+import { type BorderPreset, type LineChange, tableFormat } from "../../../shared/document/tables";
 import { bordersOfMerge, restyleBorders, setBorders } from "./borders";
 import { cellCssPlugin } from "./cellCss";
+import { cellDragPlugin } from "./cellDrag";
 import { cellInputPlugin, emptySelectedCells, typeInFirstCell } from "./cellInput";
 import { availableWidth, evenWidths, fittedGrid, setGrid, sum } from "./grid";
 import { resizePlugin } from "./resize";
-import { addColumns, addRows, insertTable, tableAround } from "./structure";
+import { addColumns, addRows, insertTable, setRows, tableAround } from "./structure";
 
 declare module "@tiptap/core" {
   interface Commands<ReturnType> {
@@ -36,6 +37,10 @@ declare module "@tiptap/core" {
       splitTableCell: () => ReturnType;
       /** Gives the selected columns the same width. */
       evenTableColumns: () => ReturnType;
+      /** Whether all rows down to the selected ones repeat on every page. */
+      toggleHeaderRows: () => ReturnType;
+      /** Whether the selected rows can be on two pages. */
+      toggleRowSplit: () => ReturnType;
       setCellShading: (color: string | null) => ReturnType;
       setCellAlign: (align: CellAlign) => ReturnType;
       setTableBorders: (preset: BorderPreset, pen: Border) => ReturnType;
@@ -138,6 +143,26 @@ export const TableTools = Extension.create({
           }
           return true;
         },
+      toggleHeaderRows:
+        () =>
+        ({ tr, state, dispatch }) => {
+          const format = tableFormat(state);
+          if (!format?.canRepeat) return false;
+          const { bottom, map } = selectedRect(state);
+          // Rows below others that do not repeat cannot do so either.
+          const [to, header] = format.header ? [map.height, null] : [bottom, true];
+          if (dispatch) setRows(tr, state, 0, to, { header });
+          return true;
+        },
+      toggleRowSplit:
+        () =>
+        ({ tr, state, dispatch }) => {
+          const format = tableFormat(state);
+          if (!format) return false;
+          const { top, bottom } = selectedRect(state);
+          if (dispatch) setRows(tr, state, top, bottom, { cantSplit: format.rowsSplit || null });
+          return true;
+        },
       setCellShading:
         (color) =>
         ({ state, dispatch }) =>
@@ -220,6 +245,7 @@ export const TableTools = Extension.create({
       resizePlugin(),
       cellCssPlugin(),
       cellInputPlugin(),
+      cellDragPlugin(),
       tableEditing(),
       new Plugin({
         appendTransaction(transactions, _, state) {

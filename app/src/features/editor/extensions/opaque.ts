@@ -1,19 +1,23 @@
 import { Node } from "@tiptap/core";
+import type { Section } from "../../../ipc/types";
+import { effectivePage } from "../../../shared/document/page";
+import { twipsToPx } from "../../../shared/document/units";
 import { vi } from "../../../shared/i18n/vi";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
 
-interface Options {
+export interface Scoped {
   /** Which header or footer, or nothing for the text of the document. */
   scope: string;
 }
 
 /** Raw XML refers to its part of the file, so it only fits there. */
-const tokenOf = ({ scope }: Options) => useDocumentInfo.getState().token + scope;
+export const tokenOf = ({ scope }: Scoped) => useDocumentInfo.getState().token + scope;
 
-const ownOnly = (options: Options) => (el: HTMLElement | string) =>
+export const ownOnly = (options: Scoped) => (el: HTMLElement | string) =>
   (el as HTMLElement).getAttribute("data-token") === tokenOf(options) ? null : false;
 
-const json = (name: string, fallback: unknown) => ({
+/** Kept as JSON in the clipboard. */
+export const attribute = (name: string, fallback: unknown) => ({
   default: fallback,
   parseHTML: (el: HTMLElement) => JSON.parse(el.getAttribute(`data-${name}`) ?? "null"),
   renderHTML: (attrs: Record<string, unknown>) => ({
@@ -21,8 +25,15 @@ const json = (name: string, fallback: unknown) => ({
   }),
 });
 
+/** The name of a section break stands in the margin, and must not be wider. */
+function sectionName(section: Section | null) {
+  const name = vi.editor.sectionBreak;
+  const style = section && `max-width: ${twipsToPx(effectivePage(section.page, 0, 0).marginLeft)}px`;
+  return ["span", { title: name, ...(style && { style }) }, name] as const;
+}
+
 /** A table or other block the editor shows but cannot change yet. */
-export const OpaqueBlock = Node.create<Options>({
+export const OpaqueBlock = Node.create<Scoped>({
   name: "opaqueBlock",
   group: "block",
   atom: true,
@@ -31,7 +42,10 @@ export const OpaqueBlock = Node.create<Options>({
   addOptions: () => ({ scope: "" }),
 
   addAttributes() {
-    return { kind: json("kind", "other"), xml: json("xml", ""), preview: json("preview", []) };
+    return {
+      kind: attribute("kind", "other"), xml: attribute("xml", ""), preview: attribute("preview", []),
+      section: attribute("section", null),
+    };
   },
 
   parseHTML() {
@@ -39,14 +53,16 @@ export const OpaqueBlock = Node.create<Options>({
   },
 
   renderHTML({ node, HTMLAttributes }) {
-    const { kind, preview } = node.attrs as { kind: string; preview: string[][] };
+    const { kind, preview, section } = node.attrs as {
+      kind: string; preview: string[][]; section: Section | null;
+    };
     const attrs = {
       ...HTMLAttributes,
       "data-opaque": "",
       "data-token": tokenOf(this.options),
       class: `opaque-block opaque-${kind}`,
     };
-    if (kind === "section") return ["div", attrs, vi.editor.sectionBreak];
+    if (kind === "section") return ["div", attrs, sectionName(section)];
     if (kind === "marker") return ["div", attrs];
     const rows = preview.map((cells) => ["tr", ...cells.map((cell) => ["td", cell])]);
     return [
@@ -58,7 +74,7 @@ export const OpaqueBlock = Node.create<Options>({
 });
 
 /** Images, links, fields and other inline content kept as it is. */
-export const OpaqueInline = Node.create<Options>({
+export const OpaqueInline = Node.create<Scoped>({
   name: "opaqueInline",
   group: "inline",
   inline: true,
@@ -68,7 +84,7 @@ export const OpaqueInline = Node.create<Options>({
   addOptions: () => ({ scope: "" }),
 
   addAttributes() {
-    return { kind: json("kind", "other"), xml: json("xml", ""), text: json("text", "") };
+    return { kind: attribute("kind", "other"), xml: attribute("xml", ""), text: attribute("text", "") };
   },
 
   parseHTML() {

@@ -135,6 +135,7 @@ fn marker(e: &Element) -> Inline {
         kind: OpaqueKind::Marker,
         xml: e.to_xml(),
         text: String::new(),
+        drawing: None,
     })
 }
 
@@ -223,6 +224,8 @@ fn read_row_props(e: &Element, row: &mut TableRow) -> Option<()> {
                     exact: e.attr("w:hRule") == Some("exact"),
                 })
             }
+            "w:tblHeader" => row.header = is_on(e.val()),
+            "w:cantSplit" => row.cant_split = is_on(e.val()),
             // Rows that start or end inside the grid, and tracked rows.
             "w:gridBefore" | "w:gridAfter" if positive(e.val()) == Some(0) => {}
             "w:gridBefore" | "w:gridAfter" | "w:ins" | "w:del" => return None,

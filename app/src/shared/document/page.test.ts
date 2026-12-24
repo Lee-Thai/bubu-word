@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { PageSetup } from "../../ipc/types";
-import { effectivePage, firstPageExtra } from "../state/pageRoom";
 import {
-  formatNumber, MARGINS, maxMargin, MIN_TEXT, pagesOf, paperOf, textWidth, withOrientation, withPaper,
+  effectivePage, firstPageExtra, formatNumber, MARGINS, maxMargin, MIN_TEXT, paperOf, textWidth, withOrientation, withPaper,
 } from "./page";
 
 const a4: PageSetup = {
@@ -59,13 +58,5 @@ describe("page numbers", () => {
     );
     expect([1, 26, 27, 53].map((n) => formatNumber(n, "upperLetter"))).toEqual(["A", "Z", "AA", "AAA"]);
     expect(formatNumber(0, "upperRoman")).toBe("0");
-  });
-
-  it("picks the header of a page", () => {
-    const title = { ...a4, titlePage: true };
-    expect([0, 1, 2].map((i) => pagesOf(i, title, false))).toEqual(["first", "default", "default"]);
-    expect([0, 1, 2].map((i) => pagesOf(i, a4, true))).toEqual(["default", "even", "default"]);
-    // Odd and even go by the number on the page.
-    expect(pagesOf(0, { ...a4, numberStart: 2 }, true)).toBe("even");
   });
 });

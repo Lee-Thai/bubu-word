@@ -6,7 +6,6 @@ import type { DocxBlock, DocxStyle, DocxToc } from "../../../ipc/types";
 import { currentToc } from "../../../shared/document/toc";
 import { vi } from "../../../shared/i18n/vi";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
-import { pageAt } from "../regions/numbers";
 import { openInEditor, testDocument, textBlock } from "../testing";
 import { DELAY, updateToc } from "./update";
 
@@ -319,13 +318,4 @@ test("copied headings and whole documents paste without a foreign field", () => 
   editor.view.pasteHTML(foreign, new Event("paste") as ClipboardEvent);
   expect(blocks().some((b) => b.type === "toc")).toBe(false);
   expect(editor.getText()).toContain("Một 1");
-});
-
-test("finds the page of a line", () => {
-  expect(pageAt(100, [], 1000)).toBe(0);
-  expect(pageAt(1001, [], 1000)).toBe(0);
-  expect(pageAt(1100, [], 1000)).toBe(1);
-  expect(pageAt(400, [300], 1000)).toBe(1);
-  expect(pageAt(1400, [300], 1000)).toBe(2);
-  expect(pageAt(200, [300], 1000)).toBe(0);
 });

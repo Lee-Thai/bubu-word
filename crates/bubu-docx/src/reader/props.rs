@@ -5,18 +5,21 @@ use bubu_docx_model::{
     RunProps, TabAlign, TabLeader, TabStop, VertAlign,
 };
 
+use super::shapes::color::Palette;
 use crate::xml::Element;
 
 /// Spacing Word uses for `beforeAutospacing` and `afterAutospacing`.
 const AUTO_SPACING: u32 = 280;
 
+/// Fonts, colors and lines that a document refers to by name.
 #[derive(Default)]
-pub struct ThemeFonts {
+pub struct Theme {
     major: Option<String>,
     minor: Option<String>,
+    pub palette: Palette,
 }
 
-impl ThemeFonts {
+impl Theme {
     pub fn read(theme: Option<&Element>) -> Self {
         let scheme = theme
             .and_then(|t| t.child("a:themeElements"))
@@ -29,9 +32,10 @@ impl ThemeFonts {
                 .filter(|f| !f.is_empty())
                 .map(str::to_string)
         };
-        ThemeFonts {
+        Theme {
             major: latin("a:majorFont"),
             minor: latin("a:minorFont"),
+            palette: Palette::read(theme),
         }
     }
 
@@ -69,7 +73,7 @@ pub fn is_on(value: Option<&str>) -> bool {
     !matches!(value, Some("0" | "false" | "off" | "none"))
 }
 
-pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> ParagraphProps {
+pub fn read_paragraph_props(ppr: Option<&Element>, theme: &Theme) -> ParagraphProps {
     let mut props = ParagraphProps::default();
     for e in ppr.into_iter().flat_map(Element::elements) {
         match e.name.as_str() {
@@ -96,6 +100,10 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
             }
             "w:spacing" => read_spacing(e, &mut props),
             "w:contextualSpacing" => props.contextual_spacing = Some(is_on(e.val())),
+            "w:keepNext" => props.keep_next = Some(is_on(e.val())),
+            "w:keepLines" => props.keep_lines = Some(is_on(e.val())),
+            "w:pageBreakBefore" => props.page_break_before = Some(is_on(e.val())),
+            "w:widowControl" => props.widow_control = Some(is_on(e.val())),
             "w:numPr" => {
                 props.list = positive(e.child_val("w:numId")).map(|num_id| ListRef {
                     num_id,
@@ -106,7 +114,7 @@ pub fn read_paragraph_props(ppr: Option<&Element>, fonts: &ThemeFonts) -> Paragr
                 }
             }
             "w:pBdr" => props.borders = Some(Box::new(read_borders(e))),
-            "w:rPr" => props.mark = Some(Box::new(read_run_props(Some(e), fonts))),
+            "w:rPr" => props.mark = Some(Box::new(read_run_props(Some(e), theme))),
             // Returned separately by the body reader.
             "w:sectPr" => {}
             _ => props.extra.push(e.to_xml()),
@@ -206,7 +214,7 @@ fn read_spacing(e: &Element, props: &mut ParagraphProps) {
         });
 }
 
-pub fn read_run_props(rpr: Option<&Element>, fonts: &ThemeFonts) -> RunProps {
+pub fn read_run_props(rpr: Option<&Element>, theme: &Theme) -> RunProps {
     let mut props = RunProps::default();
     let Some(rpr) = rpr else { return props };
     for e in rpr.elements() {
@@ -227,7 +235,7 @@ pub fn read_run_props(rpr: Option<&Element>, fonts: &ThemeFonts) -> RunProps {
             "w:rFonts" => {
                 let font = e
                     .attr("w:asciiTheme")
-                    .and_then(|t| fonts.resolve(t))
+                    .and_then(|t| theme.resolve(t))
                     .or_else(|| e.attr("w:ascii").map(str::to_string));
                 set(&mut props.font, font)
             }

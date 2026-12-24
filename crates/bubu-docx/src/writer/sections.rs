@@ -1,150 +1,164 @@
-use bubu_docx_model::PageSetup;
+//! Brings the properties of sections up to date. What the user did not change stays as it is.
 
+use bubu_docx_model::{PageSetup, Pages, Region, SectionStart};
+
+use crate::reader::headers::{read_page, references, PAGES, REGIONS};
 use crate::schema_order::{self, local_name};
 use crate::xml::{self, Element, Node};
 
 const R_NS: &str = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 
-/// Brings section properties up to date. Only what the user changed is written, to every
-/// section, because the editor shows the document as one.
-pub struct Sections {
-    old: PageSetup,
-    new: PageSetup,
-    /// New headers and footers: element name, type and relationship id. They belong to the
-    /// first section, from which the others take them over.
-    references: Vec<(&'static str, &'static str, String)>,
-    is_first: bool,
+/// A header or footer that a section has itself.
+pub struct Reference {
+    pub region: Region,
+    pub pages: Pages,
+    /// Id of its relationship.
+    pub id: String,
 }
 
-impl Sections {
-    pub fn new(
-        old: PageSetup,
-        new: PageSetup,
-        references: Vec<(&'static str, &'static str, String)>,
-    ) -> Self {
-        Sections {
-            old,
-            new,
-            references,
-            is_first: true,
+/// `xml` with the settings in `page`. Of the headers, only those in `wanted` stay. `is_known`
+/// tells whether a header could be read, because the others are left alone.
+pub fn update(
+    xml: &str,
+    page: &PageSetup,
+    wanted: &[Reference],
+    is_known: impl Fn(&str) -> bool,
+) -> String {
+    let Ok(mut section) = xml::parse(xml) else {
+        return xml.to_string();
+    };
+    let old = read_page(&section);
+    let found: Vec<(Region, Pages, String)> = references(&section)
+        .map(|(region, pages, id)| (region, pages, id.to_string()))
+        .collect();
+    let wants = |region, pages, id: &str| {
+        let mut all = wanted.iter();
+        all.any(|w| (w.region, w.pages) == (region, pages) && w.id == id)
+    };
+    let mut changed = old != *page;
+    for (region, pages, id) in &found {
+        let replaced = wanted
+            .iter()
+            .any(|w| (w.region, w.pages) == (*region, *pages));
+        if !wants(*region, *pages, id) && (replaced || is_known(id)) {
+            remove_reference(&mut section, *region, *pages);
+            changed = true;
         }
     }
-
-    /// For parts without sections of their own.
-    pub fn unchanged() -> Self {
-        Sections::new(PageSetup::default(), PageSetup::default(), vec![])
-    }
-
-    /// The section properties in `xml`, changed as needed.
-    pub fn update(&mut self, xml: &str) -> String {
-        if self.old == self.new && self.references.is_empty() {
-            return xml.to_string();
+    for reference in wanted {
+        let is_there = references(&section)
+            .any(|(region, pages, id)| wants(region, pages, id) && id == reference.id);
+        if !is_there {
+            insert(&mut section, reference_element(reference));
+            changed = true;
         }
-        let Ok(mut section) = xml::parse(xml) else {
-            return xml.to_string();
+    }
+    if !changed {
+        return xml.to_string();
+    }
+    change_page(&mut section, &old, page);
+    section.to_xml()
+}
+
+/// The properties of a new section, which are those of the one after it.
+pub fn copy(xml: &str) -> String {
+    let Ok(mut section) = xml::parse(xml) else {
+        return xml.to_string();
+    };
+    for (_, name, _) in REGIONS {
+        remove(&mut section, name);
+    }
+    section.to_xml()
+}
+
+fn names(region: Region, pages: Pages) -> (&'static str, &'static str) {
+    let (_, name, _) = REGIONS
+        .into_iter()
+        .find(|r| r.0 == region)
+        .expect("every region is listed");
+    let (_, kind) = PAGES
+        .into_iter()
+        .find(|p| p.0 == pages)
+        .expect("every kind of page is listed");
+    (name, kind)
+}
+
+fn remove_reference(section: &mut Element, region: Region, pages: Pages) {
+    let (name, kind) = names(region, pages);
+    let is_it = |e: &Element| e.name == name && e.attr("w:type").unwrap_or("default") == kind;
+    section
+        .children
+        .retain(|n| !matches!(n, Node::Element(e) if is_it(e)));
+}
+
+fn reference_element(reference: &Reference) -> Element {
+    let (name, kind) = names(reference.region, reference.pages);
+    let attrs = [("xmlns:r", R_NS), ("w:type", kind), ("r:id", &reference.id)];
+    Element {
+        name: name.into(),
+        attrs: attrs.map(|(k, v)| (k.into(), v.into())).to_vec(),
+        children: vec![],
+    }
+}
+
+fn change_page(section: &mut Element, old: &PageSetup, new: &PageSetup) {
+    if old.start != new.start {
+        let start = match new.start {
+            SectionStart::NextPage => "nextPage",
+            SectionStart::Continuous => "continuous",
+            SectionStart::EvenPage => "evenPage",
+            SectionStart::OddPage => "oddPage",
         };
-        self.change(&mut section);
-        section.to_xml()
+        child(section, "w:type").set_attr("w:val", start.into());
     }
-
-    /// The properties of the last section. A file may have none.
-    pub fn last(&mut self, xml: Option<String>) -> String {
-        match xml {
-            Some(xml) => self.update(&xml),
-            None if self.old == self.new && self.references.is_empty() => String::new(),
-            None => self.update("<w:sectPr/>"),
+    if (old.width, old.height) != (new.width, new.height) {
+        change_paper(section, new);
+    }
+    let margins = [
+        ("w:top", old.margin_top, new.margin_top),
+        ("w:right", old.margin_right, new.margin_right),
+        ("w:bottom", old.margin_bottom, new.margin_bottom),
+        ("w:left", old.margin_left, new.margin_left),
+        ("w:header", old.header_distance, new.header_distance),
+        ("w:footer", old.footer_distance, new.footer_distance),
+        ("w:gutter", old.gutter, new.gutter),
+    ];
+    if margins.iter().any(|(_, old, new)| old != new) {
+        let element = child(section, "w:pgMar");
+        for (name, old, new) in margins {
+            // The schema wants all of them.
+            if old != new || element.attr(name).is_none() {
+                element.set_attr(name, new.to_string());
+            }
         }
     }
-
-    fn change(&mut self, section: &mut Element) {
-        let Sections { old, new, .. } = *self;
-        for (name, kind, id) in std::mem::take(&mut self.references) {
-            section.children.retain(
-                |n| !matches!(n, Node::Element(e) if e.name == name && e.attr("w:type") == Some(kind)),
-            );
-            let attrs = [("xmlns:r", R_NS), ("w:type", kind), ("r:id", &id)];
-            let reference = Element {
-                name: name.into(),
-                attrs: attrs.map(|(k, v)| (k.into(), v.into())).to_vec(),
-                children: vec![],
-            };
-            insert(section, reference);
+    if old.title_page != new.title_page {
+        remove(section, "w:titlePg");
+        if new.title_page {
+            child(section, "w:titlePg");
         }
-        change_paper(section, &old, &new);
-
-        let margins = [
-            ("w:top", old.margin_top, new.margin_top),
-            ("w:right", old.margin_right, new.margin_right),
-            ("w:bottom", old.margin_bottom, new.margin_bottom),
-            ("w:left", old.margin_left, new.margin_left),
-            ("w:header", old.header_distance, new.header_distance),
-            ("w:footer", old.footer_distance, new.footer_distance),
-            ("w:gutter", old.gutter, new.gutter),
-        ];
-        if margins.iter().any(|(_, old, new)| old != new) {
-            let element = child(section, "w:pgMar");
-            for (name, old, new) in margins {
-                // The schema wants all of them.
-                if old != new || element.attr(name).is_none() {
-                    element.set_attr(name, new.to_string());
-                }
-            }
+    }
+    if old.number_start != new.number_start {
+        let element = child(section, "w:pgNumType");
+        element.attrs.retain(|(name, _)| name != "w:start");
+        if let Some(start) = new.number_start {
+            element.set_attr("w:start", start.to_string());
         }
-        if old.title_page != new.title_page {
-            remove(section, "w:titlePg");
-            if new.title_page {
-                child(section, "w:titlePg");
-            }
+        if element.attrs.is_empty() {
+            remove(section, "w:pgNumType");
         }
-        if self.is_first && old.number_start != new.number_start {
-            let element = child(section, "w:pgNumType");
-            element.attrs.retain(|(name, _)| name != "w:start");
-            if let Some(start) = new.number_start {
-                element.set_attr("w:start", start.to_string());
-            }
-            if element.attrs.is_empty() {
-                remove(section, "w:pgNumType");
-            }
-        }
-        self.is_first = false;
     }
 }
 
-/// A new kind of paper keeps the orientation of each section, unless that changed as well.
-fn change_paper(section: &mut Element, old: &PageSetup, new: &PageSetup) {
-    if (old.width, old.height) == (new.width, new.height) {
-        return;
-    }
-    let sides = |p: &PageSetup| (p.width.min(p.height), p.width.max(p.height));
-    let is_landscape = |p: &PageSetup| p.width > p.height;
+fn change_paper(section: &mut Element, new: &PageSetup) {
     let element = child(section, "w:pgSz");
-    let number = |name, fallback| {
-        let value = element.attr(name).and_then(|v| v.parse().ok());
-        value.unwrap_or(fallback)
-    };
-    let own = PageSetup {
-        width: number("w:w", old.width),
-        height: number("w:h", old.height),
-        ..*old
-    };
-    let (short, long) = sides(if sides(old) == sides(new) { &own } else { new });
-    let landscape = is_landscape(if is_landscape(old) == is_landscape(new) {
-        &own
-    } else {
-        new
-    });
-    let (width, height) = if landscape {
-        (long, short)
-    } else {
-        (short, long)
-    };
-    element.set_attr("w:w", width.to_string());
-    element.set_attr("w:h", height.to_string());
+    element.set_attr("w:w", new.width.to_string());
+    element.set_attr("w:h", new.height.to_string());
     // The number of the paper in the printer would contradict the size.
     element
         .attrs
         .retain(|(name, _)| name != "w:orient" && name != "w:code");
-    if landscape {
+    if new.width > new.height {
         element.set_attr("w:orient", "landscape".into());
     }
 }

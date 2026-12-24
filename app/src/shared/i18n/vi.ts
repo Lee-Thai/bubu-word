@@ -1,3 +1,13 @@
+import { image } from "./image";
+import { page } from "./page";
+
+/** Parts of a .doc file that a document made from it can lack. */
+const lostParts = {
+  comments: "bình luận (comment)",
+  shapes: "một số hình vẽ",
+  objects: "đối tượng nhúng từ app khác như bảng tính Excel (chỉ còn ảnh của nó)",
+};
+
 // All user-facing strings live here. Do not hardcode Vietnamese text in components.
 export const vi = {
   app: {
@@ -12,6 +22,11 @@ export const vi = {
     untitled: "Tài liệu mới",
     unsaved: "Chưa lưu",
     autosavedAt: (time: string) => `Đã lưu tự động lúc ${time}`,
+    oldFormat: "Khi lưu sẽ tạo file .docx mới, file .doc giữ nguyên",
+    lostTitle: "Có phần chưa đọc được",
+    lostMessage: (parts: (keyof typeof lostParts)[]) =>
+      `Bản đang mở không có: ${parts.map((part) => lostParts[part]).join(", ")}. ` +
+      "File .doc gốc vẫn còn nguyên.",
     unsavedTitle: "Lưu thay đổi?",
     unsavedMessage: (name: string) =>
       `“${name}” có thay đổi chưa lưu. Nếu không lưu, các thay đổi này sẽ mất.`,
@@ -29,7 +44,9 @@ export const vi = {
     restoreFailed: "Không khôi phục được tài liệu",
   },
   errors: {
-    invalidDocx: "File này không phải .docx hợp lệ, đã hỏng hoặc có đặt mật khẩu.",
+    invalidDocx: "File này không phải file Word (.docx, .doc) hoặc đã hỏng.",
+    encrypted: "File này có đặt mật khẩu. Hãy gỡ mật khẩu trong Word rồi mở lại.",
+    tooOld: "File này do Word 95 hoặc bản cũ hơn tạo ra nên chưa đọc được.",
     notFound: "Không tìm thấy file hoặc thư mục. Có thể nó đã bị xóa hoặc đổi tên.",
     permissionDenied: "Không có quyền đọc hoặc ghi file này, hoặc file đang mở ở app khác.",
     diskFull: "Ổ đĩa đã đầy. Hãy giải phóng dung lượng rồi thử lại.",
@@ -194,6 +211,12 @@ export const vi = {
     evenColumns: "Chia đều cột",
     alignment: "Căn chữ trong ô",
     vertical: { top: "Trên", center: "Giữa ô", bottom: "Dưới" },
+    acrossPages: "Qua trang",
+    repeatHeader: "Lặp lại tiêu đề",
+    repeatHeaderHint: "Hiện lại các hàng từ đầu bảng đến hàng này ở đầu mỗi trang",
+    repeatHeaderOnlyFirst: "Đặt con trỏ vào hàng đầu tiên của bảng để dùng",
+    splitRows: "Tách hàng",
+    splitRowsHint: "Cho phép một hàng nằm trên hai trang",
     borderGroup: "Viền",
     borders: {
       all: "Tất cả viền",
@@ -207,26 +230,7 @@ export const vi = {
     shading: "Màu nền ô",
     noShading: "Không màu",
   },
-  image: {
-    group: "Hình ảnh",
-    insert: "Hình ảnh",
-    insertFailed: "Không chèn được ảnh",
-    pasteFailed: "Không dán được ảnh",
-    copyOneByOne: "Chữ đã được dán, nhưng có hình trong phần sao chép từ Word không lấy được. Hãy sao chép riêng từng hình rồi dán.",
-    onlyPictures: "Chỉ thả được file ảnh vào trang.",
-    resetFailed: "Không đưa được ảnh về cỡ gốc",
-    missing: "Không hiện được ảnh này. Khi lưu, ảnh vẫn được giữ nguyên.",
-    size: "Kích thước (cm)",
-    width: "Rộng",
-    height: "Cao",
-    reset: "Cỡ gốc",
-    sizeInvalid: "Kích thước không hợp lệ",
-    sizeRange: (min: string, max: string) => `Kích thước phải là số từ ${min} đến ${max} cm.`,
-    adjust: "Chỉnh ảnh",
-    crop: "Cắt ảnh",
-    cropHint: "Kéo các góc và cạnh để cắt. Bấm lại nút này, Enter hoặc Esc để xong.",
-    alignment: "Căn ảnh",
-  },
+  image,
   link: {
     group: "Liên kết",
     insert: "Liên kết",
@@ -261,57 +265,7 @@ export const vi = {
     page: "Ngắt trang",
     line: "Đường kẻ ngang",
   },
-  layout: {
-    page: "Trang",
-    margins: "Lề",
-    presets: { office: "Hành chính", normal: "Bình thường", narrow: "Hẹp", wide: "Rộng" },
-    sides: { marginTop: "Trên", marginBottom: "Dưới", marginLeft: "Trái", marginRight: "Phải" },
-    custom: "Tự chọn (cm)",
-    apply: "Áp dụng",
-    marginInvalid: "Hãy nhập số từ 0 trở lên, ví dụ 2,5.",
-    marginTooWide: (side: string, max: string) =>
-      `Lề ${side.toLowerCase()} tối đa là ${max} cm để còn chỗ cho chữ.`,
-    orientation: "Hướng giấy",
-    portrait: "Dọc",
-    landscape: "Ngang",
-    paper: "Khổ giấy",
-    papers: { a4: "A4", letter: "Letter" },
-    otherPaper: "Khác",
-    size: (width: string, height: string) => `${width} × ${height} cm`,
-  },
-  regions: {
-    group: "Đầu trang và chân trang",
-    names: { header: "Đầu trang", footer: "Chân trang" },
-    pages: { first: "Trang đầu", default: "Các trang khác", even: "Trang chẵn" },
-    title: (region: "header" | "footer", pages: "first" | "default" | "even", several: boolean) => {
-      const name = region === "header" ? "Đầu trang" : "Chân trang";
-      if (!several) return name;
-      return `${name} – ${{ first: "trang đầu", default: "các trang khác", even: "trang chẵn" }[pages]}`;
-    },
-    goTo: "Đang sửa",
-    options: "Tuỳ chọn",
-    firstDiffers: "Trang đầu khác",
-    distance: "Cách mép giấy (cm)",
-    distanceInvalid: "Khoảng cách không hợp lệ",
-    distanceRange: (max: string) => `Khoảng cách phải là số từ 0 đến ${max} cm.`,
-    insert: "Chèn",
-    currentNumber: "Số trang này",
-    totalNumber: "Tổng số trang",
-    close: "Đóng",
-    closeHint: "Quay lại nội dung (Esc)",
-  },
-  pageNumber: {
-    title: "Số trang",
-    word: "Trang",
-    place: "Vị trí",
-    style: "Kiểu",
-    styles: { plain: "1", word: "Trang 1", total: "1/5", wordTotal: "Trang 1/5" },
-    office: "Công văn: giữa đầu trang, trừ trang đầu",
-    hideFirst: "Không hiện ở trang đầu",
-    aligns: { left: "Trái", center: "Giữa", right: "Phải" },
-    start: "Bắt đầu từ",
-    remove: "Xoá số trang",
-  },
+  ...page,
   toc: {
     group: "Mục lục",
     insert: "Chèn mục lục",
@@ -384,7 +338,7 @@ export const vi = {
     words: (n: number) => `${n.toLocaleString("vi-VN")} từ`,
     characters: (n: number) => `${n.toLocaleString("vi-VN")} ký tự`,
     language: "Tiếng Việt (Việt Nam)",
-    continuous: "Cuộn liên tục",
+    page: (page: number, count: number) => `Trang ${page}/${count}`,
     zoom: "Thu phóng",
     zoomIn: "Phóng to",
     zoomOut: "Thu nhỏ",

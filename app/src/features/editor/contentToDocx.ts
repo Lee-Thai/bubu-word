@@ -2,6 +2,7 @@ import type { JSONContent } from "@tiptap/react";
 import type {
   CellProps,
   DocxBlock,
+  DocxDrawing,
   DocxImage,
   DocxInline,
   DocxLink,
@@ -9,6 +10,7 @@ import type {
   DocxTableCell,
   DocxTableRow,
   ParagraphProps,
+  Section,
   TableProps,
 } from "../../ipc/types";
 import { present, runProps } from "./runProps";
@@ -29,6 +31,12 @@ function inlines(nodes: JSONContent[] | undefined): DocxInline[] {
     if (node.type === "opaqueInline") {
       const { kind, xml, text } = node.attrs as { kind: never; xml: string; text: string };
       out.push({ type: "opaque", kind, xml, text });
+      lastKey = "";
+      continue;
+    }
+    if (node.type === "drawing") {
+      const { xml, drawing } = node.attrs as { xml: string; drawing: DocxDrawing };
+      out.push({ type: "opaque", kind: "image", xml, text: "", drawing });
       lastKey = "";
       continue;
     }
@@ -66,7 +74,7 @@ function table({ attrs, content }: JSONContent): DocxTable {
   const { grid, ...rest } = attrs!;
   const rows = (content ?? []).map(
     (row): DocxTableRow => ({
-      ...present<Pick<DocxTableRow, "height" | "extra">>(row.attrs),
+      ...present<Omit<DocxTableRow, "cells">>(row.attrs),
       cells: (row.content ?? []).map(tableCell),
     }),
   );
@@ -82,12 +90,13 @@ const paragraph = (node: JSONContent) => ({
 export function contentToBlocks(content: JSONContent): DocxBlock[] {
   return (content.content ?? []).map((node): DocxBlock => {
     if (node.type === "opaqueBlock") {
-      const { kind, xml, preview } = node.attrs as {
+      const { kind, xml, preview, section } = node.attrs as {
         kind: never;
         xml: string;
         preview: string[][];
+        section: Section | null;
       };
-      return { type: "opaque", kind, xml, preview };
+      return { type: "opaque", kind, xml, preview, ...(section && { section }) };
     }
     if (node.type === "table") return table(node);
     if (node.type === "toc") {

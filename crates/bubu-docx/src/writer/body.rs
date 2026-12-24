@@ -19,7 +19,7 @@ pub fn write_blocks(blocks: &[Block], parts: &mut Parts) -> String {
                 let section = match blocks.peek() {
                     Some(Block::Opaque(o)) if o.kind == OpaqueKind::Section => {
                         blocks.next();
-                        Some(parts.sections.update(&o.xml))
+                        parts.sections.next()
                     }
                     _ => None,
                 };
@@ -41,8 +41,8 @@ pub fn write_blocks(blocks: &[Block], parts: &mut Parts) -> String {
             }
             Block::Table(table) => write_table(table, parts, &mut out),
             Block::Opaque(o) if o.kind == OpaqueKind::Section => {
-                let section = parts.sections.update(&o.xml);
-                write_paragraph(&Paragraph::default(), Some(&section), parts, &mut out);
+                let section = parts.sections.next();
+                write_paragraph(&Paragraph::default(), section.as_deref(), parts, &mut out);
             }
             Block::Opaque(o) => out.push_str(&o.xml),
         }

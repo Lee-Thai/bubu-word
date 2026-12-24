@@ -106,13 +106,21 @@ export interface TableFormat {
   canMerge: boolean;
   canSplit: boolean;
   borders: CurrentBorders;
+  /** The selected rows repeat at the top of every page. */
+  header: boolean;
+  /** Only rows from the first one on can do that. */
+  canRepeat: boolean;
+  /** The selected rows can be on two pages. */
+  rowsSplit: boolean;
 }
 
 /** State of the table tools at the cursor, or null outside of tables. */
 export function tableFormat(state: EditorState): TableFormat | null {
   if (!isInTable(state)) return null;
   const { selection } = state;
-  const { map, table, left, top } = selectedRect(state);
+  const { map, table, left, top, bottom } = selectedRect(state);
+  const rows = Array.from({ length: bottom - top }, (_, i) => table.child(top + i).attrs);
+  const header = rows.every((row) => row.header);
   const attrs = table.nodeAt(map.map[top * map.width + left])?.attrs ?? {};
   const several =
     selection instanceof CellSelection && selection.$anchorCell.pos !== selection.$headCell.pos;
@@ -122,5 +130,8 @@ export function tableFormat(state: EditorState): TableFormat | null {
     canMerge: several,
     canSplit: !several && (attrs.colspan > 1 || attrs.rowspan > 1),
     borders: currentBorders(table, borderArea(state)),
+    header,
+    canRepeat: header || top === 0,
+    rowsSplit: rows.every((row) => !row.cantSplit),
   };
 }

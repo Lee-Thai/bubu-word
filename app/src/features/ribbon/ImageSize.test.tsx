@@ -25,7 +25,7 @@ async function show() {
     act(() => root.unmount());
     container.remove();
   });
-  const image = { width: 1_800_000, height: 900_000, cropping: false };
+  const image = { width: 1_800_000, height: 900_000, cropping: false, placement: "inline" as const, align: null };
   await act(async () => root.render(<ImageSize editor={editor} image={image} />));
   const [width, height] = container.querySelectorAll("input");
   const type = (input: HTMLInputElement, value: string) =>

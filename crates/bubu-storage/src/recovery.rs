@@ -17,6 +17,9 @@ const META: &str = "meta.json";
 pub struct Meta {
     pub name: String,
     pub path: Option<PathBuf>,
+    /// Name of the .doc file it was made from, which it must not be saved to.
+    #[serde(default)]
+    pub old_name: Option<String>,
     /// Milliseconds since the Unix epoch.
     pub saved_at: u64,
 }
@@ -150,6 +153,7 @@ mod tests {
         Meta {
             name: "Hợp đồng".into(),
             path: None,
+            old_name: None,
             saved_at,
         }
     }

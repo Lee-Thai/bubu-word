@@ -16,7 +16,8 @@ function marksOf({ props, link }: Extract<DocxInline, { type: "text" }>) {
 
 function inlineToNodes(inline: DocxInline): JSONContent[] {
   if (inline.type === "opaque") {
-    const { kind, xml, text } = inline;
+    const { kind, xml, text, drawing } = inline;
+    if (drawing) return [{ type: "drawing", attrs: { xml, drawing } }];
     return [{ type: "opaqueInline", attrs: { kind, xml, text } }];
   }
   if (inline.type === "image") {
@@ -40,9 +41,9 @@ function tableToNode({ props, grid, rows }: DocxTable): JSONContent {
   return {
     type: "table",
     attrs: { ...props, grid },
-    content: rows.map(({ height, extra, cells }) => ({
+    content: rows.map(({ cells, ...attrs }) => ({
       type: "tableRow",
-      attrs: { height, extra },
+      attrs,
       content: cells.map(({ props: { colSpan, rowSpan, ...rest }, blocks }) => ({
         type: "tableCell",
         attrs: { ...rest, colspan: colSpan, rowspan: rowSpan },
@@ -55,8 +56,8 @@ function tableToNode({ props, grid, rows }: DocxTable): JSONContent {
 function blockToNode(block: DocxBlock): JSONContent {
   if (block.type === "table") return tableToNode(block);
   if (block.type === "opaque") {
-    const { kind, xml, preview } = block;
-    return { type: "opaqueBlock", attrs: { kind, xml, preview } };
+    const { kind, xml, preview, section = null } = block;
+    return { type: "opaqueBlock", attrs: { kind, xml, preview, section } };
   }
   if (block.type === "toc") {
     const { code, sdt = null, entries } = block;

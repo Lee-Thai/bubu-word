@@ -26,12 +26,14 @@ declare module "@tiptap/core" {
 
 const ATTRIBUTES = [
   "style", "align", "indentLeft", "indentRight", "indentFirst", "tabs", "spaceBefore",
-  "spaceAfter", "contextualSpacing", "line", "list", "borders", "mark", "bookmark", "extra",
+  "spaceAfter", "contextualSpacing", "keepNext", "keepLines",
+  "pageBreakBefore", "widowControl", "line", "list", "borders", "mark", "bookmark", "extra",
 ] as const;
 
 export const PLAIN: Attrs = {
   style: null, align: null, indentLeft: null, indentRight: null, indentFirst: null,
   tabs: null, spaceBefore: null, spaceAfter: null, contextualSpacing: null, line: null, borders: null,
+  keepNext: null, keepLines: null, pageBreakBefore: null, widowControl: null,
 };
 
 /** Attributes of normal text, whatever stands before it. */

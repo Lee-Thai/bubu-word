@@ -1,3 +1,4 @@
+import type { Editor } from "@tiptap/react";
 import type { PageSetup } from "../../ipc/types";
 import { REGIONS } from "../../shared/document/headers";
 import {
@@ -14,14 +15,14 @@ import { changeLayout, enterRegion } from "../../shared/state/region";
 import { Popover } from "../../shared/ui/Popover";
 import { LayoutIcon } from "./LayoutIcon";
 import { toCm } from "../../shared/document/length";
+import { SectionGroup } from "./SectionGroup";
 import { MarginMenu } from "./MarginMenu";
 import { PageNumberButton } from "./PageNumberMenu";
 import { RibbonButton, RibbonGroup } from "./RibbonButton";
 
-/** Paper, margins, headers and footers of the document. */
-export function LayoutTab() {
+/** Paper, margins, headers and footers of the section with the cursor. */
+export function LayoutTab({ editor }: { editor: Editor }) {
   const page = useDocumentInfo((s) => s.page);
-  const headers = useDocumentInfo((s) => s.headers);
   if (!page) return null;
   const t = vi.layout;
   return (
@@ -66,6 +67,7 @@ export function LayoutTab() {
           {(close) => <PaperMenu page={page} close={close} />}
         </Popover>
       </RibbonGroup>
+      <SectionGroup editor={editor} />
       <RibbonGroup label={vi.regions.group}>
         {REGIONS.map((region) => (
           <RibbonButton
@@ -78,7 +80,7 @@ export function LayoutTab() {
             {vi.regions.names[region]}
           </RibbonButton>
         ))}
-        <PageNumberButton page={page} headers={headers} />
+        <PageNumberButton />
       </RibbonGroup>
     </>
   );

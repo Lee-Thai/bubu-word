@@ -10,12 +10,16 @@ import { OpaqueBlock, OpaqueInline } from "./opaque";
 import { PagedDocument, PageField } from "./page";
 import { DocParagraph } from "./paragraph";
 import { ParagraphMark } from "./paragraphMark";
+import { Floats } from "../floats/extension";
 import { ImageNode } from "../images/node";
+import { DrawingNode } from "../shapes/node";
 import { tableExtensions } from "../tables";
 import { Tabs } from "../tabs/extension";
+import { PageBreaks } from "../pages/plugin";
 import { Toc } from "../toc/node";
 import { RegionKeys } from "./region";
 import { DocUnderline, RunStyle } from "./runStyle";
+import { Sections } from "./sections";
 import { SharedSpacing } from "./spacing";
 
 /** Schema and behavior of the document editor. Only what .docx can store is enabled. */
@@ -45,6 +49,7 @@ export const documentExtensions = [
   RunStyle,
   Link,
   PageBreak,
+  Sections,
   JoinedBorders,
   SharedSpacing,
   Tabs,
@@ -53,15 +58,18 @@ export const documentExtensions = [
   Lists,
   ...tableExtensions,
   ImageNode,
+  Floats,
   Toc,
+  PageBreaks,
   OpaqueBlock,
   OpaqueInline,
+  DrawingNode,
 ];
 
 /** The same for a header or footer. Raw XML can only be pasted where it was copied. */
 export const regionExtensions = (scope: string) => [
   ...documentExtensions.map((extension) =>
-    extension === OpaqueBlock || extension === OpaqueInline
+    extension === OpaqueBlock || extension === OpaqueInline || extension === DrawingNode
       ? extension.configure({ scope })
       : extension,
   ),

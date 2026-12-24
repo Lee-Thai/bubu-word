@@ -1,4 +1,4 @@
-import type { NumberFormat, PageSetup, Pages } from "../../ipc/types";
+import type { NumberFormat, PageSetup } from "../../ipc/types";
 
 export const TWIPS_PER_CM = 1440 / 2.54;
 
@@ -80,13 +80,32 @@ export function maxMargin(page: PageSetup, side: keyof Margins): number {
   return room - page[OPPOSITE[side]] - MIN_TEXT;
 }
 
-/** Which header and footer a page has. Pages are counted from 0. */
-export function pagesOf(index: number, page: PageSetup, evenAndOdd: boolean): Pages {
-  if (index === 0 && page.titlePage) return "first";
-  return evenAndOdd && pageNumber(index, page) % 2 === 0 ? "even" : "default";
+/**
+ * The margins around the text. As in Word, a header or footer that does not fit into its
+ * margin pushes the text away. The gutter is part of the left margin.
+ */
+export function effectivePage(page: PageSetup, header: number, footer: number): PageSetup {
+  const limit = page.height - MIN_TEXT;
+  const marginTop = Math.min(limit, Math.max(page.marginTop, page.headerDistance + header));
+  const marginBottom = Math.min(
+    Math.max(0, limit - marginTop),
+    Math.max(page.marginBottom, page.footerDistance + footer),
+  );
+  return {
+    ...page,
+    marginTop: Math.ceil(marginTop),
+    marginBottom: Math.ceil(marginBottom),
+    marginLeft: page.marginLeft + page.gutter,
+    gutter: 0,
+  };
 }
 
-export const pageNumber = (index: number, page: PageSetup) => (page.numberStart ?? 1) + index;
+/** How much lower the text starts on the first page, because only its header is so tall. */
+export const firstPageExtra = (page: PageSetup, header: number, firstHeader: number, footer: number) =>
+  Math.max(
+    0,
+    effectivePage(page, firstHeader, footer).marginTop - effectivePage(page, header, footer).marginTop,
+  );
 
 const ROMAN: [number, string][] = [
   [1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"],

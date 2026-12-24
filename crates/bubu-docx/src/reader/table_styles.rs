@@ -3,14 +3,14 @@
 
 use bubu_docx_model::{Borders, CellMargins, ParagraphProps, RunProps, TableStyle};
 
-use super::props::{read_paragraph_props, read_run_props, ThemeFonts};
+use super::props::{read_paragraph_props, read_run_props, Theme};
 use super::styles::{base_chain, read_defaults};
 use super::table::{is_default, read_borders, read_margins};
 use crate::template::{table_grid_xml, TABLE_GRID, W_NS};
 use crate::xml::{self, Element};
 
 /// Reads all table styles. `Table Grid` is always present; the writer adds it when used.
-pub fn read_table_styles(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<TableStyle> {
+pub fn read_table_styles(part: Option<&Element>, theme: &Theme) -> Vec<TableStyle> {
     let raw: Vec<&Element> = part
         .into_iter()
         .flat_map(Element::elements)
@@ -27,10 +27,10 @@ pub fn read_table_styles(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<Tabl
         .unwrap_or_default()
     {
         own.0
-            .inherit(&read_paragraph_props(style.child("w:pPr"), fonts));
-        own.1.inherit(&read_run_props(style.child("w:rPr"), fonts));
+            .inherit(&read_paragraph_props(style.child("w:pPr"), theme));
+        own.1.inherit(&read_run_props(style.child("w:rPr"), theme));
     }
-    let defaults = read_defaults(part, fonts);
+    let defaults = read_defaults(part, theme);
 
     let read = |e: &Element, all: &[&Element]| -> Option<TableStyle> {
         let id = e.attr("w:styleId")?.to_string();
@@ -53,8 +53,8 @@ pub fn read_table_styles(part: Option<&Element>, fonts: &ThemeFonts) -> Vec<Tabl
             }
             style
                 .paragraph
-                .inherit(&read_paragraph_props(e.child("w:pPr"), fonts));
-            style.run.inherit(&read_run_props(e.child("w:rPr"), fonts));
+                .inherit(&read_paragraph_props(e.child("w:pPr"), theme));
+            style.run.inherit(&read_run_props(e.child("w:rPr"), theme));
         }
         // The usual margins come from "Normal Table". Files without it have none in Word.
         style.cell_margins.inherit(&CellMargins {

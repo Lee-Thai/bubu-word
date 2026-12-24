@@ -1,10 +1,11 @@
 import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import type { EditorView } from "@tiptap/pm/view";
-import { formatNumber, pageNumber } from "../../../shared/document/page";
+import { formatNumber } from "../../../shared/document/page";
+import type { PageBox } from "../../../shared/document/pageBoxes";
+import { pageAround, sectionSpots } from "../../../shared/document/sections";
 import { allTocs } from "../../../shared/document/toc";
-import { useDocumentInfo } from "../../../shared/state/documentInfo";
-import { measurePages, type MeasuredPages } from "../regions/measure";
+import { pagesIn } from "../pages/layout";
 import { entryNodes } from "./entries";
 import { headingsFor, ownBookmark } from "./headings";
 
@@ -14,7 +15,7 @@ export const DELAY = 1000;
 /** Page numbers can move lines, which moves headings again. That settles at once. */
 const MAX_ROUNDS = 4;
 
-type Meta = "update" | "now";
+type Meta = "update" | "now" | "pages";
 
 /** Whether the user edited the document since it was opened, and what is still to do. */
 interface Pending {
@@ -60,8 +61,8 @@ function replaceLines(tr: Transaction, pos: number, old: Node, next: Node) {
 }
 
 /** Changes all tables of contents in `tr` to fit the headings. */
-export function fillTocs(tr: Transaction, pages: MeasuredPages | null) {
-  const { page } = useDocumentInfo.getState();
+export function fillTocs(tr: Transaction, pageOf: ((pos: number) => PageBox) | null) {
+  const sections = sectionSpots(tr.doc);
   // From the last one on, so that the places of the others stay right.
   for (const { pos, node } of allTocs(tr.doc).reverse()) {
     const headings = headingsFor(tr.doc, node.attrs.code);
@@ -73,11 +74,13 @@ export function fillTocs(tr: Transaction, pages: MeasuredPages | null) {
         tr.setNodeAttribute(at, "bookmark", bookmark);
       }
       used.add(bookmark);
-      const index = pages?.pageOf(at) ?? 0;
-      const shown = page ? formatNumber(pageNumber(index, page), page.numberFormat) : "1";
+      const { number, section } = pageOf?.(at) ?? { number: sections[0].page?.numberStart ?? 1, section: 0 };
+      const format = sections[Math.min(section, sections.length - 1)].page?.numberFormat ?? "decimal";
+      const shown = formatNumber(number, format);
       return { level, text, bookmark, page: shown };
     });
-    replaceLines(tr, pos, node, node.copy(entryNodes(tr.doc.type.schema, entries, node)));
+    const page = pageAround(tr.doc.resolve(pos));
+    replaceLines(tr, pos, node, node.copy(entryNodes(tr.doc.type.schema, entries, node, page)));
   }
 }
 
@@ -85,13 +88,19 @@ export function fillTocs(tr: Transaction, pages: MeasuredPages | null) {
 function update(view: EditorView) {
   for (let round = 0; round < MAX_ROUNDS; round++) {
     const { tr } = view.state;
-    fillTocs(tr, measurePages(view));
+    fillTocs(tr, pagesIn(view));
     tr.setMeta(key, "update" satisfies Meta);
     // Undo goes back to what the user did, not to an old table of contents.
     tr.setMeta("addToHistory", false);
     view.dispatch(tr);
     if (!tr.docChanged) return;
   }
+}
+
+/** Headings may be on other pages now. A file that was only opened stays as it is. */
+export function followPages(view: EditorView) {
+  if (!key.getState(view.state)?.edited || allTocs(view.state.doc).length === 0) return;
+  view.dispatch(view.state.tr.setMeta(key, "pages" satisfies Meta));
 }
 
 /** For saving and printing. A file that was only opened keeps the numbers of Word. */
@@ -109,6 +118,7 @@ export function tocUpdates(): Plugin {
       apply: (tr, value) => {
         const meta = tr.getMeta(key) as Meta | undefined;
         if (meta === "update") return { edited: true, edits: 0, now: false };
+        if (meta === "pages") return { ...value, edits: value.edits + 1 };
         if (!tr.docChanged) return value;
         return { edited: true, edits: value.edits + 1, now: meta === "now" };
       },

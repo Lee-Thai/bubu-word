@@ -49,6 +49,7 @@ select {
 }
 
 /* Auto margins center the page but keep it reachable when it is wider than the window. */
-.app-canvas > .page {
+.app-canvas > .page-room {
+  flex: none;
   margin: 0 auto;
 }

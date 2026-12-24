@@ -93,14 +93,18 @@ export function addRows(tr: Transaction, state: EditorState, side: "above" | "be
   let rowPos = tableStart;
   for (let i = 0; i < at; i++) rowPos += table.child(i).nodeSize;
   // A repeated header row stays the only one.
-  const { height, extra } = table.child(like).attrs;
-  const rest = (extra as string[] | null)?.filter((xml) => !xml.startsWith("<w:tblHeader"));
-  const row = table.child(like).type.create(
-    { height, extra: rest?.length ? rest : null },
-    cells,
-  );
+  const row = table.child(like).type.create({ ...table.child(like).attrs, header: null }, cells);
   tr.insert(rowPos, Array.from({ length: count }, () => row));
   selectCell(tr, tableStart - 1, at, 0);
+}
+
+/** Changes a property of the rows from `from` to before `to`. */
+export function setRows(tr: Transaction, state: EditorState, from: number, to: number, attrs: object) {
+  const { table, tableStart } = selectedRect(state);
+  table.forEach((row, offset, index) => {
+    if (index < from || index >= to) return;
+    tr.setNodeMarkup(tableStart + offset, undefined, { ...row.attrs, ...attrs });
+  });
 }
 
 /** Adds as many columns as are selected, with the width and look of their neighbor. */

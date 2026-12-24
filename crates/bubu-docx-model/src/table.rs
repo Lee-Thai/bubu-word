@@ -32,10 +32,16 @@ pub struct TableProps {
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(default)]
+#[serde(default, rename_all = "camelCase")]
 pub struct TableRow {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub height: Option<RowHeight>,
+    /// Repeats at the top of every page the table is on, when all rows above it do too.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub header: bool,
+    /// Stays on one page.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub cant_split: bool,
     pub cells: Vec<TableCell>,
     /// Raw `w:trPr` children, and `w:tblPrEx`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
@@ -173,5 +179,23 @@ impl CellMargins {
     /// Fills unset values from `base`.
     pub fn inherit(&mut self, base: &CellMargins) {
         inherit!(self, base, top, left, bottom, right);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rows_have_the_names_the_window_uses() {
+        let row = TableRow {
+            header: true,
+            cant_split: true,
+            ..TableRow::default()
+        };
+        let json = serde_json::to_value(&row).unwrap();
+        assert_eq!(json["header"], true);
+        assert_eq!(json["cantSplit"], true);
+        assert_eq!(serde_json::from_value::<TableRow>(json).unwrap(), row);
     }
 }

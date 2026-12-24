@@ -5,6 +5,7 @@ import { expect, it, describe } from "vitest";
 import type { Border, DocxBlock, DocxTable } from "../../../ipc/types";
 import { openInEditor, testDocument, textBlock } from "../testing";
 import { moveBorder } from "./resize";
+import { tableFormat } from "../../../shared/document/tables";
 import { inlineText } from "../../../shared/document/text";
 
 const PEN: Border = { style: "single", size: 8, color: "FF0000" };
@@ -114,7 +115,7 @@ it("keeps every property when loading and reading back", () => {
     cellMargins: { left: 20 }, extra: ["<w:tblLook/>"],
   };
   table.rows[0].height = { value: 600, exact: false };
-  table.rows[0].extra = ["<w:tblHeader/>"];
+  Object.assign(table.rows[0], { header: true, cantSplit: true, extra: ["<w:hidden/>"] });
   table.rows[0].cells[0].props = {
     colSpan: 1, rowSpan: 3, shading: "FFFF00", vAlign: "center", borders: { left: NIL },
     margins: { top: 10 }, extra: ["<w:noWrap/>"],
@@ -128,7 +129,7 @@ it("keeps every property when loading and reading back", () => {
 describe("rows and columns", () => {
   it("adds rows that copy shape, look and paragraph formatting", () => {
     const table = ABC();
-    table.rows[1].extra = ["<w:cantSplit/>", "<w:tblHeader/>"];
+    Object.assign(table.rows[1], { header: true, cantSplit: true });
     table.rows[1].cells = [
       {
         props: { colSpan: 2, rowSpan: 1, shading: "EEEEEE" },
@@ -144,7 +145,8 @@ describe("rows and columns", () => {
     const [added] = result.rows[2].cells;
     expect(added.props).toEqual({ colSpan: 2, rowSpan: 1, shading: "EEEEEE" });
     expect(added.blocks[0]).toMatchObject({ props: { align: "center" } });
-    expect(result.rows[2].extra).toEqual(["<w:cantSplit/>"]);
+    expect(result.rows[2]).toMatchObject({ cantSplit: true });
+    expect(result.rows[2].header).toBeUndefined();
   });
 
   it("lets a merged cell grow over a new row", () => {
@@ -373,4 +375,39 @@ it("survives random edits", () => {
     }
     editor.destroy();
   }
+});
+
+describe("rows and pages", () => {
+  const flags = (blocks: DocxBlock[]) => tableOf(blocks).rows.map((r) => [!!r.header, !!r.cantSplit]);
+  const format = (editor: Editor) => tableFormat(editor.state)!;
+
+  it("repeats all rows from the first one on", () => {
+    const { editor, blocks } = open(ABC(), textBlock(""));
+    put(editor, "d");
+    expect(format(editor)).toMatchObject({ header: false, canRepeat: false });
+    expect(editor.commands.toggleHeaderRows()).toBe(false);
+    select(editor, "a", "e");
+    expect(editor.commands.toggleHeaderRows()).toBe(true);
+    expect(flags(blocks()).map(([header]) => header)).toEqual([true, true, false]);
+    editor.commands.undo();
+    expect(format(editor).header).toBe(false);
+    editor.commands.redo();
+    expect(flags(blocks()).map(([header]) => header)).toEqual([true, true, false]);
+    // Also from below the first row, and for all of them.
+    put(editor, "d");
+    expect(format(editor)).toMatchObject({ header: true, canRepeat: true });
+    editor.commands.toggleHeaderRows();
+    expect(flags(blocks()).map(([header]) => header)).toEqual([false, false, false]);
+  });
+
+  it("keeps the selected rows on one page", () => {
+    const { editor, blocks } = open(ABC(), textBlock(""));
+    select(editor, "d", "h");
+    expect(format(editor).rowsSplit).toBe(true);
+    editor.commands.toggleRowSplit();
+    expect(format(editor).rowsSplit).toBe(false);
+    expect(flags(blocks()).map(([, whole]) => whole)).toEqual([false, true, true]);
+    editor.commands.toggleRowSplit();
+    expect(tableOf(blocks()).rows[1]).not.toHaveProperty("cantSplit");
+  });
 });

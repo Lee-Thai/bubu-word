@@ -27,7 +27,7 @@ export function cellMargins(table: Node): Required<CellMargins> {
 export const hasBorders = (table: Node) =>
   BORDER_SIDES.some((side) => isVisible(tableBorders(table)[side]));
 
-function borderCss(border: Border | undefined): string {
+export function borderCss(border: Border | undefined): string {
   if (!border || !isVisible(border)) return "var(--table-gridline)";
   return lineCss(border);
 }

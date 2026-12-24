@@ -2,6 +2,8 @@ import type { ReactNode } from "react";
 
 interface Props {
   label: string;
+  /** Longer text for the tooltip. */
+  hint?: string;
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
@@ -10,12 +12,12 @@ interface Props {
 }
 
 /** Shows `label` as text unless an icon is given as children. */
-export function RibbonButton({ label, onClick, active, disabled, className = "", children }: Props) {
+export function RibbonButton({ label, hint, onClick, active, disabled, className = "", children }: Props) {
   return (
     <button
       type="button"
       className={`ribbon-button ${className}`}
-      title={label}
+      title={hint ?? label}
       aria-label={label}
       aria-pressed={active}
       disabled={disabled}

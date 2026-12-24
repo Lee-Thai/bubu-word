@@ -3,7 +3,7 @@
 use bubu_docx_model::Field;
 
 use super::body::text_of;
-use super::props::{read_run_props, ThemeFonts};
+use super::props::{read_run_props, Theme};
 use crate::xml::{Element, Node};
 
 /// Whether a field code gives the number of the page, or the number of pages.
@@ -13,7 +13,7 @@ fn is_page_number(code: &str) -> bool {
 }
 
 /// Reads `w:fldSimple`.
-pub fn read_simple(e: &Element, fonts: &ThemeFonts) -> Option<Field> {
+pub fn read_simple(e: &Element, theme: &Theme) -> Option<Field> {
     let code = e.attr("w:instr").filter(|code| is_page_number(code))?;
     let mut field = Field {
         code: code.to_string(),
@@ -25,7 +25,7 @@ pub fn read_simple(e: &Element, fonts: &ThemeFonts) -> Option<Field> {
             "w:proofErr" => {}
             "w:r" => {
                 if std::mem::take(&mut first) {
-                    field.props = read_run_props(child.child("w:rPr"), fonts);
+                    field.props = read_run_props(child.child("w:rPr"), theme);
                 }
                 for part in child.elements() {
                     match part.name.as_str() {
@@ -44,7 +44,7 @@ pub fn read_simple(e: &Element, fonts: &ThemeFonts) -> Option<Field> {
 /// Reads a field that is spread over several runs: its start, the code, a separator, the
 /// result and its end. `nodes` starts with the first run. Also returns how many nodes
 /// belong to the field.
-pub fn read_complex(nodes: &[Node], fonts: &ThemeFonts) -> Option<(Field, usize)> {
+pub fn read_complex(nodes: &[Node], theme: &Theme) -> Option<(Field, usize)> {
     let mut field = Field::default();
     let mut started = false;
     let mut in_result = false;
@@ -68,14 +68,14 @@ pub fn read_complex(nodes: &[Node], fonts: &ThemeFonts) -> Option<(Field, usize)
                         return None;
                     }
                     started = true;
-                    field.props = read_run_props(run.child("w:rPr"), fonts);
+                    field.props = read_run_props(run.child("w:rPr"), theme);
                 }
                 ("w:instrText", _) if started && !in_result => field.code.push_str(&raw_text(part)),
                 ("w:fldChar", Some("separate")) if started && !in_result => in_result = true,
                 ("w:fldChar", Some("end")) if started => ended = true,
                 ("w:t", _) if in_result => {
                     if !std::mem::replace(&mut has_props, true) {
-                        field.props = read_run_props(run.child("w:rPr"), fonts);
+                        field.props = read_run_props(run.child("w:rPr"), theme);
                     }
                     field.text.push_str(&text_of(part));
                 }

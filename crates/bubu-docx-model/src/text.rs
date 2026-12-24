@@ -78,6 +78,7 @@ mod tests {
                     ..Paragraph::default()
                 }),
                 Block::Opaque(OpaqueBlock {
+                    section: None,
                     kind: OpaqueKind::Table,
                     xml: String::new(),
                     preview: vec![vec!["1".into(), "Thiết kế\nweb".into()]],

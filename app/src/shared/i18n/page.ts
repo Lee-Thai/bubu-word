@@ -1,0 +1,70 @@
+/** Texts about paper, sections, headers, footers and page numbers. */
+export const page = {
+  layout: {
+    page: "Trang",
+    margins: "Lề",
+    presets: { office: "Hành chính", normal: "Bình thường", narrow: "Hẹp", wide: "Rộng" },
+    sides: { marginTop: "Trên", marginBottom: "Dưới", marginLeft: "Trái", marginRight: "Phải" },
+    custom: "Tự chọn (cm)",
+    apply: "Áp dụng",
+    marginInvalid: "Hãy nhập số từ 0 trở lên, ví dụ 2,5.",
+    marginTooWide: (side: string, max: string) =>
+      `Lề ${side.toLowerCase()} tối đa là ${max} cm để còn chỗ cho chữ.`,
+    orientation: "Hướng giấy",
+    portrait: "Dọc",
+    landscape: "Ngang",
+    paper: "Khổ giấy",
+    papers: { a4: "A4", letter: "Letter" },
+    otherPaper: "Khác",
+    size: (width: string, height: string) => `${width} × ${height} cm`,
+  },
+  sections: {
+    group: "Phân đoạn",
+    insert: "Ngắt phân đoạn",
+    nextPage: "Sang trang mới",
+    nextPageHelp: "Phần sau bắt đầu ở trang mới, có thể khác hướng giấy và khổ giấy.",
+    continuous: "Liền trang",
+    continuousHelp: "Phần sau nối tiếp ngay trên trang này.",
+    hint: "Dọc, Ngang, Lề và Khổ giấy chỉ đổi phân đoạn đang đặt con trỏ, hoặc các phân đoạn đang chọn.",
+    remove: "Xoá ngắt phân đoạn",
+    removeHelp: "Gộp hai phân đoạn thành một, lấy khổ giấy của phân đoạn nằm sau.",
+    current: (index: number, count: number) => `Đang ở phân đoạn ${index}/${count}`,
+  },
+  regions: {
+    group: "Đầu trang và chân trang",
+    names: { header: "Đầu trang", footer: "Chân trang" },
+    pages: { first: "Trang đầu", default: "Các trang khác", even: "Trang chẵn" },
+    title: (region: "header" | "footer", pages: "first" | "default" | "even", several: boolean) => {
+      const name = region === "header" ? "Đầu trang" : "Chân trang";
+      if (!several) return name;
+      return `${name} – ${{ first: "trang đầu", default: "các trang khác", even: "trang chẵn" }[pages]}`;
+    },
+    goTo: "Đang sửa",
+    options: "Tuỳ chọn",
+    firstDiffers: "Trang đầu khác",
+    linked: "Giống phân đoạn trước",
+    ofSection: (index: number, linked: boolean) =>
+      ` – phân đoạn ${index}${linked ? " (giống phân đoạn trước)" : ""}`,
+    distance: "Cách mép giấy (cm)",
+    distanceInvalid: "Khoảng cách không hợp lệ",
+    distanceRange: (max: string) => `Khoảng cách phải là số từ 0 đến ${max} cm.`,
+    insert: "Chèn",
+    currentNumber: "Số trang này",
+    totalNumber: "Tổng số trang",
+    close: "Đóng",
+    closeHint: "Quay lại nội dung (Esc)",
+  },
+  pageNumber: {
+    title: "Số trang",
+    word: "Trang",
+    place: "Vị trí",
+    style: "Kiểu",
+    styles: { plain: "1", word: "Trang 1", total: "1/5", wordTotal: "Trang 1/5" },
+    office: "Công văn: giữa đầu trang, trừ trang đầu",
+    hideFirst: "Không hiện ở trang đầu",
+    aligns: { left: "Trái", center: "Giữa", right: "Phải" },
+    start: "Bắt đầu từ",
+    goOn: "Đánh tiếp từ phân đoạn trước",
+    remove: "Xoá số trang",
+  },
+} as const;

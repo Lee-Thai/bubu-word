@@ -1,8 +1,14 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { DocxDocument } from "./types";
 
+export type LostPart = "comments" | "shapes" | "objects";
+
 export interface OpenedDocument {
   name: string | null;
+  /** The name is that of a .doc file. Saving writes a new .docx file instead. */
+  isOld: boolean;
+  /** What that file had and the document does not. */
+  lost: LostPart[];
   document: DocxDocument;
 }
 

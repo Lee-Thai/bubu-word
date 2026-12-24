@@ -9,7 +9,7 @@ Ngày: 22/12/2026
 - Nội dung mục lục luôn lấy từ tiêu đề. Gõ vào mục lục sẽ bị ghi đè, nhưng định dạng (đậm, cỡ chữ, giãn dòng) của từng cấp thì giữ.
 - Bấm vào một dòng để nhảy tới tiêu đề.
 - Lần tự cập nhật không tạo bước hoàn tác riêng.
-- Số trang là gần đúng, dùng chung cách đo với số trang ở thanh trạng thái, cho tới khi có phân trang thật ở Phase 3.
+- Số trang lấy từ phần chia trang (0011).
 
 ## Mô hình
 - `Block::Toc { code, sdt, entries }`. `code` là mã trường `TOC`, `entries` là các đoạn thường có liên kết tới bookmark của tiêu đề.

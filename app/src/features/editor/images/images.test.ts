@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { DocxBlock, DocxImage, DocxParagraph, DocxTable } from "../../../ipc/types";
+import type { DocxBlock, DocxImage, DocxParagraph, DocxTable, FloatPlace } from "../../../ipc/types";
 import { imageFormat } from "../../../shared/document/images";
 import { inlineText } from "../../../shared/document/text";
 import { useDocumentInfo } from "../../../shared/state/documentInfo";
@@ -291,6 +291,30 @@ describe("pasting", () => {
     paste(second.editor.view, html);
     await settle();
     expect(second.content().at(-1)).toEqual(picture({ id: added.id, crop }));
+  });
+
+  it("keeps the place of a free picture", async () => {
+    const float: FloatPlace = {
+      behind: true, order: 5,
+      x: { from: "column", offset: 95_250 },
+      y: { from: "page", offset: 0, align: "bottom" },
+    };
+    const { editor, blocks } = start(paragraph(text("a"), picture({ float }), text("b")));
+    const pictures = (all: () => DocxBlock[]) =>
+      all().flatMap((b) => (b as DocxParagraph).content.filter((i) => i.type === "image"));
+    await settle();
+    editor.commands.selectAll();
+    const { dom } = editor.view.serializeForClipboard(editor.state.selection.content());
+    const html = dom.innerHTML;
+    editor.commands.setTextSelection(1);
+    editor.commands.pasteHtml(html);
+    await settle();
+    expect(pictures(blocks).map((image) => image.float)).toEqual([float, float]);
+
+    const second = start(textBlock(""));
+    paste(second.editor.view, html);
+    await settle();
+    expect(pictures(second.blocks)).toMatchObject([{ id: added.id, float }]);
   });
 
   it("does not trust raw XML from elsewhere", async () => {

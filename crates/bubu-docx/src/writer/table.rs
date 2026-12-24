@@ -1,5 +1,6 @@
 use bubu_docx_model::{
-    Align, Block, Border, Borders, CellAlign, CellMargins, CellProps, Table, TableCell, TableRow,
+    Align, Block, Border, Borders, CellAlign, CellMargins, CellProps, OpaqueKind, Table, TableCell,
+    TableRow,
 };
 
 use super::body::write_blocks;
@@ -104,7 +105,9 @@ fn write_row_start(row: &TableRow, out: &mut String) {
         let rule = if h.exact { "exact" } else { "atLeast" };
         format!("<w:trHeight w:val=\"{}\" w:hRule=\"{rule}\"/>", h.value)
     });
-    props.extend(&height);
+    let cant_split = row.cant_split.then(|| "<w:cantSplit/>".to_string());
+    let header = row.header.then(|| "<w:tblHeader/>".to_string());
+    props.extend(cant_split.iter().chain(&height).chain(&header));
     if !props.is_empty() {
         out.push_str("<w:trPr>");
         props.iter().for_each(|x| out.push_str(x));
@@ -126,7 +129,15 @@ fn write_cell(
     if merge == Some("continue") {
         out.push_str("<w:p/>");
     } else {
-        out.push_str(&write_blocks(&cell.blocks, parts));
+        // A section cannot end in a table.
+        let is_break = |b: &&Block| matches!(b, Block::Opaque(o) if o.kind == OpaqueKind::Section);
+        let blocks: Vec<Block> = cell
+            .blocks
+            .iter()
+            .filter(|b| !is_break(b))
+            .cloned()
+            .collect();
+        out.push_str(&write_blocks(&blocks, parts));
         // Word calls a file broken when a cell does not end with a paragraph.
         if !matches!(cell.blocks.last(), Some(Block::Paragraph(_))) {
             out.push_str("<w:p/>");

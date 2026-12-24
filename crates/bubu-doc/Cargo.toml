@@ -1,0 +1,14 @@
+[package]
+name = "bubu-doc"
+version.workspace = true
+edition.workspace = true
+description = "Turns .doc files of Word 97 to 2003 into .docx packages. No dependency on Tauri"
+
+[dependencies]
+cfb = "0.14"
+flate2 = "1"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[dev-dependencies]
+bubu-docx = { path = "../bubu-docx" }
+bubu-docx-model = { path = "../bubu-docx-model" }

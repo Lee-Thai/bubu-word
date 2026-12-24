@@ -3,6 +3,7 @@ import type { Node } from "@tiptap/pm/model";
 import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import type { ParagraphProps } from "../../../ipc/types";
+import { isSectionBreak } from "../../../shared/document/sections";
 import { twipsToPx } from "../../../shared/document/units";
 import { paragraphStyle, useDocumentInfo } from "../../../shared/state/documentInfo";
 
@@ -55,6 +56,8 @@ function shared(doc: Node): DecorationSet {
         visit(node, from + 1, table);
         return;
       }
+      // A break takes no room, not even the space above that is not needed below it.
+      if (isSectionBreak(node)) return;
       if (node.type.name !== "paragraph") {
         last = null;
         if (node.isLeaf) return;

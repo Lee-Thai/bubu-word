@@ -1,23 +1,32 @@
-import { useEffect, useMemo, useRef, type CSSProperties, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, type MouseEvent } from "react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import type { DocxDocument, PageSetup } from "../../ipc/types";
-import { TWIPS_PER_POINT, twipsToPx } from "../../shared/document/units";
+import type { DocxDocument } from "../../ipc/types";
+import { pageAt, pageBoxes, sectionLayouts } from "../../shared/document/pageBoxes";
+import { imageFormat } from "../../shared/document/images";
 import { vi } from "../../shared/i18n/vi";
 import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useEditorBridge } from "../../shared/state/editorBridge";
-import { effectivePage, firstPageExtra, usePageRoom } from "../../shared/state/pageRoom";
+import { usePageRoom } from "../../shared/state/pageRoom";
+import { useUi } from "../../shared/state/ui";
 import { useFormatPainter } from "../../shared/state/painter";
-import { currentHeaders, enterRegion, leaveRegion, REPORTED, useRegion } from "../../shared/state/region";
+import {
+  currentSections, enterRegion, followSections, leaveRegion, REPORTED, useRegion,
+} from "../../shared/state/region";
 import { contentToBlocks } from "./contentToDocx";
 import { docxToContent } from "./docxToContent";
 import { documentExtensions } from "./extensions";
+import { pictureBehind } from "./floats/behind";
 import { pasteProps } from "./pasteHtml";
+import { layOutSheets } from "./pages/sheets";
+import { commonSides } from "./pages/sides";
+import { textAreas } from "./pages/textAreas";
+import { usePages } from "./pages/usePages";
+import { PageFrames } from "./regions/PageFrames";
 import { Regions } from "./regions/Regions";
-import { layOutHeaders } from "./regions/sheets";
-import { usePageCount } from "./regions/usePageCount";
 import { styleSheet } from "./styleSheet";
 import { updateToc } from "./toc/update";
 import "./editor.css";
+import "./opaque.css";
 
 interface Props {
   document: DocxDocument;
@@ -26,24 +35,7 @@ interface Props {
 }
 
 /**
- * Paper for printing. WebKit takes its size and margins from the print job set up in Rust,
- * the print dialog on Windows from here. Half of the side margins is padding of the page,
- * so that frames around text can reach into them. The width is needed for the right scale:
- * WebKit lays a page out too narrow and enlarges it, unless the content needs more room.
- */
-function pageRule(page: PageSetup): string {
-  const { width, height, marginTop, marginRight, marginBottom, marginLeft } = page;
-  const points = (...twips: number[]) => twips.map((t) => `${t / TWIPS_PER_POINT}pt`).join(" ");
-  const margins = points(marginTop, marginRight / 2, marginBottom, marginLeft / 2);
-  const padding = points(0, marginRight / 2, 0, marginLeft / 2);
-  const inner = points(width - marginRight / 2 - marginLeft / 2);
-  return `
-@page { size: ${points(width, height)}; margin: ${margins}; }
-@media print { .page { width: ${inner} !important; padding: ${padding} !important; } }`;
-}
-
-/**
- * The page. Mount it with a new `key` for every document, so undo history never
+ * The pages. Mount them with a new `key` for every document, so undo history never
  * reaches back into the previous one.
  */
 export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
@@ -72,37 +64,51 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
     },
     // Otherwise leaving a header would ask to save again what was saved meanwhile.
     onUpdate: ({ transaction }) => void (transaction.getMeta(REPORTED) || onChange()),
-    onTransaction: ({ editor }) => {
-      const { page, headers } = editor.state.doc.attrs;
-      const info = useDocumentInfo.getState();
-      if (page !== info.page || headers !== info.headers) {
-        useDocumentInfo.setState({ page, headers });
-      }
-    },
+    onTransaction: ({ editor }) => followSections(editor.state),
   });
   const { connect, disconnect } = useEditorBridge();
   const region = useRegion((s) => s.active);
+
+  const sections = useDocumentInfo((s) => s.sections);
+  const evenAndOdd = useDocumentInfo((s) => s.evenAndOdd);
+  const { regions, pages, floats } = usePageRoom();
+  const layouts = useMemo(() => sectionLayouts(sections, regions), [sections, regions]);
+  const boxes = useMemo(() => pageBoxes(layouts, pages, evenAndOdd), [layouts, pages, evenAndOdd]);
+  const width = Math.max(...layouts.map((l) => l.right));
+  const sides = commonSides(layouts);
+  const holes = useRef<HTMLDivElement>(null);
+  const repeats = useRef<HTMLDivElement>(null);
+  const layout = usePages(editor, layouts, evenAndOdd, holes, repeats);
 
   useEffect(() => {
     if (!editor) return;
     connect(editor, {
       readDocument: () => {
         updateToc(editor.view);
-        const { styles, tableStyles, numbering, page, evenAndOdd, tablesOutdented, defaultTab, spacingAdded } =
+        const { styles, tableStyles, numbering, evenAndOdd, tablesOutdented, defaultTab, spacingAdded } =
           useDocumentInfo.getState();
+        const inner = currentSections();
+        const last = inner[inner.length - 1];
+        let section = 0;
+        const blocks = contentToBlocks(editor.getJSON()).map((block) =>
+          block.type === "opaque" && block.kind === "section"
+            ? { ...block, section: inner[section++] }
+            : block,
+        );
         return {
-          blocks: contentToBlocks(editor.getJSON()), styles, tableStyles, numbering,
-          page: page!, headers: currentHeaders(), evenAndOdd, tablesOutdented,
-          defaultTab, spacingAdded,
+          blocks, styles, tableStyles, numbering, page: last.page, headers: last.headers,
+          evenAndOdd, tablesOutdented, defaultTab, spacingAdded,
         };
       },
-      layOutHeaders,
+      settlePages: async () => void (await layout.current?.settle()),
+      visiblePage: () => layout.current?.pageAtHeight(window.innerHeight / 2) ?? 0,
+      layOutSheets: () => layOutSheets(layout.current?.current ?? null),
       updateToc: () => updateToc(editor.view),
     });
     useRegion.setState({ active: null, read: null });
     useFormatPainter.getState().stop();
     return () => disconnect(editor);
-  }, [editor, connect, disconnect]);
+  }, [editor, connect, disconnect, layout]);
 
   const inRegion = region !== null;
   const wasInRegion = useRef(false);
@@ -115,60 +121,103 @@ export function DocumentEditor({ document: doc, zoom, onChange }: Props) {
     wasInRegion.current = inRegion;
   }, [editor, inRegion]);
 
-  const setup = useDocumentInfo((s) => s.page) ?? doc.page;
-  const { header, firstHeader, footer } = usePageRoom();
-  const page = useMemo(() => effectivePage(setup, header, footer), [setup, header, footer]);
-  const extra = firstPageExtra(setup, header, firstHeader, footer);
-  usePageCount(editor, page, extra);
   const styles = useMemo(() => styleSheet(doc.styles, doc.tableStyles), [doc]);
 
-  /** The margin a click went to, unless it hit the text. */
-  const marginAt = (e: MouseEvent) => {
+  /** What is at a point of the paper: a margin, the text, or nothing between two pages. */
+  const placeAt = (e: MouseEvent) => {
     const paper = e.currentTarget.getBoundingClientRect();
-    const scale = page.width / paper.width;
-    if ((e.clientY - paper.top) * scale < page.marginTop + extra) return "header";
-    return (paper.bottom - e.clientY) * scale < page.marginBottom ? "footer" : null;
+    const x = ((e.clientX - paper.left) * width) / paper.width;
+    const y = ((e.clientY - paper.top) * width) / paper.width;
+    const index = pageAt(boxes, y);
+    const box = boxes[index];
+    if (y > box.bottom || x < box.left || x > box.right) return { index, y, area: null };
+    if (y < box.textTop) return { index, y, area: "header" as const };
+    return { index, y, area: y > box.textBottom ? ("footer" as const) : ("text" as const) };
   };
 
+  /** A click on the paper below the text of a page goes to its last line, as in Word. */
+  const goBelow = (e: MouseEvent, index: number) => {
+    if (!editor) return;
+    if (index === pages.length - 1) return void editor.commands.focus("end");
+    const paper = e.currentTarget.getBoundingClientRect();
+    const scale = paper.width / width;
+    const top = paper.top + (boxes[index].textTop + pages[index].used - 2) * scale;
+    const at = editor.view.posAtCoords({ left: e.clientX, top });
+    if (!at) return;
+    const from = e.shiftKey ? editor.state.selection.anchor : at.pos;
+    editor.chain().setTextSelection({ from, to: at.pos }).focus(undefined, { scrollIntoView: false }).run();
+  };
+
+  /** Free pictures and the marks of section breaks have the mouse for themselves. */
+  const hasOwnMouse = (e: MouseEvent) => !!(e.target as Element).closest(".floating, .opaque-section");
+  const floatBehind = (e: MouseEvent) => {
+    const { editor: current } = useEditorBridge.getState();
+    return current && e.button === 0 ? pictureBehind(current.view, e.clientX, e.clientY) : null;
+  };
+
+  const last = boxes[boxes.length - 1];
+  // Scaled as a picture. With `zoom`, letters get other widths and lines break elsewhere.
   return (
-    <div
-      className="page"
-      data-region={region?.region}
-      style={
-        {
-          zoom,
-          width: twipsToPx(page.width),
-          minHeight: twipsToPx(page.height),
-          paddingTop: twipsToPx(page.marginTop),
-          paddingRight: twipsToPx(page.marginRight),
-          paddingBottom: twipsToPx(page.marginBottom),
-          paddingLeft: twipsToPx(page.marginLeft),
-          "--edge-top": `${twipsToPx(page.marginTop + extra)}px`,
-          "--edge-bottom": `${twipsToPx(page.marginBottom)}px`,
-        } as CSSProperties
-      }
-      onMouseDown={(e) => {
-        const inText = (e.target as Element).closest('.doc-content[contenteditable="true"]');
-        if (inText || !editor) return;
-        // Neither the margins nor what is in the background take the cursor away.
-        e.preventDefault();
-        if (region || marginAt(e)) return;
-        // A click on the paper below the text goes to the end, as in Word.
-        if (e.clientY > editor.view.dom.getBoundingClientRect().bottom) editor.commands.focus("end");
-      }}
-      onDoubleClick={(e) => {
-        const margin = marginAt(e);
-        if (margin && margin !== region?.region) enterRegion(margin);
-        else if (!margin) leaveRegion();
-      }}
-    >
-      <style>{styles + pageRule(page)}</style>
-      <Regions page={setup} onChange={onChange} />
-      <EditorContent
-        className="page-text"
-        style={{ paddingTop: twipsToPx(extra) }}
-        editor={editor}
-      />
+    <div className="page-room" style={{ width: width * zoom, height: last.bottom * zoom }}>
+      <div
+        className="page"
+        data-region={region?.region}
+        style={{ width, height: last.bottom, transform: zoom === 1 ? undefined : `scale(${zoom})` }}
+        onMouseDownCapture={(e) => {
+          if (hasOwnMouse(e)) return;
+          const picture = floatBehind(e);
+          if (picture) return picture.grab(e.nativeEvent);
+          // A paragraph that goes on after a page break also covers the room before it. The
+          // editor would go to the closest text, which can be on the next page.
+          const { index, y, area } = placeAt(e);
+          if (region || area !== "text" || e.button !== 0 || index === pages.length - 1) return;
+          if (y <= boxes[index].textTop + pages[index].used) return;
+          e.preventDefault();
+          e.stopPropagation();
+          goBelow(e, index);
+        }}
+        onMouseDown={(e) => {
+          const inText = (e.target as Element).closest('.doc-content[contenteditable="true"]');
+          if (inText || !editor) return;
+          // Neither the margins nor what is in the background take the cursor away.
+          e.preventDefault();
+          const { index, y, area } = placeAt(e);
+          if (region || area !== "text") return;
+          if (y > boxes[index].textTop + pages[index].used) goBelow(e, index);
+        }}
+        onDoubleClick={(e) => {
+          if (floatBehind(e)) {
+            if (editor && imageFormat(editor.state)) useUi.getState().setTab("image");
+            return;
+          }
+          const { index, area } = placeAt(e);
+          const here = region?.region === area && region?.index === index;
+          if (area === "text") leaveRegion();
+          else if (area && !here) enterRegion(area, undefined, index);
+        }}
+      >
+        <style>{styles}</style>
+        <PageFrames sections={sections} boxes={boxes} active={region} />
+        <Regions
+          sections={sections}
+          layouts={layouts}
+          boxes={boxes}
+          evenAndOdd={evenAndOdd}
+          onChange={onChange}
+        />
+        <div
+          className="page-text"
+          style={{
+            paddingLeft: sides.left,
+            paddingRight: sides.right,
+            clipPath: textAreas({ pages, boxes }, floats),
+          }}
+        >
+          <div ref={holes} className="page-holes" aria-hidden />
+          <EditorContent className="page-content" style={{ paddingTop: boxes[0].textTop }} editor={editor} />
+        </div>
+        <div ref={repeats} className="doc-content page-repeats" aria-hidden />
+      </div>
     </div>
   );
 }

@@ -1,18 +1,24 @@
 use std::path::PathBuf;
 
-use bubu_docx::{write_docx_with_images, Images};
+use bubu_docx::write_docx_with_images;
 use bubu_docx_model::Document;
 use serde::Serialize;
 use tauri::{AppHandle, Manager, State, WebviewWindow};
 use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 
 use crate::error::{CommandError, CommandResult};
+use crate::opening;
 use crate::session::{display_name, OpenFile, Session};
 
 #[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Opened {
     /// File name, or nothing for a new document.
     pub name: Option<String>,
+    /// The name is that of a .doc file, which the document was made from.
+    pub is_old: bool,
+    /// What such a file had and the document does not, for the user to know.
+    pub lost: Vec<&'static str>,
     pub document: Document,
 }
 
@@ -68,10 +74,19 @@ fn set_title(app: &AppHandle, name: Option<&str>) {
 /// Makes `file` the open document and returns what the editor needs.
 pub fn activate(app: &AppHandle, session: &Session, file: OpenFile) -> CommandResult<Opened> {
     let document = bubu_docx::read_docx_bytes(&file.base)?;
-    let name = file.path.as_deref().map(display_name);
+    let is_old = file.path.is_none() && file.old_name.is_some();
+    let name = match &file.path {
+        Some(path) => Some(display_name(path)),
+        None => file.old_name.clone(),
+    };
     set_title(app, name.as_deref());
     *session.file() = file;
-    Ok(Opened { name, document })
+    Ok(Opened {
+        name,
+        is_old,
+        lost: vec![],
+        document,
+    })
 }
 
 #[tauri::command(async)]
@@ -88,19 +103,16 @@ pub fn open_document(
     session: State<Session>,
 ) -> CommandResult<Option<Opened>> {
     let picked = file_dialog(&app, &window)
-        .add_filter("docx", &["docx"])
+        .add_filter("Word", &["docx", "doc"])
         .blocking_pick_file();
     let Some(picked) = picked else {
         return Ok(None);
     };
     let path = picked.into_path().map_err(|e| CommandError::new("io", e))?;
     let base = std::fs::read(&path)?;
-    let file = OpenFile {
-        base,
-        path: Some(path),
-        images: Images::new(),
-    };
-    activate(&app, &session, file).map(Some)
+    let (file, lost) = opening::read(path, base)?;
+    let opened = activate(&app, &session, file)?;
+    Ok(Some(Opened { lost, ..opened }))
 }
 
 /// Saves to the current file, or asks for one when there is none or `save_as` is set.
@@ -113,7 +125,9 @@ pub fn save_document(
     save_as: bool,
     suggested_name: String,
 ) -> CommandResult<Option<Saved>> {
-    let OpenFile { base, path, images } = session.file().clone();
+    let OpenFile {
+        base, path, images, ..
+    } = session.file().clone();
     let path = match path {
         Some(path) if !save_as => path,
         current => {

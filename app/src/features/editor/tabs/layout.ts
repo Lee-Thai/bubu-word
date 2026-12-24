@@ -87,8 +87,9 @@ function read(paragraph: HTMLElement, scale: number): Line | null {
       add(widthOf(range, scale), at < 0 ? undefined : widthOf(rangeOf(node, from, at), scale));
       comma ||= at >= 0;
     } else if (node instanceof HTMLElement) {
+      if (node.matches(".float-anchor")) return;
       if (node.matches("br, .page-break")) open = false;
-      else if (node.matches("img, .page-field, .opaque-inline")) add(widthOf(node, scale));
+      else if (node.matches("img, .page-field, .opaque-inline, .doc-shape")) add(widthOf(node, scale));
       else node.childNodes.forEach(visit);
     }
   };
@@ -122,7 +123,11 @@ const same = (a: TabLook, b: TabLook) =>
 function place({ paragraph, tabs, stops, start, left, indent, aligned }: Line, scale: number) {
   const changed: Tab[] = [];
   // Padding of a paragraph is only above and below the text.
-  const { left: edge, width } = paragraph.getBoundingClientRect();
+  const { left: outer, width: whole } = paragraph.getBoundingClientRect();
+  // The border is what the section leaves free at the sides. See `pages/sides.ts`.
+  const { borderLeftWidth, borderRightWidth } = getComputedStyle(paragraph);
+  const [side, other] = [borderLeftWidth, borderRightWidth].map((w) => (parseFloat(w) || 0) * scale);
+  const [edge, width] = [outer + side, whole - side - other];
   const firstLine = start.getBoundingClientRect();
   let before: { rect: DOMRect; end: number } | null = null;
   for (const tab of tabs) {

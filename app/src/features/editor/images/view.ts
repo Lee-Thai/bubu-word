@@ -3,7 +3,12 @@ import { NodeSelection } from "@tiptap/pm/state";
 import type { Decoration, EditorView, NodeView } from "@tiptap/pm/view";
 import { EMU_PER_PX, type ImageAttrs } from "../../../shared/document/images";
 import { vi } from "../../../shared/i18n/vi";
+import { useUi } from "../../../shared/state/ui";
 import { trackDrag } from "../dragging";
+import { type FloatView, holds, registerFloat } from "../floats/box";
+import { dragFloat } from "../floats/drag";
+import { cornerShift, moveFloat, shifted } from "../floats/move";
+import { focusInPlace } from "../focusInPlace";
 import { cropped, type Handle, HANDLES, NO_CROP, resized, uncropped, WHOLE } from "./geometry";
 import { loadImage } from "./media";
 
@@ -20,8 +25,12 @@ function element(className: string, ...children: HTMLElement[]) {
 }
 
 /** A picture in the page, with handles while it is selected. */
-export class ImageView implements NodeView {
+export class ImageView implements NodeView, FloatView {
+  /** The picture itself, or for a free one only its place in the text. */
   dom: HTMLElement;
+  readonly box: HTMLElement;
+  /** Where a free picture is on the pages. */
+  at: { x: number; y: number } | null = null;
   private pictures = [0, 1, 2].map(() => {
     const img = document.createElement("img");
     img.draggable = false;
@@ -45,7 +54,21 @@ export class ImageView implements NodeView {
     faded.className = "image-faded";
     this.frame = element("image-frame", ...handles());
     this.whole = element("image-whole", faded, kept, this.frame);
-    this.dom = element("doc-image", this.visible, this.whole, element("image-handles", ...handles()));
+    this.box = element("doc-image", this.visible, this.whole, element("image-handles", ...handles()));
+    this.dom = this.box;
+    if (node.attrs.float) {
+      this.box.classList.add("floating");
+      // Nobody knows its place yet.
+      this.box.style.visibility = "hidden";
+      this.dom = element("float-anchor", this.box);
+      this.box.addEventListener("mousedown", (event) => this.grab(event));
+      this.box.addEventListener("dblclick", (event) => {
+        if (!this.view.editable) return;
+        event.stopPropagation();
+        useUi.getState().setTab("image");
+      });
+      registerFloat(this);
+    }
     this.load();
     this.update(node, decorations);
   }
@@ -54,8 +77,8 @@ export class ImageView implements NodeView {
     loadImage(this.node.attrs.id).then(
       (url) => this.pictures.forEach((img) => (img.src = url)),
       () => {
-        this.dom.classList.add("image-missing");
-        this.dom.title = vi.image.missing;
+        this.box.classList.add("image-missing");
+        this.box.title = vi.image.missing;
       },
     );
   }
@@ -71,11 +94,32 @@ export class ImageView implements NodeView {
     return el;
   }
 
+  /** Selects a free picture, and moves it along with the mouse. */
+  grab(event: MouseEvent) {
+    const pos = this.getPos();
+    if (event.button !== 0 || !this.view.editable || pos === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (!this.view.hasFocus()) focusInPlace(this.view);
+    const { state } = this.view;
+    this.view.dispatch(state.tr.setSelection(NodeSelection.create(state.doc, pos)));
+    if (this.box.classList.contains("cropping")) return;
+    dragFloat(this.view, this.box, event, (dx, dy) => {
+      const now = this.getPos();
+      if (now === undefined || !this.at) return;
+      moveFloat(this.view, now, this.at.x + dx, this.at.y + dy, true);
+    });
+  }
+
+  isAt(x: number, y: number) {
+    return holds(this.box.getBoundingClientRect(), x, y);
+  }
+
   private drag(handle: Handle, start: MouseEvent) {
     const attrs = this.node.attrs as ImageAttrs;
-    const cropping = this.dom.classList.contains("cropping");
+    const cropping = this.box.classList.contains("cropping");
     // EMU per screen pixel, with the zoom of the page included.
-    const scale = attrs.width / this.dom.getBoundingClientRect().width;
+    const scale = attrs.width / this.box.getBoundingClientRect().width;
     const result = (event: MouseEvent): Shape => {
       const by = [(event.clientX - start.clientX) * scale, (event.clientY - start.clientY) * scale];
       return cropping
@@ -84,14 +128,25 @@ export class ImageView implements NodeView {
     };
     trackDrag({
       // The page stands still while cropping. Only the frame moves.
-      onMove: (event) => (cropping ? this.showCrop(result(event)) : this.show(result(event))),
-      onEnd: () => this.show(attrs),
+      onMove: (event) => {
+        const shape = result(event);
+        if (cropping) return this.showCrop(shape);
+        this.show(shape);
+        const shift = attrs.float ? cornerShift(attrs, shape, handle) : { x: 0, y: 0 };
+        this.box.style.translate = `${px(shift.x)} ${px(shift.y)}`;
+      },
+      onEnd: () => {
+        this.box.style.translate = "";
+        this.show(attrs);
+      },
       onDrop: (event) => {
         const pos = this.getPos();
         if (this.view.isDestroyed || pos === undefined) return;
         if (event.clientX === start.clientX && event.clientY === start.clientY) return;
         const { tr } = this.view.state;
-        tr.setNodeMarkup(pos, undefined, { ...attrs, ...result(event) });
+        const shape = result(event);
+        const float = attrs.float && shifted(attrs.float, cornerShift(attrs, shape, handle));
+        tr.setNodeMarkup(pos, undefined, { ...attrs, ...shape, float });
         this.view.dispatch(tr.setSelection(NodeSelection.create(tr.doc, pos)));
       },
     });
@@ -100,8 +155,8 @@ export class ImageView implements NodeView {
   private show(shape: Shape) {
     const crop = shape.crop ?? NO_CROP;
     const whole = uncropped(shape, crop);
-    this.dom.style.width = px(shape.width);
-    this.dom.style.height = px(shape.height);
+    this.box.style.width = px(shape.width);
+    this.box.style.height = px(shape.height);
     for (const el of [this.pictures[0], this.whole]) {
       el.style.width = px(whole.width);
       el.style.height = px(whole.height);
@@ -119,24 +174,25 @@ export class ImageView implements NodeView {
   }
 
   update(node: Node, decorations: readonly Decoration[]) {
-    if (node.type !== this.node.type) return false;
+    if (node.type !== this.node.type || !node.attrs.float !== !this.node.attrs.float) return false;
     const changed = node.attrs.id !== this.node.attrs.id;
     this.node = node;
     if (changed) this.load();
-    this.dom.classList.toggle("cropping", decorations.some((d) => d.spec.cropping));
+    this.box.classList.toggle("cropping", decorations.some((d) => d.spec.cropping));
     this.show(node.attrs as ImageAttrs);
     return true;
   }
 
   selectNode() {
-    this.dom.classList.add("selected");
+    this.box.classList.add("selected");
   }
 
   deselectNode() {
-    this.dom.classList.remove("selected");
+    this.box.classList.remove("selected");
   }
 
   stopEvent(event: Event) {
+    if (this.dom !== this.box && event.type.startsWith("mouse")) return true;
     return (event.target as Element).classList?.contains("image-handle") ?? false;
   }
 

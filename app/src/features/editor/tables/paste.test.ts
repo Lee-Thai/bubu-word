@@ -64,7 +64,7 @@ it("copies its own tables with everything, but only inside the same document", (
     grid: [1234, 2345],
     rows: [
       {
-        extra: ["<w:cantSplit/>"],
+        cantSplit: true,
         cells: ["a", "b"].map((text) => ({
           props: { colSpan: 1, rowSpan: 1, shading: "FFFF00", extra: ["<w:noWrap/>"] },
           blocks: [textBlock(text)],

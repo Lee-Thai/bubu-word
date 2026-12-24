@@ -46,6 +46,10 @@ export interface ParagraphProps {
   spaceAfter?: number;
   /** No spacing towards neighbors of the same style. */
   contextualSpacing?: boolean;
+  keepNext?: boolean;
+  keepLines?: boolean;
+  pageBreakBefore?: boolean;
+  widowControl?: boolean;
   line?: LineSpacing;
   list?: ListRef;
   borders?: ParagraphBorders;
@@ -91,6 +95,25 @@ export interface Crop {
   bottom: number;
 }
 
+export type FloatReference =
+  | "page" | "margin" | "column" | "character" | "paragraph" | "line"
+  | "leftMargin" | "rightMargin" | "topMargin" | "bottomMargin" | "insideMargin" | "outsideMargin";
+
+/** A distance in EMU, or an alignment that replaces it. */
+export interface FloatPosition {
+  from: FloatReference;
+  offset: number;
+  align?: "left" | "right" | "top" | "bottom" | "center" | "inside" | "outside";
+}
+
+export interface FloatPlace {
+  behind: boolean;
+  /** Pictures with a higher number cover the others. */
+  order: number;
+  x: FloatPosition;
+  y: FloatPosition;
+}
+
 /** Size of the visible part in EMU. The id is the path inside the package. */
 export interface DocxImage {
   type: "image";
@@ -98,8 +121,48 @@ export interface DocxImage {
   width: number;
   height: number;
   crop?: Crop;
+  /** Set when it stands in front of or behind the text instead of in it. */
+  float?: FloatPlace;
   /** The run it was read from. */
   xml?: string;
+}
+
+/** Clockwise from the left: left, top, right, bottom. All lengths of drawings are in EMU. */
+export interface ShapeText {
+  blocks: DocxBlock[];
+  insets: [number, number, number, number];
+  anchor: "top" | "center" | "bottom";
+}
+
+export interface ShapeStroke {
+  color: string;
+  width: number;
+  dash: "solid" | "dot" | "dash" | "dashDot";
+  startArrow: boolean;
+  endArrow: boolean;
+}
+
+export interface DocxShape {
+  kind: "line" | "rect" | "roundRect" | "ellipse";
+  /** From the corner of the drawing. Lines start here and may go to the left or up. */
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  /** In 1/60000 of a degree. */
+  rotation: number;
+  fill?: string;
+  stroke?: ShapeStroke;
+  text?: ShapeText;
+}
+
+/** Lines and boxes drawn in Word, for display. */
+export interface DocxDrawing {
+  width: number;
+  height: number;
+  /** Set when it does not stand in the text. */
+  float?: FloatPlace;
+  shapes: DocxShape[];
 }
 
 /** An address outside the file, the name of a bookmark inside, or both. */
@@ -125,7 +188,7 @@ export type DocxInline =
   | { type: "text"; text: string; props: RunProps; link?: DocxLink }
   | DocxImage
   | DocxField
-  | { type: "opaque"; kind: OpaqueKind; xml: string; text: string };
+  | { type: "opaque"; kind: OpaqueKind; xml: string; text: string; drawing?: DocxDrawing };
 
 export interface DocxParagraph {
   type: "paragraph";
@@ -138,6 +201,8 @@ export interface DocxOpaqueBlock {
   kind: OpaqueKind;
   xml: string;
   preview: string[][];
+  /** What a section break says about the text above it. Its `xml` is empty when it is new. */
+  section?: Section;
 }
 
 /** Width in eighths of a point. The styles `nil` and `none` mean no border. */
@@ -180,6 +245,10 @@ export interface DocxTableCell {
 
 export interface DocxTableRow {
   height?: { value: number; exact: boolean };
+  /** Repeats at the top of every page the table is on. */
+  header?: boolean;
+  /** Stays on one page. */
+  cantSplit?: boolean;
   cells: DocxTableCell[];
   extra?: string[];
 }
@@ -229,6 +298,13 @@ export interface NumberingLevel {
   start: number;
   indentLeft: number;
   indentFirst: number;
+  /** What stands between the number and the text. A tab, unless told otherwise. */
+  suffix?: "tab" | "space" | "nothing";
+  /** Which part of the number stands at the start of the line. */
+  align?: Align;
+  tabs?: TabStop[];
+  /** Covers the formatting of the paragraph mark. */
+  run?: RunProps;
 }
 
 export interface NumberingDef {
@@ -253,9 +329,20 @@ export interface PageSetup {
   footerDistance: number;
   /** The first page has a header and footer of its own. */
   titlePage: boolean;
-  /** Number of the first page, unless it is 1. */
+  /** Number of the first page. Without it, the pages of the section before go on. */
   numberStart?: number;
   numberFormat: NumberFormat;
+  /** Where the section starts, on the next page unless it says something else. */
+  start?: SectionStart;
+}
+
+export type SectionStart = "nextPage" | "continuous" | "evenPage" | "oddPage";
+
+/** A part of the document with paper, headers and footers of its own. */
+export interface Section {
+  page: PageSetup;
+  /** Only its own. Those that are missing are taken over from the section before. */
+  headers: HeaderFooter[];
 }
 
 export type NumberFormat = "decimal" | "lowerRoman" | "upperRoman" | "lowerLetter" | "upperLetter";
@@ -267,6 +354,8 @@ export interface HeaderFooter {
   region: Region;
   pages: Pages;
   blocks: DocxBlock[];
+  /** The part of the file it was read from. Copies keep it, for the raw XML inside. */
+  part?: string;
 }
 
 export interface DocxDocument {
@@ -274,6 +363,7 @@ export interface DocxDocument {
   styles: DocxStyle[];
   tableStyles: TableStyle[];
   numbering: NumberingDef[];
+  /** Of the last section. Those before it are in the blocks that end them. */
   page: PageSetup;
   headers: HeaderFooter[];
   /** Even pages have a header and footer of their own. */

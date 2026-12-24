@@ -5,3 +5,5 @@ export const TWIPS_PER_POINT = 20;
 
 /** Left indent step of the indent buttons: 1.27 cm, as in Word. */
 export const INDENT_STEP = 720;
+
+export const TWIPS_PER_PX = 15;

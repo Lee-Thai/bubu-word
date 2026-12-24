@@ -1,5 +1,5 @@
 import { Fragment, type Mark, type Node, type Schema } from "@tiptap/pm/model";
-import type { TabStop } from "../../../ipc/types";
+import type { PageSetup, TabStop } from "../../../ipc/types";
 import { textWidth } from "../../../shared/document/page";
 import { effectiveTabs } from "../../../shared/document/tabs";
 import { vi } from "../../../shared/i18n/vi";
@@ -19,8 +19,7 @@ const levelOfEntry = (node: Node) => {
 };
 
 /** Tab stops for the page number, at the right margin. */
-function stops(attrs: Node["attrs"]): TabStop[] | null {
-  const { page } = useDocumentInfo.getState();
+function stops(attrs: Node["attrs"], page: PageSetup | null): TabStop[] | null {
   const pos = page ? textWidth(page) : 9026;
   const right = effectiveTabs(attrs).filter((t) => t.align === "right").pop();
   if (!attrs.tabs && right) return null;
@@ -32,9 +31,14 @@ const plain = (marks: readonly Mark[] | undefined) =>
 
 /**
  * Lines of a table of contents. They look like the lines of the same level in `old`, so
- * that formatting survives when the headings change.
+ * that formatting survives when the headings change. `page` is the one they are on.
  */
-export function entryNodes(schema: Schema, entries: Entry[], old: Node | null): Fragment {
+export function entryNodes(
+  schema: Schema,
+  entries: Entry[],
+  old: Node | null,
+  page: PageSetup | null,
+): Fragment {
   const { styles } = useDocumentInfo.getState();
   const like = new Map<number, Node>();
   old?.forEach((line) => {
@@ -54,7 +58,7 @@ export function entryNodes(schema: Schema, entries: Entry[], old: Node | null): 
           line: model?.attrs.line ?? null,
           mark: model?.attrs.mark ?? null,
         };
-    const tabs = stops({ tabs: null, ...attrs });
+    const tabs = stops({ tabs: null, ...attrs }, page);
     return paragraph.create(
       { ...attrs, tabs, bookmark: null },
       content(plain(model?.firstChild?.marks), plain(model?.lastChild?.marks)),

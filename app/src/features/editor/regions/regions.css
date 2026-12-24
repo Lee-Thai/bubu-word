@@ -3,19 +3,25 @@
 }
 
 .region .page-field[data-kind="page"]::before,
-.header-sheet .page-field[data-kind="page"]::before {
+.region-copy .page-field[data-kind="page"]::before {
   content: var(--page-number);
 }
 
 .region .page-field[data-kind="pages"]::before,
-.header-sheet .page-field[data-kind="pages"]::before {
+.region-copy .page-field[data-kind="pages"]::before {
   content: var(--page-count);
 }
 
-.region {
+.region,
+.region-copy {
   position: absolute;
   /* Scrolling to it shows the margin around it as well. */
   scroll-margin: calc(4 * var(--space-6)) 0;
+  /* Pictures behind the text stay above the paper. */
+  isolation: isolate;
+}
+
+.paper .region-copy {
   opacity: 0.55;
 }
 
@@ -23,9 +29,13 @@
   visibility: hidden;
 }
 
+.region-probe {
+  position: absolute;
+  visibility: hidden;
+}
+
 .region[data-active] {
   z-index: 1;
-  opacity: 1;
 }
 
 /* The text waits in the background, as in Word. */
@@ -40,18 +50,10 @@
 
 .region-edge {
   position: absolute;
-  left: 0;
-  right: 0;
+  /* The label covers the text below it. */
+  z-index: 1;
   border-top: 1px dashed var(--color-primary);
   pointer-events: none;
-}
-
-.region-edge.header {
-  top: var(--edge-top);
-}
-
-.region-edge.footer {
-  bottom: var(--edge-bottom);
 }
 
 .region-edge span {
@@ -74,47 +76,45 @@
 }
 
 /* Laid out on the screen as well, unseen, because tabs have to be measured. */
-.header-sheets {
+.print-sheets {
   position: fixed;
   top: 0;
   left: 0;
   visibility: hidden;
 }
 
-.header-sheet {
+.print-sheet {
   position: relative;
   overflow: hidden;
   break-after: page;
   break-inside: avoid;
+  /* WebKit then puts no page breaks of its own between the lines in here. Lines that are
+     cut off above the text can otherwise move down to the top of the paper. */
+  contain: size;
   color: var(--color-doc-text);
 }
 
-.header-sheet:last-child {
-  break-after: auto;
-}
-
-.header-sheet > div {
+/* From the lowest to the highest: headers, pictures behind the text, text, other pictures. */
+.print-sheet > :is(.doc-image, .doc-shape) {
   position: absolute;
 }
 
-.header-sheet .page-break {
+.print-sheet:last-child {
+  break-after: auto;
+}
+
+.print-sheet > .sheet-text {
+  position: absolute;
+  /* Only downwards. Letters may reach above the first line, and frames into the margins. */
+  clip-path: inset(-100vh -100vw 0);
+}
+
+.print-sheet .page-break-label {
   display: none;
 }
 
 @media print {
-  .regions {
-    display: none;
-  }
-
-  .page > .page-text {
-    opacity: 1 !important;
-  }
-
-  :root[data-printing="headers"] #root {
-    display: none;
-  }
-
-  .header-sheets {
+  .print-sheets {
     position: static;
     visibility: visible;
   }

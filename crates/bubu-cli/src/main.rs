@@ -1,5 +1,7 @@
 //! `bubu-cli roundtrip <file.docx>`: reads a file, writes it in memory, reads it again and
 //! compares both. The file on disk is never changed and its content is never printed.
+//!
+//! `bubu-cli convert <file.doc> <file.docx>`: writes a .doc file as .docx. Never overwrites.
 
 use std::collections::BTreeMap;
 use std::process::ExitCode;
@@ -9,15 +11,16 @@ use bubu_docx_model::{Block, Document, Inline};
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let [command, path] = args.as_slice() else {
-        eprintln!("usage: bubu-cli roundtrip <file.docx>");
-        return ExitCode::from(2);
+    let result = match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        ["roundtrip", path] => roundtrip(path),
+        ["convert", from, to] => return convert(from, to),
+        _ => {
+            eprintln!("usage: bubu-cli roundtrip <file.docx>");
+            eprintln!("       bubu-cli convert <file.doc> <file.docx>");
+            return ExitCode::from(2);
+        }
     };
-    if command != "roundtrip" {
-        eprintln!("unknown command");
-        return ExitCode::from(2);
-    }
-    match roundtrip(path) {
+    match result {
         Ok(true) => {
             println!("roundtrip: OK");
             ExitCode::SUCCESS
@@ -31,6 +34,31 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn convert(from: &str, to: &str) -> ExitCode {
+    let bytes = match std::fs::read(from) {
+        Ok(bytes) => bytes,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let converted = match bubu_doc::to_docx(&bytes) {
+        Ok(converted) => converted,
+        Err(e) => {
+            eprintln!("error: {e}");
+            return ExitCode::FAILURE;
+        }
+    };
+    let written = std::fs::File::create_new(to)
+        .and_then(|mut file| std::io::Write::write_all(&mut file, &converted.docx));
+    if let Err(e) = written {
+        eprintln!("error: {e}");
+        return ExitCode::FAILURE;
+    }
+    println!("lost: {:?}", converted.lost);
+    ExitCode::SUCCESS
 }
 
 fn roundtrip(path: &str) -> Result<bool, DocxError> {

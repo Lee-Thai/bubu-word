@@ -9,14 +9,17 @@ import {
   type ImageAttrs,
   MAX_IMAGE,
 } from "../../../shared/document/images";
+import { pageAround } from "../../../shared/document/sections";
 import { paragraphStyle, useDocumentInfo } from "../../../shared/state/documentInfo";
+import { validFloat } from "../floats/valid";
 import { availableWidth } from "../tables/grid";
 import { addPicture, drawTurned, isTurned } from "./convert";
 import { fitted, NO_CROP, type Size, WHOLE } from "./geometry";
 
 /** The room for a picture at a place: between the margins, or inside the table cell. */
 export function roomAt($pos: ResolvedPos): Size {
-  const { page, styles } = useDocumentInfo.getState();
+  const { page: current, styles } = useDocumentInfo.getState();
+  const page = pageAround($pos) ?? current;
   const attrs = $pos.parent.attrs;
   const style = paragraphStyle(styles, attrs.style)?.paragraph;
   const indent = (side: "indentLeft" | "indentRight") =>
@@ -72,12 +75,14 @@ function validCrop(crop: Crop): Crop | null {
   return valid && sides.some((side) => side !== 0) ? { left, top, right, bottom } : null;
 }
 
-/** Size and crop of a picture copied from another document of this app. */
-function copiedAttrs(img: HTMLImageElement): (Size & { crop: Crop | null }) | null {
+type CopiedAttrs = Size & Pick<ImageAttrs, "crop" | "float">;
+
+/** Size, crop and place of a picture copied from another document of this app. */
+function copiedAttrs(img: HTMLImageElement): CopiedAttrs | null {
   try {
-    const { width, height, crop } = JSON.parse(img.dataset.image ?? "null") as ImageAttrs;
+    const { width, height, crop, float } = JSON.parse(img.dataset.image ?? "null") as ImageAttrs;
     if (!isLength(width) || !isLength(height)) return null;
-    return { width, height, crop: crop && validCrop(crop) };
+    return { width, height, crop: crop && validCrop(crop), float: validFloat(float) };
   } catch {
     return null;
   }
@@ -161,7 +166,8 @@ export async function adoptPictures(
       const given = word ? wordSize(img, word) : own;
       const size = fitted(given ?? htmlSize(img, added), room);
       const crop = word ? validCrop(word.crop) : (own?.crop ?? null);
-      const attrs: ImageAttrs = { id: added.id, ...size, crop, xml: null };
+      const float = word ? null : (own?.float ?? null);
+      const attrs: ImageAttrs = { id: added.id, ...size, crop, float, xml: null };
       img.dataset.image = JSON.stringify(attrs);
       img.dataset.token = ownToken();
     } catch (error) {
