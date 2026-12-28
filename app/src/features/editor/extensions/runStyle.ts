@@ -9,6 +9,7 @@ import { setCharacter } from "./toggleCharacter";
 
 export interface RunStyleAttrs {
   font?: string | null;
+  fontAsian?: string | null;
   size?: number | null;
   color?: string | null;
   highlight?: string | null;
@@ -31,7 +32,8 @@ declare module "@tiptap/core" {
 }
 
 const ATTRIBUTES = [
-  "font", "size", "color", "highlight", "shading", "vertAlign", "charStyle", "extra", "off",
+  "font", "fontAsian", "size", "color", "highlight", "shading", "vertAlign", "charStyle",
+  "extra", "off",
 ] as const;
 
 function parseOwn(element: HTMLElement): RunStyleAttrs | null {
@@ -84,6 +86,7 @@ function parseForeign(element: HTMLElement): RunStyleAttrs | false {
   if (/^(inherit|initial|unset|var\(.*|-apple-system|system-ui)$/.test(attrs.font ?? "")) {
     attrs.font = null;
   }
+  attrs.fontAsian = attrs.font;
   return Object.values(attrs).some((v) => v !== null) ? attrs : false;
 }
 
@@ -130,8 +133,10 @@ export const RunStyle = Mark.create({
   addCommands() {
     return {
       setRunStyle:
-        (attrs) =>
+        (wanted) =>
         ({ commands, tr }) => {
+          // A font that is picked is for all characters.
+          const attrs = "font" in wanted ? { fontAsian: wanted.font, ...wanted } : wanted;
           const result = commands.setMark(this.name, attrs);
           // `off` is how the editor stores `false`, which toggling passes on itself.
           const { charStyle, off: _, ...props } = attrs;

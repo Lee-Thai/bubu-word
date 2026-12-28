@@ -33,6 +33,14 @@ it("finds accents stored in another form", () => {
   expect(found("tiêng")).toEqual([]);
 });
 
+it("finds Korean syllables stored as letters", () => {
+  const apart = "분해된 한글".normalize("NFD");
+  open(`<p>한글 ${apart} e</p>`);
+  expect(found("한글")).toEqual(["한글", "한글".normalize("NFD")]);
+  expect(found("해된")).toEqual(["해된".normalize("NFD")]);
+  expect(found(apart)).toEqual([apart]);
+});
+
 it("steps around and replaces one match at a time", () => {
   open("<p>a a a</p>");
   search(editor, "a", false);

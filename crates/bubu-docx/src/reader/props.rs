@@ -6,6 +6,7 @@ use bubu_docx_model::{
 };
 
 use super::shapes::color::Palette;
+use crate::fonts;
 use crate::xml::Element;
 
 /// Spacing Word uses for `beforeAutospacing` and `afterAutospacing`.
@@ -39,7 +40,7 @@ impl Theme {
         }
     }
 
-    fn resolve(&self, name: &str) -> Option<String> {
+    pub fn resolve(&self, name: &str) -> Option<String> {
         if name.starts_with("major") {
             self.major.clone()
         } else {
@@ -233,11 +234,8 @@ pub fn read_run_props(rpr: Option<&Element>, theme: &Theme) -> RunProps {
                 set(&mut props.vert_align, value)
             }
             "w:rFonts" => {
-                let font = e
-                    .attr("w:asciiTheme")
-                    .and_then(|t| theme.resolve(t))
-                    .or_else(|| e.attr("w:ascii").map(str::to_string));
-                set(&mut props.font, font)
+                fonts::read(e, theme, &mut props);
+                true
             }
             "w:sz" => set(&mut props.size, positive(e.val()).filter(|v| *v > 0)),
             "w:color" => set(&mut props.color, hex_color(e.val())),

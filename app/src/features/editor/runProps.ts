@@ -22,6 +22,7 @@ export function marksFor(props: RunProps): Marks {
   }
   const attrs = {
     font: props.font ?? null,
+    fontAsian: props.fontAsian ?? null,
     size: props.size ?? null,
     color: props.color ?? null,
     highlight: props.highlight ?? null,

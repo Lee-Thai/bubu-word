@@ -1,5 +1,6 @@
 import { Fragment, Slice, type Node, type ResolvedPos } from "@tiptap/pm/model";
 import type { EditorView } from "@tiptap/pm/view";
+import { composeHangul } from "../../shared/document/hangul";
 import { createList } from "./extensions/lists";
 import { parseColor } from "./extensions/runStyle";
 import { isOwnTable, prepareTable } from "./tables/pasteTable";
@@ -29,7 +30,7 @@ function parsePastedText(
   const { schema, storedMarks } = view.state;
   const marks = storedMarks ?? $context.marks();
   const attrs = $context.parent.type.name === "paragraph" ? $context.parent.attrs : null;
-  const paragraphs = text
+  const paragraphs = composeHangul(text)
     .split(/\r\n?|\n/)
     .map((line) => schema.nodes.paragraph.create(attrs, line ? schema.text(line, marks) : null));
   return new Slice(Fragment.from(paragraphs), 1, 1);
@@ -73,7 +74,7 @@ function flattenTables(dom: Document, tables: HTMLTableElement[]) {
 
 /** Turns pasted headings, quotes and nested lists into flat paragraphs. */
 export function flattenPastedHtml(html: string): string {
-  const dom = new DOMParser().parseFromString(html, "text/html");
+  const dom = new DOMParser().parseFromString(composeHangul(html), "text/html");
   dom.querySelectorAll("script, style, meta, link, title").forEach((el) => el.remove());
 
   for (const tab of dom.querySelectorAll<HTMLElement>("[style*=mso-tab-count]")) {

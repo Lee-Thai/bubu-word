@@ -27,7 +27,8 @@ export function markerCss(
   const first = attrs.indentFirst ?? level.indentFirst;
   const mark: RunProps = { ...attrs.mark, ...level.run };
   const run = { ...paragraphStyle(useDocumentInfo.getState().styles, attrs.style)?.run, ...mark };
-  const width = (part: string) => textWidth(part, run, cssFont(run.font ?? "Times New Roman"));
+  const family = cssFont(run.font ?? "Times New Roman", run.fontAsian);
+  const width = (part: string) => textWidth(part, run, family);
 
   const number = width(text);
   const before = level.align === "right" ? number : level.align === "center" ? number / 2 : 0;

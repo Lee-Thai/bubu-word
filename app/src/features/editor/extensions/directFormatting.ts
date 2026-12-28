@@ -3,7 +3,7 @@ import type { Transaction } from "@tiptap/pm/state";
 import type { RunProps } from "../../../ipc/types";
 
 const MARKS = ["bold", "italic", "strike", "underline"] as const;
-const VALUES = ["font", "size", "color"] as const;
+const VALUES = ["font", "fontAsian", "size", "color"] as const;
 
 /**
  * Word drops direct formatting that covers more than half of a paragraph when a

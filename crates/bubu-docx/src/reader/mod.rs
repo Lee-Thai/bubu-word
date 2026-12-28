@@ -4,7 +4,7 @@ mod body;
 mod field;
 pub mod headers;
 mod numbering;
-mod props;
+pub mod props;
 mod shapes;
 mod styles;
 mod table;

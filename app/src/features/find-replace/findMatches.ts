@@ -1,4 +1,8 @@
 import type { Node } from "@tiptap/pm/model";
+import { SYLLABLE } from "../../shared/document/hangul";
+
+/** What becomes one character when it is normalized. */
+const CLUSTER = new RegExp(`${SYLLABLE}|\\P{M}\\p{M}*|\\p{M}+`, "gsu");
 
 export interface Match {
   from: number;
@@ -18,7 +22,7 @@ interface Indexed {
  */
 function index(source: string, start: number, matchCase: boolean): Indexed {
   const out: Indexed = { text: "", starts: [], ends: [] };
-  for (const { 0: cluster, index: at } of source.matchAll(/\P{M}\p{M}*|\p{M}+/gsu)) {
+  for (const { 0: cluster, index: at } of source.matchAll(CLUSTER)) {
     const normal = cluster.normalize("NFC");
     for (const char of matchCase ? normal : normal.toLowerCase()) {
       for (let i = 0; i < char.length; i++) {
