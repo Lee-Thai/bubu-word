@@ -260,7 +260,7 @@ dependencies = [
 
 [[package]]
 name = "bubu-cli"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bubu-doc",
  "bubu-docx",
@@ -269,7 +269,7 @@ dependencies = [
 
 [[package]]
 name = "bubu-doc"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bubu-docx",
  "bubu-docx-model",
@@ -280,7 +280,7 @@ dependencies = [
 
 [[package]]
 name = "bubu-docx"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bubu-docx-model",
  "quick-xml 0.37.5",
@@ -289,7 +289,7 @@ dependencies = [
 
 [[package]]
 name = "bubu-docx-model"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -297,7 +297,7 @@ dependencies = [
 
 [[package]]
 name = "bubu-layout"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "bubu-docx-model",
  "serde",
@@ -305,7 +305,7 @@ dependencies = [
 
 [[package]]
 name = "bubu-storage"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -314,7 +314,7 @@ dependencies = [
 
 [[package]]
 name = "bubu-word"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "arboard",
  "bubu-doc",

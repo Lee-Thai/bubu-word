@@ -3,5 +3,5 @@ resolver = "2"
 members = ["crates/bubu-docx-model", "crates/bubu-docx", "crates/bubu-doc", "crates/bubu-layout", "crates/bubu-cli", "crates/bubu-storage", "app/src-tauri"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
