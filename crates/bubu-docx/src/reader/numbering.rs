@@ -58,6 +58,7 @@ fn read_level(level: &Element, theme: &Theme) -> NumberingLevel {
     if format == "bullet" {
         // The fonts of bullets do not have the characters they are replaced with.
         run.font = None;
+        run.font_asian = None;
     }
     NumberingLevel {
         text: if format == "bullet" {

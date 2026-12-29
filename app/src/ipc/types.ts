@@ -70,6 +70,8 @@ export interface RunProps {
   underline?: string;
   vertAlign?: VertAlign;
   font?: string;
+  /** Font of Korean, Chinese and Japanese characters, if it is not that of the styles. */
+  fontAsian?: string;
   size?: number;
   color?: string;
   highlight?: string;

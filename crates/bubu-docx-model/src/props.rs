@@ -150,6 +150,10 @@ pub struct RunProps {
     pub vert_align: Option<VertAlign>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub font: Option<String>,
+    /// Font of Korean, Chinese and Japanese characters, which Word keeps apart from the
+    /// others. Nothing if the styles decide.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub font_asian: Option<String>,
     /// Font size in half-points.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub size: Option<u32>,
@@ -222,8 +226,8 @@ impl RunProps {
     /// Fills unset values from `base`.
     pub fn inherit(&mut self, base: &RunProps) {
         inherit!(
-            self, base, bold, italic, strike, underline, vert_align, font, size, color, highlight,
-            shading
+            self, base, bold, italic, strike, underline, vert_align, font, font_asian, size, color,
+            highlight, shading
         );
     }
 }

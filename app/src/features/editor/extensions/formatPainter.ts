@@ -60,6 +60,7 @@ function directRun(wanted: RunProps, style: string | null): RunProps {
   const { style: id, extra, highlight, vertAlign } = wanted;
   const run: RunProps = { style: id, extra, highlight, vertAlign };
   if (wanted.font !== base.font) run.font = wanted.font;
+  if (wanted.fontAsian !== base.fontAsian) run.fontAsian = wanted.fontAsian;
   if (wanted.size !== base.size) run.size = wanted.size;
   // There is no value for "automatic", which is black on paper.
   if (wanted.color !== base.color) run.color = wanted.color ?? "000000";

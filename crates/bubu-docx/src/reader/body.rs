@@ -11,6 +11,7 @@ use super::props::{read_paragraph_props, read_run_props};
 use super::table::read_table;
 use super::toc::{read_toc, toc_container};
 use super::{shapes, Context};
+use crate::hangul;
 use crate::picture::Picture;
 use crate::xml::{Element, Node};
 
@@ -298,14 +299,16 @@ pub fn push_run(out: &mut Vec<Inline>, run: Run) {
 }
 
 pub fn text_of(e: &Element) -> String {
-    e.children
+    let text = e
+        .children
         .iter()
         .filter_map(|n| match n {
             // Line ends inside w:t are plain white space, not line breaks.
             Node::Text(t) => Some(t.replace("\r\n", " ").replace(['\n', '\r'], " ")),
             _ => None,
         })
-        .collect()
+        .collect();
+    hangul::compose(text)
 }
 
 /// Visible text of any element, for read-only previews.

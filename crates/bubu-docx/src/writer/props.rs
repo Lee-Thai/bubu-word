@@ -3,6 +3,7 @@ use bubu_docx_model::{
     TabLeader, TabStop, VertAlign,
 };
 
+use crate::fonts;
 use crate::schema_order;
 use crate::xml::escape_attr;
 
@@ -150,10 +151,7 @@ pub fn run_props(r: &RunProps) -> String {
     if let Some(style) = &r.style {
         known.push(("rStyle", val("rStyle", style)));
     }
-    if let Some(font) = &r.font {
-        let f = escape_attr(font);
-        let xml =
-            format!("<w:rFonts w:ascii=\"{f}\" w:hAnsi=\"{f}\" w:eastAsia=\"{f}\" w:cs=\"{f}\"/>");
+    if let Some(xml) = fonts::write(r) {
         known.push(("rFonts", xml));
     }
     if let Some(on) = r.bold {

@@ -8,8 +8,15 @@ import { twipsToPx } from "../../shared/document/units";
  */
 const SINGLE_LINE = 1.15;
 
-export const cssFont = (font: string) =>
-  `"${font.replace(/["\\\n]/g, "")}", "Times New Roman", serif`;
+const quoted = (font: string) => `"${font.replace(/["\\\n]/g, "")}"`;
+
+/** Characters that the first font does not have take the next one. */
+export const cssFont = (font: string, asian?: string | null) =>
+  [...new Set([quoted(font), quoted(asian ?? font), '"Times New Roman"']), "serif"].join(", ");
+
+/** Text with a font for Asian characters only takes the other one from its style. */
+const cssAsianFont = (asian: string) =>
+  `var(--font-latin, "Times New Roman"), ${quoted(asian)}, "Times New Roman", serif`;
 
 const CSS_STYLES: Record<string, string> = {
   dotted: "dotted", dashed: "dashed", dashSmallGap: "dashed", dotDash: "dashed",
@@ -76,7 +83,8 @@ export function paragraphCss(p: ParagraphProps): Record<string, string> {
 
 export function runCss(r: RunProps): Record<string, string> {
   const css: Record<string, string> = {};
-  if (r.font) css["font-family"] = cssFont(r.font);
+  if (r.font) css["font-family"] = cssFont(r.font, r.fontAsian);
+  else if (r.fontAsian) css["font-family"] = cssAsianFont(r.fontAsian);
   if (r.size) css["font-size"] = `${r.size / 2}pt`;
   if (r.color) css.color = `#${r.color}`;
   if (r.shading) css["background-color"] = `#${r.shading}`;
@@ -92,9 +100,15 @@ export function runCss(r: RunProps): Record<string, string> {
   return css;
 }
 
+/** Formatting of a style, for text that sets only a part of it. */
+export function styleRunCss(r: RunProps): Record<string, string> {
+  return r.font ? { ...runCss(r), "--font-latin": quoted(r.font) } : runCss(r);
+}
+
 /** Formatting of a paragraph mark, as far as list numbers and empty lines show it. */
-export function markCss({ font, size, color, bold, italic }: RunProps): Record<string, string> {
-  return runCss({ font, size, color, bold, italic });
+export function markCss(props: RunProps): Record<string, string> {
+  const { font, fontAsian, size, color, bold, italic } = props;
+  return runCss({ font, fontAsian, size, color, bold, italic });
 }
 
 export const cssText = (css: Record<string, string>) =>

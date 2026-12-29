@@ -5,6 +5,8 @@
 
 mod error;
 mod float;
+mod fonts;
+mod hangul;
 mod image_file;
 mod package;
 mod picture;
