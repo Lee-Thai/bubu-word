@@ -41,6 +41,7 @@ beforeEach(() => {
     new_document: { name: null, isOld: false, lost: [], document: doc("") },
     open_document: { name: "Khác", isOld: false, lost: [], document: doc("Khác") },
     save_document: { name: "Đã lưu" },
+    open_waiting_file: null,
   });
   useEditorBridge.setState({ readDocument: () => doc("Hợp đồng") });
   useDocumentStore.setState({ askUnsaved: null, recoverable: null });
@@ -143,6 +144,62 @@ describe("a .doc file", () => {
     await documentActions.open();
     await documentActions.create();
     expect(status()).toMatchObject({ name: null, isOld: false });
+  });
+});
+
+describe("a file the system asks for", () => {
+  const waiting = { name: "Hợp đồng", isOld: false, lost: [], document: doc("Hợp đồng") };
+  const ready = Promise.resolve();
+
+  it("is the first document instead of an empty one", async () => {
+    replies.open_waiting_file = waiting;
+    await documentActions.start(ready);
+    expect(status()).toMatchObject({ name: "Hợp đồng", dirty: false });
+    expect(calls()).not.toContain("new_document");
+  });
+
+  it("is not there on a plain start", async () => {
+    await documentActions.start(ready);
+    expect(status().name).toBeNull();
+    expect(calls()).toContain("new_document");
+  });
+
+  it("leaves an empty document and a message when it cannot be read", async () => {
+    replies.open_waiting_file = new Error();
+    await documentActions.start(ready);
+    expect(calls()).toContain("new_document");
+    expect(useErrorDialog.getState().error).not.toBeNull();
+  });
+
+  it("asks about unsaved changes first, and keeps them on cancel", async () => {
+    replies.open_waiting_file = waiting;
+    status().markChanged();
+    const opening = documentActions.openWaiting();
+    await until(() => useDocumentStore.getState().askUnsaved);
+    useDocumentStore.getState().askUnsaved!("cancel");
+    await opening;
+    expect(calls()).toEqual([]);
+    expect(status()).toMatchObject({ name: "Cũ", dirty: true });
+  });
+
+  it("takes away the message about the file before", async () => {
+    replies.open_waiting_file = new Error();
+    await documentActions.openWaiting();
+    expect(useErrorDialog.getState().error).not.toBeNull();
+    replies.open_waiting_file = waiting;
+    await documentActions.openWaiting();
+    expect(useErrorDialog.getState().error).toBeNull();
+    expect(status().name).toBe("Hợp đồng");
+  });
+
+  it("waits for the running action", async () => {
+    replies.open_waiting_file = waiting;
+    const saving = documentActions.save();
+    await documentActions.openWaiting();
+    expect(calls()).not.toContain("open_waiting_file");
+    await saving;
+    await until(() => status().name === "Hợp đồng");
+    expect(calls().filter((c) => c === "open_waiting_file")).toHaveLength(1);
   });
 });
 

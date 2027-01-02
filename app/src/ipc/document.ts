@@ -17,6 +17,9 @@ export const newDocument = () => invoke<OpenedDocument>("new_document");
 /** Shows the open dialog. Resolves to null when the user cancels. */
 export const openDocument = () => invoke<OpenedDocument | null>("open_document");
 
+/** Opens the file the system asked for. Resolves to null when there is none. */
+export const openWaitingFile = () => invoke<OpenedDocument | null>("open_waiting_file");
+
 export const saveDocument = (args: {
   document: DocxDocument;
   saveAs: boolean;

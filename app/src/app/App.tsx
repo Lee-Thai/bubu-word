@@ -17,7 +17,7 @@ import { Ruler } from "../features/ruler/Ruler";
 import { TabsDialog } from "../features/ruler/TabsDialog";
 import { StatusBar } from "../features/status-bar/StatusBar";
 import { UpdateDialog } from "../features/update/UpdateDialog";
-import { onCloseRequested } from "../ipc/system";
+import { onCloseRequested, onFileWaiting } from "../ipc/system";
 import { imageFormat } from "../shared/document/images";
 import { useEditorValue } from "../shared/state/useEditorValue";
 import { vi } from "../shared/i18n/vi";
@@ -80,12 +80,14 @@ export function App() {
   useShortcuts(SHORTCUTS);
 
   useEffect(() => {
-    documentActions.start();
+    const waiting = onFileWaiting(documentActions.openWaiting);
+    documentActions.start(waiting);
     const stopAutosave = startAutosave();
     const closing = onCloseRequested(documentActions.quit);
     return () => {
       stopAutosave();
       closing.then((stop) => stop());
+      waiting.then((stop) => stop());
     };
   }, []);
 

@@ -9,6 +9,7 @@ use tauri_plugin_dialog::{DialogExt, FileDialogBuilder};
 use crate::error::{CommandError, CommandResult};
 use crate::opening;
 use crate::session::{display_name, OpenFile, Session};
+use crate::waiting::WaitingFile;
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -109,10 +110,29 @@ pub fn open_document(
         return Ok(None);
     };
     let path = picked.into_path().map_err(|e| CommandError::new("io", e))?;
+    open_path(&app, &session, path).map(Some)
+}
+
+/// Opens the file the system asked for. Returns nothing when there is none.
+#[tauri::command(async)]
+pub fn open_waiting_file(
+    app: AppHandle,
+    session: State<Session>,
+    waiting: State<WaitingFile>,
+) -> CommandResult<Option<Opened>> {
+    let Some(path) = waiting.take() else {
+        return Ok(None);
+    };
+    let opened = open_path(&app, &session, path)?;
+    session.set_ready();
+    Ok(Some(opened))
+}
+
+fn open_path(app: &AppHandle, session: &Session, path: PathBuf) -> CommandResult<Opened> {
     let base = std::fs::read(&path)?;
     let (file, lost) = opening::read(path, base)?;
-    let opened = activate(&app, &session, file)?;
-    Ok(Some(Opened { lost, ..opened }))
+    let opened = activate(app, session, file)?;
+    Ok(Opened { lost, ..opened })
 }
 
 /// Saves to the current file, or asks for one when there is none or `save_as` is set.

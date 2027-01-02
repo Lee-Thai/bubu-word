@@ -39,6 +39,24 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "fileAssociations": [
+      {
+        "ext": ["docx"],
+        "name": "BubuWord.docx",
+        "description": "Word Document",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+      },
+      {
+        "ext": ["doc"],
+        "name": "BubuWord.doc",
+        "description": "Word 97-2003 Document",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/msword"
+      }
+    ],
     "macOS": {
       "signingIdentity": "-"
     }
