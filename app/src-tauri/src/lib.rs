@@ -6,12 +6,14 @@ mod opening;
 mod printing;
 mod rtf;
 mod session;
+mod waiting;
 
 use bubu_storage::Recovery;
 use tauri::{Emitter, Manager, WindowEvent};
 
 use commands::{app, document, image, layout, print, recovery, system, update};
 use session::Session;
+use waiting::WaitingFile;
 
 /// Asks the frontend to close. It replies with the `quit` command.
 const CLOSE_REQUESTED: &str = "bubu://close-requested";
@@ -22,11 +24,15 @@ pub fn run() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Session::default())
+        .manage(WaitingFile::default())
         .manage(update::PendingUpdate::default())
         .setup(|app| {
             let folder = app.path().app_data_dir()?.join("recovery");
             app.manage(Recovery::new(folder));
             printing::remove_waiting_file(app.handle());
+            if let Some(path) = waiting::from_args(std::env::args_os()) {
+                app.state::<WaitingFile>().put(path);
+            }
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -43,6 +49,7 @@ pub fn run() {
             app::quit,
             document::new_document,
             document::open_document,
+            document::open_waiting_file,
             document::save_document,
             document::export_text,
             image::pick_image,
@@ -78,6 +85,12 @@ pub fn run() {
     });
 
     builder
-        .run(tauri::generate_context!())
-        .expect("error while running Bubu Word");
+        .build(tauri::generate_context!())
+        .expect("error while running Bubu Word")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = &_event {
+                waiting::open_urls(_app, urls);
+            }
+        });
 }

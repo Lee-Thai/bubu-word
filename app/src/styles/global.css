@@ -35,6 +35,8 @@ select {
   position: relative;
   flex: 1;
   min-height: 0;
+  /* Room for the vertical ruler. */
+  padding-left: var(--space-6);
 }
 
 .app-canvas {
