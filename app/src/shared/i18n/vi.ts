@@ -295,6 +295,7 @@ export const vi = {
   },
   ruler: {
     label: "Thước kẻ",
+    vertical: "Thước dọc",
     first: "Thụt dòng đầu",
     hanging: "Thụt các dòng sau",
     left: "Thụt trái cả đoạn",

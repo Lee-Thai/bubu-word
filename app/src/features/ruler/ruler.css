@@ -15,6 +15,29 @@
   background: var(--color-neutral-200);
 }
 
+.ruler-vertical {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--space-6);
+  overflow: hidden;
+  background: var(--color-surface);
+  border-right: 1px solid var(--color-neutral-200);
+  box-sizing: border-box;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.ruler-vertical > .ruler-strip {
+  inset: 0 4px auto;
+}
+
+.ruler-vertical .ruler-strip > span {
+  inset-inline: 0;
+  width: auto;
+  height: 0;
+  align-items: center;
+}
+
 /* The part between the margins. */
 .ruler-text {
   position: absolute;

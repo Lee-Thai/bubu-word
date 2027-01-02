@@ -7,10 +7,10 @@ import { useDocumentInfo } from "../../shared/state/documentInfo";
 import { useEditorBridge } from "../../shared/state/editorBridge";
 import { useUi } from "../../shared/state/ui";
 import { Handles, TabShape } from "./Handles";
+import { ticks } from "./ticks";
 import { useTextArea } from "./useTextArea";
 import "./ruler.css";
 
-const CM = 96 / 2.54;
 const NEW_TABS = ["left", "center", "right", "decimal"] as const satisfies TabAlign[];
 
 /**
@@ -35,7 +35,9 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
     const follow = () => {
       const paper = area.querySelector(".page");
       if (!paper || !strip.current) return;
-      const left = paper.getBoundingClientRect().left - area.getBoundingClientRect().left;
+      // The vertical ruler stands between the edge of this one and the canvas.
+      const from = strip.current.parentElement!.getBoundingClientRect().left;
+      const left = paper.getBoundingClientRect().left - from;
       strip.current.style.transform = `translateX(${left + inset}px)`;
     };
     follow();
@@ -52,20 +54,15 @@ export function Ruler({ canvas }: { canvas: React.RefObject<HTMLElement | null> 
   const width = twipsToPx(page.width) * zoom;
   const left = twipsToPx(area.left) * zoom;
   const right = twipsToPx(page.width - area.right) * zoom;
-  const unit = CM * zoom;
-  const marks = [];
-  for (let n = -Math.floor(left / unit); left + n * unit <= width; n++) {
-    marks.push(
-      <span key={n} style={{ left: left + n * unit }}>
-        {n === 0 ? "" : Math.abs(n)}
-      </span>,
-    );
-  }
   return (
     <div className="ruler" role="group" aria-label={vi.ruler.label}>
       <div className="ruler-strip" ref={strip} style={{ width }}>
         <div className="ruler-text" style={{ left, right }} />
-        {marks}
+        {ticks(left, width, zoom).map(({ n, at }) => (
+          <span key={n} style={{ left: at }}>
+            {n === 0 ? "" : Math.abs(n)}
+          </span>
+        ))}
         {editor && (
           <Handles
             editor={editor}
