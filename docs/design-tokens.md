@@ -8,6 +8,11 @@ Nguồn: artifact Word Clone - Design (`design/Tokens.dc.html`). Copy các giá 
 | `--color-primary-strong` | `#1D4ED8` | Tiêu đề, chữ tab đang chọn |
 | `--color-primary-on-soft` | `#1E40AF` | Chữ trên nền `--color-primary-soft` |
 | `--color-primary-soft` | `#DBEAFE` | Nền nhãn, nền nút đang bật |
+| `--color-bar` | `#DB2777` | Nền thanh tiêu đề, gạch dưới tab đang chọn trong menu |
+| `--color-bar-strong` | `#BE185D` | Chữ tab đang chọn trong menu |
+| `--color-bar-soft` | `#FCE7F3` | Nền thanh menu, mục đang trỏ trong menu |
+| `--color-bar-hover` | `#FBCFE8` | Tab đang trỏ hoặc đang mở trong menu, đường kẻ dưới thanh menu |
+| `--color-bar-disabled` | `#A8788F` | Tab chưa dùng được trong menu |
 | `--color-surface` | `#FFFFFF` | Nền ribbon, menu, hộp thoại, chữ trên nút chính |
 | `--color-surface-muted` | `#F3F4F6` | Nền app, nền hàng tiêu đề bảng |
 | `--color-surface-subtle` | `#F9FAFB` | Nền khối ghi chú nhỏ |
